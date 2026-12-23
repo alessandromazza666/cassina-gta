@@ -24,6 +24,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 #joy{position:fixed;left:26px;bottom:26px;width:130px;height:130px;border-radius:50%;background:#1d243366;border:3px solid #fff8;touch-action:none}
 #joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fffc}
 .b{position:fixed;right:24px;width:76px;height:76px;border-radius:50%;border:3px solid #fff8;background:#1d243388;color:#fff;font:800 18px "Barlow Condensed",sans-serif;touch-action:none}
+#hint{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);font-weight:800;font-size:24px;text-shadow:0 2px 0 #1d2433,0 0 10px #1d2433}#kmh{position:fixed;left:210px;bottom:22px;font-weight:800;font-size:38px;text-shadow:0 2px 0 #1d2433,0 0 10px #1d2433}#use{bottom:208px;display:none}body.near #use,body.car #use{display:block}body.car #run{display:none}body.t #kmh{left:14px;top:142px;bottom:auto;font-size:28px}
 #run{bottom:118px}#jump{bottom:28px}
 body:not(.on) #map{display:none}body.t #touch{display:block}body.t #map{bottom:auto;top:14px;left:14px;width:120px;height:120px}body.t #via{bottom:210px;font-size:26px}
 </style>
@@ -31,14 +32,16 @@ body:not(.on) #map{display:none}body.t #touch{display:block}body.t #map{bottom:a
 <body>
 <canvas id="c" tabindex="0" aria-label="Gioco 3D"></canvas>
 <canvas id="map" width="352" height="352" aria-label="Minimappa"></canvas>
-<div id="via"></div><div id="msg"></div>
+<div id="hint"></div><div id="kmh"></div><div id="via"></div><div id="msg"></div>
 <div id="osm"><a href="https://www.openstreetmap.org/copyright">Mappa © OpenStreetMap contributors</a></div>
-<div id="touch"><div id="joy"><i></i></div><button class="b" id="run">Corri</button><button class="b" id="jump">Salta</button></div>
-<div id="start"><h1>Cassina<br>GTA</h1><p id="help">WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare.</p><button id="go">Entra in paese</button></div>
+<div id="touch"><div id="joy"><i></i></div><button class="b" id="run">Corri</button><button class="b" id="jump">Salta</button><button class="b" id="use">Sali</button></div>
+<div id="start"><h1>Cassina<br>GTA</h1><p id="help">WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare, E per salire in auto.</p><button id="go">Entra in paese</button></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="map.js"></script>
 <script src="world.js"></script>
 <script src="people.js"></script>
+<script src="cars.js"></script>
+<script src="drive.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

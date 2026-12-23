@@ -188,11 +188,10 @@ viale.forEach(r=>along(r.p,11,r.w/2+3.6,(x,z)=>{if(free(x,z,1.2)&&!trees.some(t=
 MAP.roads.filter(r=>r.t<4).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(x,z,ry)=>{if(Math.abs(x)>310||Math.abs(z)>240||nearRoad(x,z,.2)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p)))return;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
 for(let i=0;i<7;i++){const t=(i+.5)/7,x=-31.5+t*63+3.4,z=-114.5+t*126.5-1.6;if(free(x,z,.6)){box(x,.48,z,.5,.08,1.8,.456,'#9a6a42');box(x+.25,.8,z-.1,.07,.45,1.8,.456,'#9a6a42');posts.push([x,z,.6])}}
 const CARC=['#c7402d','#e8e4da','#2b5f93','#3a3f49','#8a939c','#d9a21f','#4d7f5b'];
-function car(k,x,y,z,ry,c){const f=(a,b)=>[x+Math.sin(ry)*b+Math.cos(ry)*a,z+Math.cos(ry)*b-Math.sin(ry)*a];const q=(a,h,b,sx,sy,sz,cc)=>{const [X,Z]=f(a,b);box(X,y+h,Z,sx,sy,sz,ry,cc,k)};
-  q(0,.62,0,1.75,.62,4,c);q(0,1.15,-.25,1.55,.52,2.1,'#27394a');q(0,1.44,-.25,1.5,.1,1.9,c);for(const a of[-.8,.8])for(const b of[-1.25,1.25])q(a,.33,b,.26,.66,.66,'#1c1d22');for(const a of[-.6,.6]){q(a,.7,2.01,.35,.18,.05,'#fff3c4');q(a,.7,-2.01,.35,.18,.05,'#b3261e')}}
+const PARKED=[];// posti occupati: x, z, direzione (le auto le crea drive.js)
 MAP.parking.forEach(p=>{const q=p.slice();let bi=0,bl=0;for(let i=1;i<q.length;i++){const l=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);if(l>bl){bl=l;bi=i}}const e=[q[bi-1],q[bi]],s=area(p)>0?1:-1;
   along(e,2.9,s*3.1,(x,z,ry,dx,dz)=>{const c=[x,z],r=ry+Math.PI/2;for(const m of[-1.35,1.35])flat([[x+dx*m-dz*2.3-dx*.06,z+dz*m+dx*2.3-dz*.06],[x+dx*m-dz*2.3+dx*.06,z+dz*m+dx*2.3+dz*.06],[x+dx*m+dz*2.3+dx*.06,z+dz*m-dx*2.3+dz*.06],[x+dx*m+dz*2.3-dx*.06,z+dz*m-dx*2.3-dz*.06]],.1,'#e9e6dc');
-    if(rnd()<.55&&Math.abs(x)<310&&inPoly(x,z,p)&&free(x,z,1.6)){car('solid',x,.05,z,r+(rnd()<.5?Math.PI:0),pick(CARC));const h=[[-1,-2.1],[1,-2.1],[1,2.1],[-1,2.1]].map(([a,b])=>[x+Math.sin(r)*b+Math.cos(r)*a,z+Math.cos(r)*b-Math.sin(r)*a]);addSolid(h,1.4)}})});
+    if(rnd()<.55&&Math.abs(x)<310&&inPoly(x,z,p)&&free(x,z,1.6))PARKED.push([x,z,r+(rnd()<.5?Math.PI:0)])})});
 
 /* ---- mesh finali ---- */
 const toMesh=(b,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));return new THREE.Mesh(g,m)};
