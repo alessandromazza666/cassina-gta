@@ -8,6 +8,12 @@ Nessuna compilazione. Servi la cartella e apri la pagina:
 
     python3 -m http.server 8000
 
+## Il vento nel parco
+
+Dal punto di partenza attraversa la strada verso il prato a sinistra di viale Papa Giovanni XXIII. Fermati vicino a un albero per vedere le raffiche passare sul prato, piegare i rami e spostare le ombre. Il vento segue la direzione delle nuvole.
+
+Il gioco genera erba, fiori, corteccia e foglie nel browser. Il dettaglio dell’erba diminuisce con la distanza e la densità si riduce sui dispositivi touch. Con la preferenza di sistema **Riduci movimento** attiva, vento e nuvole restano fermi.
+
 ## Pugni
 
 Avvicinati a piedi a un passante e girati verso di lui. Premi **J**, fai **clic sinistro** sul gioco oppure tocca **Pugno**. Premi di nuovo verso la fine del movimento per alternare destro e sinistro.
@@ -18,7 +24,8 @@ Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpit
 
 - `index.html`: pagina, interfaccia, comandi touch
 - `map.js`: mappa in metri, generata da `node tools/build-map.js`
-- `world.js`: costruzione di edifici, strade, metro, alberi
+- `world.js` costruisce edifici, strade e metro e posiziona gli alberi
+- `vegetation.js` genera il prato e gli alberi e li anima con il vento
 - `sky.js`: cielo, sole e nuvole generati nel browser
 - `people.js`: modelli e animazione di protagonista e passanti
 - `combat.js`: portata, animazione dei pugni e reazioni dei passanti

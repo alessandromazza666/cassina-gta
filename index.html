@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;scrollbar-gutter:auto;background:#f0a868;font:500 18px/1.35 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
-canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+canvas#c{background:#000;position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 #map{position:fixed;left:18px;bottom:18px;width:176px;height:176px;border-radius:50%;border:4px solid #1d2433;box-shadow:0 4px 0 #0005}
 #via{position:fixed;right:22px;bottom:22px;text-align:right;font-weight:800;font-size:34px;line-height:1;text-shadow:0 2px 0 #1d2433,0 0 12px #1d2433aa;transition:opacity .5s;opacity:0;pointer-events:none;max-width:60vw}
 #via small{display:block;font-size:19px;font-weight:600;color:#ffe08a;margin-top:6px}
@@ -42,13 +42,14 @@ body:not(.on) #map{display:none}body.t #touch{display:block}body.t #map{bottom:a
 <div id="start"><h1>Cassina<br>GTA</h1><p id="help">WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare. J o clic sinistro per dare un pugno, E per salire in auto, B per ballare.</p><button id="go">Entra in paese</button></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="map.js"></script>
-<script src="world.js"></script>
+<script src="world.js?v=vento"></script>
 <script src="anim.js"></script>
 <script src="people.js?v=pugni"></script>
 <script src="cars.js"></script>
 <script src="drive.js"></script>
 <script src="combat.js"></script>
 <script src="sky.js"></script>
-<script src="game.js?v=cielo"></script>
+<script src="vegetation.js?v=vento"></script>
+<script src="game.js?v=vento"></script>
 </body>
 </html>

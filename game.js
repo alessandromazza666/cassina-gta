@@ -11,6 +11,7 @@ const sun=new THREE.DirectionalLight('#ffdfae',2.5);sun.castShadow=true;sun.shad
 const SUN=new THREE.Vector3(-95,95,60);
 const sky=makeSky(SUN,scene.fog);
 scene.add(sky);
+const vegetation=makeVegetation(scene,treeSites,surfaces,sky.material.uniforms.time,SUN);
 
 // il protagonista: personaggio originale, uno di Cassina a dicembre
 const hero=person({hero:1,skin:'#d3a07c',top:'#3d5a45',quilt:1,sleeve:'#8d9197',hood:'#8d9197',under:'#8d9197',leg:'#34455f',hair:'#2b1c14',beard:'#4a3324',shoe:'#d8d4ca'});
@@ -154,9 +155,10 @@ function step(dt){
   idle+=dt;if(on&&!D&&goal&&idle>1.6&&iz<.3){let d=P.h-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*Math.min(1,dt*1.1)}
   const cp=Math.cos(P.pitch),dir=[-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp],sx=-Math.cos(P.yaw)*.5,sz=Math.sin(P.yaw)*.5,ty=P.y+(D?1.9:1.75);const R0=on?P.dist*(D?1.75:1)+(D?Math.abs(D.speed)*.05:0):7.5;let free=R0;
   for(let i=1;i<=14;i++){const d=R0*i/14;if(camHit(P.x+sx+dir[0]*d,ty+dir[1]*d,P.z+sz+dir[2]*d)){free=Math.max(.9,R0*(i-1)/14);break}}
+  if(on)free=vegetation.clearance(P.x+sx,P.z+sz,dir,free);
   C.d+=(free-C.d)*(free<C.d?1-Math.exp(-dt*22):1-Math.exp(-dt*4));
   cam.position.set(P.x+sx+dir[0]*C.d,Math.max(.4,ty+dir[1]*C.d),P.z+sz+dir[2]*C.d);cam.lookAt(P.x+sx-dir[0]*8,ty-dir[1]*8,P.z+sz-dir[2]*8);
-  hero.visible=!D&&C.d>1.1;sky.update(cam,dt);
+  hero.visible=!D&&C.d>1.1;sky.update(cam,dt);vegetation.update(cam,P);
   const gx=Math.round((P.x+Math.sin(P.yaw)*28)/2)*2,gz=Math.round((P.z+Math.cos(P.yaw)*28)/2)*2;sun.target.position.set(gx,0,gz);sun.position.set(gx+SUN.x,SUN.y,gz+SUN.z);
   water.position.y=Math.sin(performance.now()/900)*.04;
   stT-=dt;if(on&&stT<0){stT=.4;const nc=!D&&nearCar();$('hint').textContent=nc?(touch?'':'E: sali in auto'):'';document.body.classList.toggle('near',!!nc);$('use').textContent=D?'Scendi':'Sali';$('jump').textContent=D?'Freno':'Salta';const w=where();if(w&&w[0]!=street){street=w[0];$('via').textContent=w[0];const s=document.createElement('small');s.textContent=w[1];$('via').append(s);$('via').style.opacity=1;clearTimeout(step.t);step.t=setTimeout(()=>$('via').style.opacity=0,4200)}}
