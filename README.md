@@ -13,7 +13,8 @@ Nessuna compilazione. Servi la cartella e apri la pagina:
 - `index.html`: pagina, interfaccia, comandi touch
 - `map.js`: mappa in metri, generata da `node tools/build-map.js`
 - `world.js`: costruzione di edifici, strade, metro, alberi
-- `game.js`: personaggio, telecamera, traffico, passanti, treni, minimappa
+- `people.js`: modelli e animazione di protagonista e passanti
+- `game.js`: giocatore, telecamera, traffico, passanti, treni, minimappa
 
 ## Cosa è reale e cosa no
 

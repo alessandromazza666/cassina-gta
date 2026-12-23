@@ -11,16 +11,8 @@ scene.add(new THREE.HemisphereLight('#cfe3f5','#c79a72',1.75));
 const sun=new THREE.DirectionalLight('#ffdfae',2.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:320});sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;scene.add(sun,sun.target);
 const SUN=new THREE.Vector3(-95,95,60);
 
-/* personaggi articolati */
-function person(o){const g=new THREE.Group(),M=c=>new THREE.MeshLambertMaterial({color:c}),bx=(p,x,y,z,a,b,c,m)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),m);q.position.set(x,y,z);q.castShadow=true;p.add(q);return q};
-  const skin=M(o.skin),top=M(o.top),leg=M(o.leg),hair=M(o.hair),shoe=M('#f0ece2');
-  const body=new THREE.Group();body.position.y=.92;g.add(body);bx(body,0,.32,0,.46,.6,.26,top);bx(body,0,.0,0,.4,.14,.25,leg);bx(body,0,.66,0,.14,.12,.14,skin);
-  const head=new THREE.Group();head.position.y=.84;body.add(head);const h=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),skin);h.scale.set(.92,1.12,1);h.castShadow=true;head.add(h);const hr=new THREE.Mesh(new THREE.SphereGeometry(.185,12,8,0,Math.PI*2,0,Math.PI*.52),hair);hr.position.set(0,.03,-.02);hr.castShadow=true;head.add(hr);bx(head,-.06,.01,.16,.035,.04,.02,M('#222'));bx(head,.06,.01,.16,.035,.04,.02,M('#222'));bx(head,0,-.03,.18,.04,.05,.04,skin);
-  if(o.bag)bx(body,0,.33,-.21,.32,.42,.16,M(o.bag));
-  const limb=(p,x,y,w,l,a,b,end)=>{const j=new THREE.Group();j.position.set(x,y,0);p.add(j);bx(j,0,-l/2,0,w,l,w,a);const k=new THREE.Group();k.position.y=-l;j.add(k);bx(k,0,-l/2,0,w*.88,l,w*.88,b);if(end)bx(k,0,-l+.02,.06,w*.98,.1,w*1.75,shoe);else bx(k,0,-l-.03,0,w*.85,.1,w*.85,skin);return[j,k]};
-  g.L=[limb(g,-.12,.92,.17,.44,leg,leg,1),limb(g,.12,.92,.17,.44,leg,leg,1)];g.A=[limb(body,-.3,.58,.13,.28,top,o.short?skin:top),limb(body,.3,.58,.13,.28,top,o.short?skin:top)];g.body=body;g.ph=rnd()*6;scene.add(g);return g}
-function pose(g,v,dt,air){g.ph+=dt*(v<.1?0:3.2+v*1.25);const a=Math.min(1,v/7),s=v<.1?0:.42+a*.5;[0,1].forEach(i=>{const p=Math.sin(g.ph+i*Math.PI),k=Math.max(0,Math.cos(g.ph+i*Math.PI));let lr=-p*s,kn=k*(.35+a*1.1)*(v>.1),ar=p*s*.9,el=-.15-a*1.2;if(air){lr=i?-.7:.35;kn=i?1:.6;ar=i?.6:-.6;el=-.9}const e=1-Math.exp(-dt*16),t=(o,x)=>o.rotation.x+=(x-o.rotation.x)*e;t(g.L[i][0],lr);t(g.L[i][1],kn);t(g.A[i][0],ar);t(g.A[i][1],el)});g.body.rotation.x+=((v>.1?.04+a*.16:0)-g.body.rotation.x)*.15;g.body.position.y=.92+(v>.1?Math.abs(Math.sin(g.ph))*.04*(1+a):Math.sin(performance.now()/700)*.006)}
-const hero=person({skin:'#d9a07a',top:'#c7402d',leg:'#33466b',hair:'#3a2618',bag:'#2a2f3a'});
+// il protagonista: personaggio originale, uno di Cassina a dicembre
+const hero=person({hero:1,skin:'#d3a07c',top:'#3d5a45',quilt:1,sleeve:'#8d9197',hood:'#8d9197',under:'#8d9197',leg:'#34455f',hair:'#2b1c14',beard:'#4a3324',shoe:'#d8d4ca'});
 
 /* grafo stradale per auto e passanti */
 const nodes=[],adj=[];const node=p=>{let i=nodes.findIndex(n=>Math.hypot(n[0]-p[0],n[1]-p[1])<1.2);if(i<0){i=nodes.push(p)-1;adj.push([])}return i};
@@ -36,7 +28,7 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.sp=car?6.5+rnd()*2.5:1
     const q=this.at(),k=1-Math.exp(-dt*(this.car?3.2:2.5));this.x+=(q[0]-this.x)*k;this.z+=(q[1]-this.z)*k;let d=q[2]-this.h;d=Math.atan2(Math.sin(d),Math.cos(d));this.h+=d*k;this.m.position.set(this.x,.12,this.z);this.m.rotation.y=this.h}}
 const cars=[],peds=[];
 for(let i=0;i<9;i++){const k='car'+i;car(k,0,0,0,0,CARC[i%7]);const m=toMesh(buckets[k],mats.solid);delete buckets[k];m.castShadow=true;scene.add(m);cars.push(new Agent(m,true))}
-const SK=['#e2b08c','#c98d66','#8a5a3c','#f0c8a4'];for(let i=0;i<40;i++)peds.push(new Agent(person({skin:pick(SK),top:pick(['#3d6fa5','#e8d9b5','#5c7d4f','#7a4a6b','#d98a1f','#444a57','#b85b5b']),leg:pick(['#2c3345','#5b4b3f','#7b7f88','#1f2430']),hair:pick(['#2a1b14','#6b4226','#c9a15a','#8d8d8d']),bag:rnd()<.25&&pick(['#7a5a3a','#345'])}),false));
+const SK=['#e2b08c','#c98d66','#8a5a3c','#f0c8a4'];for(let i=0;i<40;i++)peds.push(new Agent(person({skin:pick(SK),top:pick(['#3d6fa5','#b9a27c','#5c7d4f','#7a4a6b','#b5752a','#444a57','#a34f4f','#23262e']),leg:pick(['#2c3345','#4b4038','#6a6e76','#1f2430','#3b5272']),hair:pick(['#2a1b14','#5a3a22','#b98f52','#8d8d8d','#17130f']),shoe:pick(['#e9e6df','#3a2c22','#22242a']),w:.88+rnd()*.24,long:rnd()<.35,quilt:rnd()<.4,longhair:rnd()<.4,hat:rnd()<.3&&pick(['#a33b32','#2f4a6b','#3a3f49','#c9a24a']),scarf:rnd()<.3&&pick(['#c7402d','#d9c7a2','#2b5f93']),beard:rnd()<.2&&'#4a3324',bag:rnd()<.2&&pick(['#7a5a3a','#334455'])}),false));
 
 /* treni: bianchi con fascia verde */
 function train(T,dir){const g=[];for(let i=0;i<5;i++){const k='tr'+i;box(0,1.75,0,2.7,2.6,16.6,0,'#efece4',k);box(0,3.15,0,2.3,.3,16.4,0,'#8f979c',k);box(0,1.0,0,2.76,.45,16.62,0,'#2f8f57',k);box(0,2.15,0,2.75,.85,15.4,0,'#26384a',k);for(const z of[-4.5,0,4.5])box(0,1.7,z,2.8,2.1,1.5,0,'#d9d5ca',k);for(const z of[-5.5,5.5])box(0,.3,z,2.2,.5,2.6,0,'#2a2c31',k);const m=toMesh(buckets[k],mats.solid);delete buckets[k];m.castShadow=true;scene.add(m);g.push(m)}
@@ -46,7 +38,7 @@ function stepTrain(t,dt){const d=(t.stop-t.s)*t.dir;let v=18;if(!t.done&&d>0)v=M
   t.g.forEach((m,i)=>{const s=t.s-t.dir*i*17.2;m.visible=s>5&&s<E-5;if(!m.visible)return;let j=1;while(j<t.L.length-1&&t.L[j]<s)j++;const a=t.T[j-1],b=t.T[j],k=(s-t.L[j-1])/(t.L[j]-t.L[j-1]);m.position.set(a[0]+(b[0]-a[0])*k,RH-.1,a[1]+(b[1]-a[1])*k);m.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1])})}
 
 /* giocatore */
-const P={x:-37.5,y:0,z:-117,vy:0,h:.456,v:0,yaw:.456,pitch:.16,dist:5.4};
+const P={x:-37.5,y:0,z:-117,vy:0,h:.456,v:0,yaw:.456,pitch:.14,dist:4.4,turn:0};
 const keys={};let on=false,touch=false,joy=[0,0],idle=0;
 const map={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'run',ShiftRight:'run',Space:'jump'};
 addEventListener('keydown',e=>{if(map[e.code]){keys[map[e.code]]=1;if(on)e.preventDefault()}if(e.code=='Enter'&&!on)begin()});addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
@@ -78,14 +70,14 @@ function where(){let b=null;if(muni&&Math.hypot(P.x-82,P.z-42)<34)return['Piazza
 
 function step(dt){
   let ix=(keys.r?1:0)-(keys.l?1:0)+joy[0],iz=(keys.d?1:0)-(keys.u?1:0)+joy[1];const m=Math.min(1,Math.hypot(ix,iz));if(!on)ix=iz=0;
-  const goal=on&&m>.12?(keys.run?8.2:3.4)*m:0;P.v+=(goal-P.v)*(1-Math.exp(-dt*9));if(P.v<.03)P.v=0;
-  if(goal){const a=P.yaw+Math.atan2(-ix,-iz);let d=a-P.h;d=Math.atan2(Math.sin(d),Math.cos(d));P.h+=d*(1-Math.exp(-dt*11))}
+  const goal=on&&m>.12?(keys.run?7.2:2.3)*m:0;P.v+=(goal-P.v)*(1-Math.exp(-dt*9));if(P.v<.03)P.v=0;
+  if(goal){const a=P.yaw+Math.atan2(-ix,-iz);let d=a-P.h;d=Math.atan2(Math.sin(d),Math.cos(d));P.h+=d*(1-Math.exp(-dt*11));P.turn+=(Math.max(-1,Math.min(1,d))-P.turn)*Math.min(1,dt*8)}else P.turn=0
   const ox=P.x,oz=P.z;P.x+=Math.sin(P.h)*P.v*dt;P.z+=Math.cos(P.h)*P.v*dt;collide(P,.42);
   for(const c of cars){const dx=P.x-c.x,dz=P.z-c.z,l=Math.hypot(dx,dz);if(l<1.7&&P.y<1.3){P.x+=dx/(l||1)*(1.7-l);P.z+=dz/(l||1)*(1.7-l)}}
   if(blockedWater(P.x,P.z)){if(!blockedWater(P.x,oz))P.z=oz;else if(!blockedWater(ox,P.z))P.x=ox;else{P.x=ox;P.z=oz}}
   const lim=[Math.max(-280,Math.min(280,P.x)),Math.max(-220,Math.min(208,P.z))];if(lim[0]!=P.x||lim[1]!=P.z){P.x=lim[0];P.z=lim[1];say('Per ora il paese finisce qui.')}
   const gr=P.y<=0;if(gr&&keys.jump&&on)P.vy=5.4;P.vy-=15*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y==0)P.vy=Math.max(0,P.vy);
-  hero.position.set(P.x,P.y+.12,P.z);hero.rotation.y=P.h;pose(hero,P.v,dt,P.y>.08);
+  hero.position.set(P.x,P.y+.12,P.z);hero.rotation.y=P.h;pose(hero,P.v,dt,P.y>.08,P.turn);
   for(const c of cars)c.step(dt,P);for(const p of peds){p.step(dt,P);if(Math.hypot(p.x-P.x,p.z-P.z)<90)pose(p.m,p.v,dt)}for(const t of trains)stepTrain(t,dt);
   // telecamera dietro la spalla
   if(!on)P.yaw=.456+Math.sin(performance.now()/6000)*.12;
