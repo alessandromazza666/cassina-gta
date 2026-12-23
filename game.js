@@ -42,10 +42,10 @@ function stepTrain(t,dt){const d=(t.stop-t.s)*t.dir;let v=18;if(!t.done&&d>0)v=M
   t.g.forEach((m,i)=>{const s=t.s-t.dir*i*17.2;m.visible=s>5&&s<E-5;if(!m.visible)return;let j=1;while(j<t.L.length-1&&t.L[j]<s)j++;const a=t.T[j-1],b=t.T[j],k=(s-t.L[j-1])/(t.L[j]-t.L[j-1]);m.position.set(a[0]+(b[0]-a[0])*k,RH-.1,a[1]+(b[1]-a[1])*k);m.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1])})}
 
 /* giocatore */
-const P={x:-37.5,y:0,z:-117,vy:0,h:.456,v:0,yaw:.456,pitch:.14,dist:4.4,turn:0};
+const P={x:-37.5,y:0,z:-117,vy:0,h:.456,v:0,yaw:.456,pitch:.14,dist:4.4,turn:0,dance:false,ask:0};
 const keys={};let on=false,touch=false,joy=[0,0],idle=0;
 const map={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'run',ShiftRight:'run',Space:'jump'};
-addEventListener('keydown',e=>{if(map[e.code]){keys[map[e.code]]=1;if(on)e.preventDefault()}if(on&&!e.repeat){if(e.code=='KeyE'||e.code=='KeyF')toggleCar();if(e.code=='KeyB'&&!D)P.dance=!P.dance;if(e.code=='KeyH'&&D)sound.horn();if(e.code=='KeyM'){sound.mute=!sound.mute;say(sound.mute?'Audio spento':'Audio acceso')}}if(e.code=='Enter'&&!on)begin()});addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+addEventListener('keydown',e=>{if(map[e.code]){keys[map[e.code]]=1;if(on)e.preventDefault()}if(on&&!e.repeat){if(e.code=='KeyE'||e.code=='KeyF')toggleCar();if(e.code=='KeyB'&&!D){if(P.dance)P.dance=false;else P.ask=1.5}if(e.code=='KeyH'&&D)sound.horn();if(e.code=='KeyM'){sound.mute=!sound.mute;say(sound.mute?'Audio spento':'Audio acceso')}}if(e.code=='Enter'&&!on)begin()});addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 const look=(dx,dy,s)=>{P.yaw-=dx*s;P.pitch=Math.max(-.35,Math.min(1.1,P.pitch+dy*s));idle=0};
 let drag=null;
 cv.addEventListener('pointerdown',e=>{if(!on)return;drag=e.pointerId;P.px=e.clientX;P.py=e.clientY;try{cv.setPointerCapture(e.pointerId)}catch{}if(e.pointerType=='mouse')try{cv.requestPointerLock()?.catch?.(()=>{})}catch{}});
@@ -76,7 +76,9 @@ function step(dt){
   let ix=(keys.r?1:0)-(keys.l?1:0)+joy[0],iz=(keys.d?1:0)-(keys.u?1:0)+joy[1];const m=Math.min(1,Math.hypot(ix,iz));if(!on)ix=iz=0;
   let goal=0;if(D)driveStep(dt,ix,iz);else{
   goal=on&&m>.12?(keys.run?7.6:3)*m:0;P.v+=(goal-P.v)*(1-Math.exp(-dt*9));if(P.v<.03)P.v=0;
-  if(goal||P.y>0)P.dance=false;
+  // B premuto in movimento o in aria: il ballo parte appena il personaggio e' fermo, entro 1,5 s
+  if(goal||P.y>0)P.dance=false;else if(P.ask>0){P.dance=true;P.ask=0}
+  if(P.ask>0)P.ask-=dt;
   if(goal){const a=P.yaw+Math.atan2(-ix,-iz);let d=a-P.h;d=Math.atan2(Math.sin(d),Math.cos(d));P.h+=d*(1-Math.exp(-dt*11));P.turn+=(Math.max(-1,Math.min(1,d))-P.turn)*Math.min(1,dt*8)}else P.turn=0
   const ox=P.x,oz=P.z;P.x+=Math.sin(P.h)*P.v*dt;P.z+=Math.cos(P.h)*P.v*dt;collide(P,.42);
   for(const c of cars){const dx=P.x-c.x,dz=P.z-c.z,l=Math.hypot(dx,dz);if(l<1.7&&P.y<1.3){P.x+=dx/(l||1)*(1.7-l);P.z+=dz/(l||1)*(1.7-l)}}

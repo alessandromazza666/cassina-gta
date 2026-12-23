@@ -67,7 +67,7 @@ function toggleCar(){if(!on)return;
     const v=D;D=null;rig.visible=false;park(v);P.x=ok.x;P.z=ok.z;P.y=P.vy=P.v=0;P.h=v.h;document.body.classList.remove('car');sound.engine(0,false);$('kmh').textContent='';return}
   const v=nearCar();if(!v)return;
   if(v.agent){cars.splice(cars.indexOf(v.agent),1);v.speed=v.agent.v;v.agent=null}else unpark(v);
-  D=v;v.lat=0;steerState=0;vis.prev=v.speed;setRig(v);rig.visible=true;place(v,true);P.y=P.vy=P.v=0;P.yaw=v.h;P.pitch=.16;keys.jump=0;document.body.classList.add('car');say(touch?'Levetta per guidare, Freno per il freno a mano.':'W e S per guidare, Spazio freno a mano, H clacson, E per scendere.')}
+  D=v;v.lat=0;steerState=0;vis.prev=v.speed;setRig(v);rig.visible=true;place(v,true);P.y=P.vy=P.v=P.ask=0;P.dance=false;P.yaw=v.h;P.pitch=.16;keys.jump=0;document.body.classList.add('car');say(touch?'Levetta per guidare, Freno per il freno a mano.':'W e S per guidare, Spazio freno a mano, H clacson, E per scendere.')}
 function driveStep(dt,ix,iz){const thr=clampN(-iz,-1,1),st=clampN(ix,-1,1),hb=!!keys.jump;stepDrive(D,thr,st,hb,dt);drawRig(D,thr,st,hb,dt);P.x=D.x;P.z=D.z;P.h=D.h;P.v=0;P.y=0;
   if(idle>.9){let d=(D.speed<-1?D.h:D.h)-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*(1-Math.exp(-dt*3.2));P.pitch+=(.16-P.pitch)*(1-Math.exp(-dt*2))}
   sound.engine(Math.abs(D.speed)/SPEC[D.id].maxSpeed,true);$('kmh').textContent=Math.round(Math.abs(D.speed)*3.6)+' km/h'}
