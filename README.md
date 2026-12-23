@@ -19,6 +19,7 @@ Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpit
 - `index.html`: pagina, interfaccia, comandi touch
 - `map.js`: mappa in metri, generata da `node tools/build-map.js`
 - `world.js`: costruzione di edifici, strade, metro, alberi
+- `sky.js`: cielo, sole e nuvole generati nel browser
 - `people.js`: modelli e animazione di protagonista e passanti
 - `combat.js`: portata, animazione dei pugni e reazioni dei passanti
 - `anim.js`: movimenti dei personaggi, generati da `python3 tools/retarget.py`

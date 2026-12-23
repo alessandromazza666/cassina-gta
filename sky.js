@@ -1,0 +1,140 @@
+// Cielo di fine pomeriggio. Un solo materiale e una trama periodica generata all'avvio.
+function cloudTexture(sun){
+  // Rumore indipendente dal seme che distribuisce auto e passanti in paese.
+  const size=512, pixels=new Uint8Array(size*size*4);
+  let seed=437;
+  const levels=[];
+  for(let n=4;n<=256;n*=2){
+    const grid=Float32Array.from({length:n*n},()=>((seed=seed*16807%2147483647)/2147483647));
+    const level=new Float32Array(size*size);
+    const scale=n/size,mask=n-1;
+    for(let y=0;y<size;y++){
+      const row=Math.floor(y*scale),a=row*n,b=((row+1)&mask)*n;
+      const v=y*scale-row,fy=v*v*(3-2*v);
+      for(let x=0;x<size;x++){
+        const i=Math.floor(x*scale),j=(i+1)&mask;
+        const u=x*scale-i,fx=u*u*(3-2*u);
+        const top=grid[a+i]+(grid[a+j]-grid[a+i])*fx;
+        const bottom=grid[b+i]+(grid[b+j]-grid[b+i])*fx;
+        level[y*size+x]=top+(bottom-top)*fy;
+      }
+    }
+    levels.push(level);
+  }
+  const [a,b,c,d,e,f,g]=levels;
+  for(let i=0;i<size*size;i++){
+    pixels[4*i]=255*(.26*a[i]+.32*b[i]+.21*c[i]+.11*d[i]+.06*e[i]+.03*f[i]+.01*g[i]);
+    pixels[4*i+1]=255*(.45*d[i]+.3*e[i]+.16*f[i]+.09*g[i]);
+    pixels[4*i+2]=255*(.5*e[i]+.3*f[i]+.2*g[i]);
+  }
+
+  // Il sole è fisso. Calcoliamo una volta la copertura verso la luce e la
+  // conserviamo nel quarto canale, insieme alla densità e ai due dettagli.
+  const mask=size-1;
+  for(const [distance,weight] of [[5,.4],[12,.6]]){
+    const dx=Math.round(distance*sun.x/sun.y),dy=Math.round(distance*sun.z/sun.y);
+    for(let y=0;y<size;y++){
+      const row=((y+dy)&mask)*size;
+      for(let x=0;x<size;x++)
+        pixels[4*(y*size+x)+3]+=weight*pixels[4*(row+((x+dx)&mask))];
+    }
+  }
+  const noise=new THREE.DataTexture(pixels,size,size);
+  noise.wrapS=noise.wrapT=THREE.RepeatWrapping;
+  noise.magFilter=THREE.LinearFilter;
+  noise.minFilter=THREE.LinearMipmapLinearFilter;
+  noise.generateMipmaps=true;
+  noise.needsUpdate=true;
+  return noise;
+}
+
+function makeSky(sun,fog){
+  const time={value:0};
+  const material=new THREE.ShaderMaterial({
+    side:THREE.BackSide,depthWrite:false,dithering:true,
+    uniforms:{cloudMap:{value:cloudTexture(sun)},lightDir:{value:sun.clone().normalize()},horizon:{value:fog.color},time},
+    vertexShader:`
+      varying vec3 ray;
+      void main(){
+        ray=position;
+        gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;
+      }
+    `,
+    fragmentShader:`
+      #include <common>
+      #include <dithering_pars_fragment>
+      varying vec3 ray;
+      uniform sampler2D cloudMap;
+      uniform vec3 lightDir, horizon;
+      uniform float time;
+
+      // Integrazione dalla base alla cima dei cumuli. La piccola variazione
+      // tra pixel adiacenti evita di vedere gli strati come bande parallele.
+      vec4 cumulus(vec2 plane,vec2 origin,float h,float facing){
+        vec3 shadow=vec3(.29,.355,.49);
+        vec3 bright=vec3(1.05,.966,.846)+vec3(.36,.245,.115)*pow(facing,8.);
+        vec4 cloud=vec4(0.);
+        vec2 face=plane*1.075+origin;
+        vec2 rough=texture2D(cloudMap,face*1.9).gb-.5;
+        vec2 fine=texture2D(cloudMap,face*8.6+rough*.05).gb-.5;
+        float shape=dot(rough,vec2(.103,.061))+dot(fine,vec2(.075,.035));
+        float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+        const int steps=10;
+        for(int i=0;i<steps;i++){
+          float t=(float(i)+.25+.5*jitter)/float(steps);
+          vec2 uv=origin+plane*(1.+.157*t)+.014*rough+.004*fine;
+          vec4 n=texture2D(cloudMap,uv);
+          float d=n.r+dot(n.gb-.5,vec2(.092,.034))+shape;
+          float edge=.53+.19*t*t;
+          float alpha=smoothstep(edge-.023,edge+.08,d)*(.585-.21*h);
+          float cover=mix(n.a,n.r,t);
+          float lit=1.-smoothstep(.498,.69,cover-.12*t+shape*.14);
+          lit=clamp(-.13+.81*lit+.44*t+.19*(1.-alpha)+.28*rough.x+.105*fine.x,0.,1.);
+          vec3 color=mix(shadow,bright,lit);
+          cloud+=(1.-cloud.a)*alpha*vec4(color,1.);
+        }
+        return cloud;
+      }
+
+      void main(){
+        vec3 dir=normalize(ray);
+        float h=max(dir.y,0.);
+        float facing=max(dot(dir,lightDir),0.);
+        // Foschia calda in basso e aria più limpida allo zenit.
+        vec3 air=mix(vec3(.47,.79,1.04),vec3(.026,.13,.365),1.-exp(-3.25*h));
+        air+=vec3(.155,.103,.057)*pow(facing,5.);
+        vec3 color=mix(horizon,air,1.-exp(-10.*h));
+        if(h>.012){
+          float fade=smoothstep(.012,.19,h);
+          float angle=length(dir-lightDir);
+          vec3 sunlight=vec3(1.,.78,.44);
+          color+=sunlight*fade*(.13*exp(-3.*angle)+.41*exp(-12.*angle)+.82*exp(-50.*angle));
+          color+=vec3(1.7,1.58,1.42)*(1.-smoothstep(.011,.013,angle));
+
+          // Proiezione in coordinate del mondo, con due strati a quote diverse.
+          vec2 plane=dir.xz*.1/sqrt(h*h+.004);
+          vec2 wind=vec2(-.00031,.00011)*time;
+          vec2 base=cameraPosition.xz/18500.+wind+vec2(.312,.466);
+          vec2 high=plane+wind*.53+cameraPosition.xz/61000.;
+          high.y=high.y*2.85+.22*high.x+texture2D(cloudMap,high*.5).g*.038;
+          vec3 wisp=texture2D(cloudMap,high).rgb;
+          float mist=smoothstep(.5,.8,wisp.r+.22*(wisp.g-.5)+.1*(wisp.b-.5));
+          color=mix(color,vec3(1.,.955,.86),mist*.25*fade);
+          vec4 cloud=cumulus(plane,base,h,facing);
+          color=mix(color,color*(1.-cloud.a)+cloud.rgb,fade*.95);
+        }
+        gl_FragColor=vec4(color,1.);
+        #include <colorspace_fragment>
+        #include <dithering_fragment>
+      }
+    `
+  });
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(700,24,16),material);
+  dome.renderOrder=1000; // il test di profondità esclude le parti nascoste dagli edifici
+  const calm=matchMedia('(prefers-reduced-motion: reduce)');
+  dome.update=(cam,dt)=>{
+    dome.position.copy(cam.position);
+    if(!calm.matches)time.value+=dt;
+  };
+  return dome;
+}

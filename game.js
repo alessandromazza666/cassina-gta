@@ -6,10 +6,11 @@ const fit=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/inn
 
 /* luce di fine pomeriggio */
 scene.fog=new THREE.Fog('#f3c79a',130,430);
-{const g=new THREE.SphereGeometry(700,24,16),p=g.attributes.position,c=[];const lo=new THREE.Color('#f6c08a'),mi=new THREE.Color('#f3d9b0'),hi=new THREE.Color('#5f9fc9');for(let i=0;i<p.count;i++){const t=Math.max(0,p.getY(i)/700),k=t<.18?lo.clone().lerp(mi,t/.18):mi.clone().lerp(hi,Math.min(1,(t-.18)/.45));c.push(k.r,k.g,k.b)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));var sky=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide,fog:false,depthWrite:false}));scene.add(sky)}
 scene.add(new THREE.HemisphereLight('#cfe3f5','#c79a72',1.75));
 const sun=new THREE.DirectionalLight('#ffdfae',2.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:320});sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;scene.add(sun,sun.target);
 const SUN=new THREE.Vector3(-95,95,60);
+const sky=makeSky(SUN,scene.fog);
+scene.add(sky);
 
 // il protagonista: personaggio originale, uno di Cassina a dicembre
 const hero=person({hero:1,skin:'#d3a07c',top:'#3d5a45',quilt:1,sleeve:'#8d9197',hood:'#8d9197',under:'#8d9197',leg:'#34455f',hair:'#2b1c14',beard:'#4a3324',shoe:'#d8d4ca'});
@@ -155,7 +156,7 @@ function step(dt){
   for(let i=1;i<=14;i++){const d=R0*i/14;if(camHit(P.x+sx+dir[0]*d,ty+dir[1]*d,P.z+sz+dir[2]*d)){free=Math.max(.9,R0*(i-1)/14);break}}
   C.d+=(free-C.d)*(free<C.d?1-Math.exp(-dt*22):1-Math.exp(-dt*4));
   cam.position.set(P.x+sx+dir[0]*C.d,Math.max(.4,ty+dir[1]*C.d),P.z+sz+dir[2]*C.d);cam.lookAt(P.x+sx-dir[0]*8,ty-dir[1]*8,P.z+sz-dir[2]*8);
-  hero.visible=!D&&C.d>1.1;sky.position.copy(cam.position);
+  hero.visible=!D&&C.d>1.1;sky.update(cam,dt);
   const gx=Math.round((P.x+Math.sin(P.yaw)*28)/2)*2,gz=Math.round((P.z+Math.cos(P.yaw)*28)/2)*2;sun.target.position.set(gx,0,gz);sun.position.set(gx+SUN.x,SUN.y,gz+SUN.z);
   water.position.y=Math.sin(performance.now()/900)*.04;
   stT-=dt;if(on&&stT<0){stT=.4;const nc=!D&&nearCar();$('hint').textContent=nc?(touch?'':'E: sali in auto'):'';document.body.classList.toggle('near',!!nc);$('use').textContent=D?'Scendi':'Sali';$('jump').textContent=D?'Freno':'Salta';const w=where();if(w&&w[0]!=street){street=w[0];$('via').textContent=w[0];const s=document.createElement('small');s.textContent=w[1];$('via').append(s);$('via').style.opacity=1;clearTimeout(step.t);step.t=setTimeout(()=>$('via').style.opacity=0,4200)}}
