@@ -1,1 +1,24 @@
-# cassina-gta
+# Cassina GTA
+
+Gioco 3D in terza persona, nel browser, ambientato a Cassina de' Pecchi: piazza De Gasperi, viale Papa Giovanni XXIII e la stazione della metro.
+
+## Avvio
+
+Nessuna compilazione. Servi la cartella e apri la pagina:
+
+    python3 -m http.server 8000
+
+## File
+
+- `index.html`: pagina, interfaccia, comandi touch
+- `map.js`: mappa in metri, generata da `node tools/build-map.js`
+- `world.js`: costruzione di edifici, strade, metro, alberi
+- `game.js`: personaggio, telecamera, traffico, passanti, treni, minimappa
+
+## Cosa è reale e cosa no
+
+Strade, piante degli edifici, parco, Naviglio e viadotto vengono da OpenStreetMap. Colori, facciate, balconi e quasi tutte le altezze sono inventati: vanno corretti con le foto.
+
+## Crediti
+
+Dati mappa © OpenStreetMap contributors, licenza ODbL (https://www.openstreetmap.org/copyright). Grafica 3D: three.js r160 (MIT).

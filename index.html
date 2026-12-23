@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Cassina GTA</title>
+<meta name="claude:search" content="Gioco 3D nel browser: si cammina in terza persona per le vie vere di Cassina de' Pecchi, tra piazza De Gasperi, viale Papa Giovanni XXIII e la stazione della metro. Open world stile cartone, con minimappa, passanti, traffico e treni. Tastiera e mouse o touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;800&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#f0a868;font:500 18px/1.35 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#map{position:fixed;left:18px;bottom:18px;width:176px;height:176px;border-radius:50%;border:4px solid #1d2433;box-shadow:0 4px 0 #0005}
+#via{position:fixed;right:22px;bottom:22px;text-align:right;font-weight:800;font-size:34px;line-height:1;text-shadow:0 2px 0 #1d2433,0 0 12px #1d2433aa;transition:opacity .5s;opacity:0;pointer-events:none;max-width:60vw}
+#via small{display:block;font-size:19px;font-weight:600;color:#ffe08a;margin-top:6px}
+#msg{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#1d2433dd;padding:8px 16px;border-radius:6px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center}
+#osm{position:fixed;right:10px;top:8px;font-size:13px;text-shadow:0 1px 2px #000a}#osm a{color:#fff}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:6vmin;background:linear-gradient(#1d243300 25%,#1d2433e6)}
+#start h1{font-weight:800;font-size:clamp(64px,15vmin,150px);line-height:.85;margin:0;text-shadow:0 5px 0 #c7402d}
+#start p{margin:18px 0;font-size:20px;max-width:34em}
+#start button{font:800 26px "Barlow Condensed",sans-serif;padding:12px 34px;min-height:52px;border:0;border-radius:6px;background:#ffd23f;color:#1d2433;cursor:pointer}
+#start button:focus-visible{outline:4px solid #fff}
+#touch{display:none}
+#joy{position:fixed;left:26px;bottom:26px;width:130px;height:130px;border-radius:50%;background:#1d243366;border:3px solid #fff8;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fffc}
+.b{position:fixed;right:24px;width:76px;height:76px;border-radius:50%;border:3px solid #fff8;background:#1d243388;color:#fff;font:800 18px "Barlow Condensed",sans-serif;touch-action:none}
+#run{bottom:118px}#jump{bottom:28px}
+body:not(.on) #map{display:none}body.t #touch{display:block}body.t #map{bottom:auto;top:14px;left:14px;width:120px;height:120px}body.t #via{bottom:210px;font-size:26px}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Gioco 3D"></canvas>
+<canvas id="map" width="352" height="352" aria-label="Minimappa"></canvas>
+<div id="via"></div><div id="msg"></div>
+<div id="osm"><a href="https://www.openstreetmap.org/copyright">Mappa © OpenStreetMap contributors</a></div>
+<div id="touch"><div id="joy"><i></i></div><button class="b" id="run">Corri</button><button class="b" id="jump">Salta</button></div>
+<div id="start"><h1>Cassina<br>GTA</h1><p id="help">WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare.</p><button id="go">Entra in paese</button></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="map.js"></script>
+<script src="world.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
