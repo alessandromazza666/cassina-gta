@@ -8,12 +8,19 @@ Nessuna compilazione. Servi la cartella e apri la pagina:
 
     python3 -m http.server 8000
 
+## Pugni
+
+Avvicinati a piedi a un passante e girati verso di lui. Premi **J**, fai **clic sinistro** sul gioco oppure tocca **Pugno**. Premi di nuovo verso la fine del movimento per alternare destro e sinistro.
+
+Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpito barcolla. Chi stava camminando si allontana, chi era fermo riprende a chiacchierare. Il comando è disattivato in auto e durante i salti.
+
 ## File
 
 - `index.html`: pagina, interfaccia, comandi touch
 - `map.js`: mappa in metri, generata da `node tools/build-map.js`
 - `world.js`: costruzione di edifici, strade, metro, alberi
 - `people.js`: modelli e animazione di protagonista e passanti
+- `combat.js`: portata, animazione dei pugni e reazioni dei passanti
 - `anim.js`: movimenti dei personaggi, generati da `python3 tools/retarget.py`
 - `cars.js`: carrozzerie originali di utilitaria, berlina e furgone
 - `drive.js`: guida, salita e discesa, suoni
