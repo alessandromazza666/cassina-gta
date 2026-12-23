@@ -47,13 +47,24 @@ function person(o){const g=new THREE.Group(),S=o.hero?1:0,seg=S?20:10,jn=(p,x,y,
     const f=jn(a,0,-.285);new Part().loft(arm,[[.03,.03,.03],[.01,.05,.052],[-.08,.049,.051],[-.19,.041,.043],[-.215,.045,.047],[-.235,.044,.046],[-.237,.02,.02]],S?14:8).loft(skin,[[-.23,.028,.024],[-.26,.03,.042,0,.004],[-.31,.026,.044,0,.01],[-.35,.02,.034,0,.016],[-.375,.006,.012,0,.02]],8).ell(skin,-s*.018,-.285,.046,.014,.034,.014,6,5).mesh(f);A.push([a,f]);
     const l=jn(g,s*.092*w,.9);new Part().loft(leg,[[.07,.03,.03],[.04,.075,.09],[-.02,.092,.104],[-.16,.085,.094],[-.32,.068,.074],[-.43,.06,.066],[-.47,.03,.03]],S?14:8).mesh(l);
     const k=jn(l,0,-.43);const F=new Part().loft(leg,[[.045,.03,.03],[.02,.06,.066],[-.08,.061,.07,0,-.008],[-.2,.054,.062,0,-.006],[-.33,.054,.06],[-.385,.06,.07,0,.006],[-.4,.055,.062,0,.006]],S?14:8);
-    const sg=new THREE.SphereGeometry(1,12,8);sg.scale(.05,.062,.135);sg.translate(0,-.42,.05);const sp=sg.attributes.position;for(let i=0;i<sp.count;i++)if(sp.getY(i)<-.445)sp.setY(i,-.445);F.add(sg,sh);
-    F.loft(o.sole||'#f7f5ef',[[-.47,.02,.06,0,.05],[-.469,.05,.135,0,.05],[-.44,.053,.139,0,.05],[-.438,.02,.06,0,.05]],14,1.2).mesh(k);L.push([l,k])}
-  g.A=A;g.L=L;g.body=body;g.head=head;g.ph=rnd()*6;g.lean=0;if(!S)g.scale.setScalar(.94+rnd()*.09);scene.add(g);return g}
+    const sg=new THREE.SphereGeometry(1,12,8);sg.scale(.05,.062,.135);sg.translate(0,0,.05);const sp=sg.attributes.position;for(let i=0;i<sp.count;i++)if(sp.getY(i)<-.025)sp.setY(i,-.025);F.mesh(k);const an=jn(k,0,-.42),Z=new Part();Z.add(sg,sh);
+    Z.loft(o.sole||'#f7f5ef',[[-.05,.02,.06,0,.05],[-.049,.05,.135,0,.05],[-.02,.053,.139,0,.05],[-.018,.02,.06,0,.05]],14,1.2).mesh(an);L.push([l,k,an])}
+  g.J=[body,head,...A[0],...A[1],...L[0],...L[1]];g.body=body;g.ph=rnd();g.t=rnd()*9;g.w={idle:1};g.ly=0;g.hips=[-.092*w,.092*w];if(!S)g.scale.setScalar(.94+rnd()*.09);scene.add(g);return g}
 
-function pose(g,v,dt,air,turn=0){const run=Math.max(0,Math.min(1,(v-3)/4.5)),mv=v>.1,now=performance.now()/1000;g.ph+=dt*(mv?3.1+v*1.02:0);const e=1-Math.exp(-dt*14),to=(o,k,x)=>o.rotation[k]+=(x-o.rotation[k])*e,st=mv?Math.min(1,.45+v*.2):0;
-  [0,1].forEach(i=>{const s=i?1:-1,a=g.ph+i*Math.PI,p=Math.sin(a),k=Math.max(0,Math.cos(a));let hip=-p*(.44+run*.42)*st-run*.12*st,kn=(k*(.75+run*1.05)+.06)*(mv?1:.4),ar=p*(.38+run*.5)*st,el=-.2-run*1.15-Math.max(0,-p)*.22*st;
-    if(air){hip=i?-.75:.25;kn=i?1.1:.7;ar=i?.5:-.7;el=-.8}
-    to(g.L[i][0],'x',hip);to(g.L[i][1],'x',kn);to(g.A[i][0],'x',ar);to(g.A[i][0],'z',s*(.13+run*.06));to(g.A[i][1],'x',el);to(g.A[i][1],'y',-s*.25)});
-  const p=Math.sin(g.ph);to(g.body,'x',(mv?.035:0)+run*.2);to(g.body,'y',-p*(.1+run*.1)*st);to(g.body,'z',Math.cos(g.ph)*.035*st-turn*.1*(mv?1:0));to(g.head,'y',p*(.08+run*.08)*st+(mv?0:Math.sin(now*.5+g.id)*.28));to(g.head,'x',-run*.12);
-  g.body.position.y=.93+(mv?Math.abs(Math.cos(g.ph))*(.022+run*.03)-.015:Math.sin(now*1.7+g.id)*.004);g.body.position.x=mv?Math.cos(g.ph)*.014:0}
+/* ---- animazioni: miscela di clip (anim.js) ---- */
+for(const k in ANIM){const c=ANIM[k];c.n=c.f.length;c.f=c.f.map(f=>Float32Array.from(f,v=>v/1000))}
+const ACC=new Float32Array(51),LOOP={idle:1,talk:1,walk:1,jog:1,sprint:1,air:1,dance:1};
+function pose(g,v,dt,o={}){
+  // pesi desiderati: tra due andature si miscela in base alla velocita', cosi' il passo resta naturale
+  const T={},G=['walk','jog','sprint'];let nat=ANIM.walk.v,cyc=ANIM.walk.d;
+  if(o.air)T.air=1;else if(v<.12)T[o.act||'idle']=1;
+  else if(v<=ANIM.walk.v){const k=Math.min(1,v/ANIM.walk.v*1.5);T.walk=k;T.idle=1-k}
+  else{const i=v<ANIM.jog.v?0:1,a=ANIM[G[i]],b=ANIM[G[i+1]],k=Math.min(1,(v-a.v)/(b.v-a.v));T[G[i]]=1-k;T[G[i+1]]=k;nat=a.v+(b.v-a.v)*k;cyc=a.d+(b.d-a.d)*k}
+  if(g.wasAir&&!o.air){g.land=.32}g.wasAir=!!o.air;if(g.land>0){g.land-=dt;const k=Math.max(0,g.land/.32)*(v>1?.45:.9);for(const n in T)T[n]*=1-k;T.land=k}
+  g.ph=(g.ph+dt/cyc*Math.max(.5,v/nat))%1;g.t+=dt;const e=1-Math.exp(-dt*(o.air?14:9));for(const n in T)g.w[n]??=0;let sum=0;for(const n in g.w){g.w[n]+=((T[n]||0)-g.w[n])*e;if(g.w[n]<.004&&!T[n])delete g.w[n];else sum+=g.w[n]}
+  ACC.fill(0);let first=true;for(const n in g.w){const c=ANIM[n],w=g.w[n]/sum,p=n=='walk'||n=='jog'||n=='sprint'?g.ph:n=='land'?.22+.3*(1-Math.max(0,g.land||0)/.32):(g.t/c.d)%1,x=p*(LOOP[n]?c.n:c.n-1),i=Math.floor(x)%c.n,j=(i+1)%c.n,f=x-Math.floor(x),a=c.f[i],b=c.f[j];
+    for(let q=0;q<48;q+=4){let s=1,h=1;if(!first&&ACC[q]*a[q]+ACC[q+1]*a[q+1]+ACC[q+2]*a[q+2]+ACC[q+3]*a[q+3]<0)s=-1;if(a[q]*b[q]+a[q+1]*b[q+1]+a[q+2]*b[q+2]+a[q+3]*b[q+3]<0)h=-1;for(let k=0;k<4;k++)ACC[q+k]+=s*w*(a[q+k]*(1-f)+h*b[q+k]*f)}
+    for(let q=48;q<51;q++)ACC[q]+=w*(a[q]*(1-f)+b[q]*f);first=false}
+  g.J.forEach((j,i)=>j.quaternion.set(ACC[i*4],ACC[i*4+1],ACC[i*4+2],ACC[i*4+3]).normalize());
+  const y=o.air?Math.min(ACC[49],.9):ACC[49];g.body.position.set(ACC[48],y+.03,ACC[50]);g.J[6].position.set(ACC[48]+g.hips[0],y,ACC[50]);g.J[9].position.set(ACC[48]+g.hips[1],y,ACC[50]);
+  if(o.turn)g.body.rotateZ(-o.turn*.09)}
