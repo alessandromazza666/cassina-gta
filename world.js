@@ -166,6 +166,8 @@ viale.forEach(r=>{zebra(r,9);zebra(r,-9)});
 const mazzini=MAP.roads.find(r=>r.p[0][0]==-263&&r.p[0][1]==4);zebra(mazzini,118);zebra(mazzini,205);
 // via Roma: strisce viste nelle foto, su tratti rettilinei
 for(const [r,i,t]of[[ROMA_WEST,3,10],[ROMA_WEST,5,37],[ROMA_EAST,4,24]])zebra({w:RW[1],p:[r[i-1],r[i]]},t);
+// quella sotto il palazzo d'angolo con via Matteotti e i due passaggi ciclabili
+zebra({w:RW[1],p:[[35.5,147.5],[69.5,131]]},25);redCrossing(65,crossings);redCrossing(-160,crossings);
 towpath(W);
 mats.walk=new THREE.MeshLambertMaterial({map:tex(256,256,g=>{g.fillStyle='#a09d98';g.fillRect(0,0,256,256);
   let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5200;i++){g.fillStyle=r()<.5?'#0000001c':'#ffffff1f';g.fillRect(r()*256,r()*256,2,2)}})});
@@ -230,7 +232,7 @@ const treeSites=[...trees.map(([x,z])=>{
     leaf:new THREE.Color().setRGB(.72+rnd()*.47,.79+rnd()*.31,.68+rnd()*.52),
     wood:new THREE.Color().setRGB(.84+rnd()*.28,.95,.8+rnd()*.28)};
 }).filter(t=>!CEDARS.some(c=>Math.hypot(c[0]-t.x,c[1]-t.z)<6)),
-...ROMA_TREES.map(([x,z,scale,model,c],i)=>{
+...[...ROMA_TREES,...MAZZINI_TREES].map(([x,z,scale,model,c],i)=>{
   posts.push([x,z,.35]);
   return {x,z,scale,model,angle:i*1.7,width:1,depth:1,height:1,
     leaf:new THREE.Color(...c),wood:new THREE.Color(.8,.78,.76)};
@@ -256,11 +258,12 @@ MAP.parking.forEach(p=>{const q=p.slice();let bi=0,bl=0;for(let i=1;i<q.length;i
 
 /* ---- mesh finali ---- */
 const toMesh=(b,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));return new THREE.Mesh(g,m)};
+furnishMazzini();placeSignals();furnishSigns();
 const surfaces={};
 for(const k in buckets){
   const m=toMesh(buckets[k],mats[k]);
   if(k==='lawn'||k==='bank'||k==='ground')surfaces[k]=m;
-  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&k!=='walk'&&k!=='curb';
+  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&!k.startsWith('bars')&&k!=='walk'&&k!=='curb';
   scene.add(m);delete buckets[k];
 }
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#3a2a2a',transparent:true,opacity:.45})))}

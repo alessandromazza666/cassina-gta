@@ -52,6 +52,8 @@ Strade, piante degli edifici, parco, Naviglio e viadotto vengono da OpenStreetMa
 
 Via Roma con la chiesa, le tre torri di via Kennedy e il parapetto dell'alzaia (`viaroma.js`) sono modellati a occhio sulle foto di Mapillary del 2020: insegne e colori possono essere cambiati. I tratti di via Roma verso il cartello di Cassina (est) e verso il distributore (ovest) e gli edifici che si vedono solo nelle foto hanno posizioni stimate. Nessuna foto è inclusa nel gioco.
 
+Recinzioni, siepi, archetti per le bici, semafori, attraversamenti ciclabili e cartelli stanno in `arredo.js`, con posizioni lette a occhio dal video di via Mazzini e dalle foto di via Roma. I semafori seguono un ciclo di 26 secondi inventato e le auto del traffico li rispettano.
+
 Per tutto il resto, Municipio compreso, colori, facciate, balconi e quasi tutte le altezze sono inventati: vanno corretti con le foto.
 
 ## Crediti
