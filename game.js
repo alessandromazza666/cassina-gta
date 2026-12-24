@@ -26,7 +26,7 @@ const node=p=>{const a=Math.floor(p[0]/2),b=Math.floor(p[1]/2);
 const ALL_ROADS=[...MAP.roads.filter(r=>!COMUNE_CORE.roads.includes(r)),...COMUNE_ROADS],joints=[];
 for(const r of COMUNE_ROADS)if(r.t<4)joints.push(r.p[0],r.p.at(-1));
 const withJoints=r=>{if(COMUNE_ROADS.includes(r))return r.p;const out=[r.p[0]];for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i];joints.map(q=>[segNear(q[0],q[1],a,b),q]).filter(([d])=>d[0]<1&&d[3]>.001&&d[3]<.999).sort((u,v)=>u[0][3]-v[0][3]).forEach(([,q])=>out.push(q));out.push(b)}return out};
-ALL_ROADS.filter(r=>r.t<4).forEach(r=>{const p=withJoints(r);for(let i=1;i<p.length;i++){const a=node(p[i-1]),b=node(p[i]);if(a!=b){adj[a].push({b,w:r.w,bare:r.bare});adj[b].push({b:a,w:r.w,bare:r.bare})}}});
+ALL_ROADS.filter(r=>r.t<4&&!androne(r)).forEach(r=>{const p=withJoints(r);for(let i=1;i<p.length;i++){const a=node(p[i-1]),b=node(p[i]);if(a!=b){adj[a].push({b,w:r.w,bare:r.bare});adj[b].push({b:a,w:r.w,bare:r.bare})}}});
 const IN=n=>n.ok,START=([x,z])=>Math.abs(x)<285&&z>-222&&z<212;
 class Agent{constructor(m,car){this.m=m;this.car=car;this.sp=car?6.5+rnd()*2.5:1+rnd()*.45;this.v=this.sp;this.side=rnd()<.5?-1:1;let a;do a=Math.floor(rnd()*nodes.length);while(!START(nodes[a])||!adj[a].length);this.a=a;this.e=pick(adj[a]);this.t=rnd()*this.len();const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2]}
   // Chi resta lontano dal giocatore ricompare su una strada vicina, fuori dalla sua vista

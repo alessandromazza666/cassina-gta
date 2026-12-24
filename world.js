@@ -153,7 +153,7 @@ MAP.parking.forEach((g,i)=>flat(g,.06+i*.0015,'#77767c'));
 const RW={1:9,2:7,3:6.5,4:4.5,5:6,6:2.6,7:2.8};
 MAP.roads.push(...COMUNE_CORE.roads);
 MAP.roads=MAP.roads.filter((r,i)=>!MAP.roads.some((q,j)=>j<i&&JSON.stringify(q.p)==JSON.stringify(r.p)));
-MAP.roads.forEach(r=>{r.w=MAP.names[r.n]=='Viale Papa Giovanni XXIII'?5:RW[r.t]});
+MAP.roads.forEach(r=>{r.w=MAP.names[r.n]=='Viale Papa Giovanni XXIII'?5:androne(r)?3.5:RW[r.t];if(androne(r))r.bare=true});
 // la piazza: lastricato chiaro attorno al Municipio e all'aiuola
 const muni=MAP.buildings.find(b=>b.t=='M');
 flat([[52,64],[104,40],[116,62],[62,90]],.085,'#d9b79a','ground',[],2);
