@@ -83,7 +83,7 @@ function redCrossing(x,crossings){
 // arm: braccio sopra la corsia. Il gruppo laterale ha il verde quando la via è rossa.
 const SIGNALS=[
   {offset:0,east:79,west:54.5,side:[[[63.5,107.5],[69.5,122]],[[74,152.7],[70.2,143.4]]]},
-  {offset:9,east:-151.5,west:-165},
+  {offset:9,east:-151.5,west:-186,side:[[[-200.2,139.4],[-180.5,180.5]]]},
   {offset:17,east:-203,west:-215},
   {offset:5,east:313,west:290,arm:true}
 ];

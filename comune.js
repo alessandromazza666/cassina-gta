@@ -1,0 +1,59 @@
+// Il resto del comune, da comune-data.js (OpenStreetMap). Il centro, un quadrato di 900 metri attorno
+// a 0,0, lo costruisce world.js; qui si preparano i dati e, sotto, i riquadri che si caricano
+// attorno al giocatore. Le facciate sono generiche: di vero ci sono pianta, posizione e strade.
+const pairs=a=>{const o=[];for(let i=0;i<a.length;i+=2)o.push([a[i]/10,a[i+1]/10]);return o};
+const COMUNE_BOUND=pairs(COMUNE.bound),COMUNE_RING=[...COMUNE_BOUND,COMUNE_BOUND[0]],TRACK='#a3936c';
+const TILE=225,HALF=450,inCore=(x,z)=>Math.abs(x)<HALF&&Math.abs(z)<HALF,tileKeyOf=(x,z)=>Math.floor(x/TILE)+','+Math.floor(z/TILE);
+{const base=MAP.names.length;MAP.names.push(...COMUNE.names);
+ for(const r of COMUNE.roads){if(r[1]>=0){const old=MAP.names.indexOf(COMUNE.names[r[1]]);r[1]=old<base?old:r[1]+base}}}
+// Taglia una polilinea sui bordi dei riquadri: ogni pezzo sta in uno solo
+function cutByTiles(p){
+  const out=[];
+  for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],ts=[0,1];
+    for(const k of[0,1]){const u=Math.min(a[k],b[k]),v=Math.max(a[k],b[k]);for(let g=Math.ceil(u/TILE)*TILE;g<v;g+=TILE)if(g>u)ts.push((g-a[k])/(b[k]-a[k]))}
+    ts.sort((x,y)=>x-y);
+    for(let j=1;j<ts.length;j++){if(ts[j]-ts[j-1]<1e-6)continue;const q=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],u=q(ts[j-1]),v=q(ts[j]),m=q((ts[j]+ts[j-1])/2),key=inCore(...m)?'centro':tileKeyOf(...m),last=out.at(-1);
+      last&&last.key===key?last.p.push(v):out.push({key,p:[u,v]})}}
+  return out;
+}
+const TOWN_W={1:9,2:7,3:6.5,4:4.5,6:2.6,7:2.8};
+const COMUNE_ROADS=COMUNE.roads.map(([k,n,p])=>({t:k%10,n,bare:k>9,w:TOWN_W[k%10],p:pairs(p)}));
+const COMUNE_BUILDINGS=COMUNE.buildings.map(([kind,fl,id,p])=>{p=pairs(p);let s=0;p.forEach((a,i)=>{const b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1]});if(s<0)p.reverse();
+  return{kind,fl,id,p,size:Math.abs(s/2),c:[p.reduce((t,a)=>t+a[0],0)/p.length,p.reduce((t,a)=>t+a[1],0)/p.length]}});
+const COMUNE_TREES=pairs(COMUNE.trees);
+const COMUNE_AREAS=COMUNE.areas.map(([k,p])=>{p=pairs(p);const xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);return{k,p,bb:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}});
+const COMUNE_CROSSINGS=[];for(let i=0;i<COMUNE.crossings.length;i+=4){const [x,z,a,t]=COMUNE.crossings.slice(i,i+4);COMUNE_CROSSINGS.push({x:x/10,z:z/10,a:a*Math.PI/180,w:TOWN_W[t]})}
+const PIECES=new Map(); // riquadro -> tratti di strada
+for(const r of COMUNE_ROADS)for(const {key,p} of cutByTiles(r.p)){if(!PIECES.has(key))PIECES.set(key,[]);PIECES.get(key).push({...r,p})}
+const COMUNE_CORE={roads:PIECES.get('centro'),buildings:COMUNE_BUILDINGS.filter(b=>inCore(...b.c)&&b.kind!=5).map(b=>({p:b.p,fl:b.fl})),
+  parking:COMUNE_AREAS.filter(a=>a.k==5&&inCore((a.bb[0]+a.bb[2])/2,(a.bb[1]+a.bb[3])/2)).map(a=>a.p),crossings:COMUNE_CROSSINGS.filter(c=>inCore(c.x,c.z))};
+
+/* ---- Naviglio ---- */
+const CANAL=[];for(let i=0;i<COMUNE.water.length;i+=3)CANAL.push(COMUNE.water.slice(i,i+3).map(v=>v/10));
+// Sponda nord e sponda sud a una certa x; null nel tratto centrale, che ha la sua sagoma
+function canalAt(x){
+  if(x>-316&&x<450||x<CANAL[0][0]||x>CANAL.at(-1)[0])return null;
+  let i=1;while(CANAL[i][0]<x)i++;const a=CANAL[i-1],b=CANAL[i],t=(x-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+}
+const inCanal=(x,z)=>{const c=canalAt(x);return!!c&&z>c[0]&&z<c[1]};
+// Terreno di un rettangolo, con il canale scavato dove passa
+function bankedGround(x0,x1,z0,z1){
+  const xs=[x0,...CANAL.map(c=>c[0]).filter(x=>x>x0&&x<x1),x1],soil='#a5a374',at=x=>canalAt(Math.min(Math.max(x,x0+.001),x1-.001)),cl=z=>Math.max(z0,Math.min(z1,z));
+  const hit=xs.some(x=>{const c=at(x);return c&&c[1]>z0&&c[0]<z1});
+  if(!hit){flat([[x0,z0],[x1,z0],[x1,z1],[x0,z1]],0,soil,'ground',[],1);return}
+  for(let i=1;i<xs.length;i++){const a=xs[i-1],b=xs[i],A=at(a+.001),B=at(b-.001);
+    if(!A||!B){flat([[a,z0],[b,z0],[b,z1],[a,z1]],0,soil,'ground',[],1);continue}
+    const n=[cl(A[0]),cl(B[0])],s=[cl(A[1]),cl(B[1])];
+    if(n[0]>z0||n[1]>z0)flat([[a,z0],[b,z0],[b,n[1]+.001],[a,n[0]+.001]],0,soil,'ground',[],1);
+    if(s[0]<z1||s[1]<z1)flat([[a,s[0]-.001],[b,s[1]-.001],[b,z1],[a,z1]],0,soil,'ground',[],1);
+    const mn=(A[0]+B[0])/2,ms=(A[1]+B[1])/2;
+    if(mn>z0&&mn<z1)quad('solid',[a,-1.6,A[0]],[b,-1.6,B[0]],[b,.05,B[0]],[a,.05,A[0]],'#a39a88');
+    if(ms>z0&&ms<z1)quad('solid',[b,-1.6,B[1]],[a,-1.6,A[1]],[a,.05,A[1]],[b,.05,B[1]],'#a39a88');
+    if((mn+ms)/2>z0&&(mn+ms)/2<=z1)quad('acqua',[a,-.75,A[1]],[b,-.75,B[1]],[b,-.75,B[0]],[a,-.75,A[0]],'#fff')}
+}
+// Strisce pedonali da OSM: punto, direzione e larghezza della strada
+function stripes({x,z,a,w},drops){
+  const dx=Math.sin(a),dz=Math.cos(a),n=Math.floor((w-1)/2);
+  for(let q=-n;q<=n;q++){const X=x-dz*q,Z=z+dx*q;flat([[X-dx*1.6-dz*.27,Z-dz*1.6+dx*.27],[X+dx*1.6-dz*.27,Z+dz*1.6+dx*.27],[X+dx*1.6+dz*.27,Z+dz*1.6-dx*.27],[X-dx*1.6+dz*.27,Z-dz*1.6-dx*.27]],.155,'#f4f1e6')}
+  if(drops)for(const s of[-1,1])drops.push([x-dz*s*(w/2+.4),z+dx*s*(w/2+.4)]);
+}
