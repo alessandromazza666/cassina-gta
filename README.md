@@ -34,6 +34,7 @@ Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpit
 - `map.js`: mappa in metri, generata da `node tools/build-map.js`
 - `landmarks.js`: luoghi rifatti dai video reali (stazione, palazzo accanto al parcheggio, via Mazzini)
 - `sidewalks.js`: marciapiedi rialzati con cordolo, ribassati alle strisce, e quota su cui si cammina
+- `materials.js` e `textures/`: materiali fotografici di asfalto, intonaco, mattoni, coppi e terreno, preparati da `tools/build-textures.py`
 - `world.js` costruisce edifici, strade e metro e posiziona gli alberi
 - `vegetation.js` genera il prato e gli alberi e li anima con il vento
 - `sky.js`: cielo, sole e nuvole generati nel browser
@@ -53,4 +54,4 @@ Per tutto il resto, Municipio compreso, colori, facciate, balconi e quasi tutte 
 
 ## Crediti
 
-Dati mappa © OpenStreetMap contributors, licenza ODbL (https://www.openstreetmap.org/copyright). Grafica 3D: three.js r160 (MIT). Fisica di guida e suono del motore adattati da [mini-gta-open-city](https://github.com/mail457/mini-gta-open-city), Copyright (c) 2026 MINI GTA — OPEN CITY contributors, licenza MIT: testo in `vendor/mini-gta/LICENSE`. Movimenti dei personaggi: Universal Animation Library (Standard) di Quaternius, CC0 (https://quaternius.com).
+Dati mappa © OpenStreetMap contributors, licenza ODbL (https://www.openstreetmap.org/copyright). Grafica 3D: three.js r160 (MIT). Fisica di guida e suono del motore adattati da [mini-gta-open-city](https://github.com/mail457/mini-gta-open-city), Copyright (c) 2026 MINI GTA — OPEN CITY contributors, licenza MIT: testo in `vendor/mini-gta/LICENSE`. Materiali: Poly Haven, CC0 (https://polyhaven.com): asphalt_04, sparse_grass, concrete_pavement, plastered_wall_03, brick_wall_006, clay_roof_tiles_02. Movimenti dei personaggi: Universal Animation Library (Standard) di Quaternius, CC0 (https://quaternius.com).

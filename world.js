@@ -28,11 +28,13 @@ function box(x,y,z,sx,sy,sz,ry,color,k='solid'){
   const v=[P(-1,-1,-1),P(1,-1,-1),P(1,1,-1),P(-1,1,-1),P(-1,-1,1),P(1,-1,1),P(1,1,1),P(-1,1,1)];
   for(const f of[[4,5,6,7],[1,0,3,2],[5,1,2,6],[0,4,7,3],[7,6,2,3],[0,1,5,4]])quad(k,v[f[0]],v[f[1]],v[f[2]],v[f[3]],color);
 }
-function flat(p,y,color,k='ground',holes=[]){
+// kind: 0 asfalto, 1 terreno, 2 lastricato (materials.js sceglie l'immagine)
+function flat(p,y,color,k='ground',holes=[],kind=0){
+  const u=[kind,0];
   const V=a=>a.map(q=>new THREE.Vector2(q[0],q[1]));let q=p.slice();if(q.length>3&&q[0][0]==q.at(-1)[0]&&q[0][1]==q.at(-1)[1])q.pop();if(area(q)<0)q.reverse();
   const all=[...q,...holes.flat()];
   for(const f of THREE.ShapeUtils.triangulateShape(V(q),holes.map(V))){const [a,b,c]=f.map(i=>all[i]);const s=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]);
-    s>0?tri(k,[a[0],y,a[1]],[c[0],y,c[1]],[b[0],y,b[1]],color):tri(k,[a[0],y,a[1]],[b[0],y,b[1]],[c[0],y,c[1]],color)}
+    s>0?tri(k,[a[0],y,a[1]],[c[0],y,c[1]],[b[0],y,b[1]],color,u,u,u):tri(k,[a[0],y,a[1]],[b[0],y,b[1]],[c[0],y,c[1]],color,u,u,u)}
 }
 const disc=(x,z,r,y,color)=>{const p=[];for(let i=0;i<14;i++)p.push([x+r*Math.cos(i*Math.PI/7),z+r*Math.sin(i*Math.PI/7)]);flat(p,y,color)};
 function ribbon(p,w,y,color){
@@ -46,7 +48,7 @@ const along=(p,step,off,fn,start=step/2)=>{let d=start;for(let i=1;i<p.length;i+
 const mats={};
 function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
 const glass=(g,x,y,w,h)=>{const k=g.createLinearGradient(x,y,x+w,y+h);k.addColorStop(0,'#5d86a3');k.addColorStop(.5,'#2c4a63');k.addColorStop(1,'#1f3448');g.fillStyle=k;g.fillRect(x,y,w,h);g.fillStyle='#ffffff30';g.beginPath();g.moveTo(x+w*.15,y);g.lineTo(x+w*.4,y);g.lineTo(x+w*.1,y+h);g.lineTo(x,y+h);g.lineTo(x,y+h*.4);g.fill()};
-const bricks=(g,c)=>{g.fillStyle=c;g.fillRect(0,0,256,256);g.strokeStyle='#ffffff38';g.lineWidth=2;for(let y=0;y<=256;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(256,y);g.stroke();for(let x=(y/16%2)*16;x<=256;x+=32){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+16);g.stroke()}}};
+const bricks=(g,c)=>{g.fillStyle=c;g.fillRect(0,0,256,256)}; // i corsi arrivano da materials.js
 const STY={
   // finestre con tapparelle, a due campate diverse
   condo(g,c){g.fillStyle=c;g.fillRect(0,0,256,256);g.fillStyle='#ffffff40';g.fillRect(0,236,256,20);g.fillStyle='#0000001c';g.fillRect(0,232,256,4);
@@ -65,7 +67,7 @@ const STY={
 function fac(style,color){const k=style+color;if(!mats[k])mats[k]=new THREE.MeshLambertMaterial({map:tex(256,256,g=>STY[style](g,color))});return k}
 mats.solid=new THREE.MeshLambertMaterial({vertexColors:true});
 mats.ground=new THREE.MeshLambertMaterial({vertexColors:true});
-mats.roof=new THREE.MeshLambertMaterial({vertexColors:true,map:tex(64,64,g=>{g.fillStyle='#fff';g.fillRect(0,0,64,64);for(let y=0;y<64;y+=16){g.fillStyle='#0002';g.fillRect(0,y+12,64,4);for(let x=0;x<64;x+=16){g.fillStyle='#00000014';g.fillRect(x,y,4,16)}}})});
+mats.roof=new THREE.MeshLambertMaterial({vertexColors:true,map:tex(4,4,g=>{g.fillStyle='#fff';g.fillRect(0,0,4,4)})});
 
 /* ---- edifici ---- */
 const PAL={condo:['#e0b98a','#d9c7a2','#c98f63','#e6d3b3','#b9b3a4'],villa:['#f0d08a','#eeb98a','#f3e3c3','#e59f7a','#dfe0cf'],brick:['#b4583c','#a94f38','#c06a48']};
@@ -124,7 +126,7 @@ MAP.buildings.forEach((b,i)=>{
 
 /* ---- suolo, strade, verde ---- */
 const W=MAP.water[0].slice(0,-1);
-flat([[-460,-460],[460,-460],[460,460],[-460,460]],0,'#b9b795','ground',[area(W)<0?W:W.slice().reverse()]);
+flat([[-460,-460],[460,-460],[460,460],[-460,460]],0,'#a5a374','ground',[area(W)<0?W:W.slice().reverse()],1);
 W.forEach((a,i)=>{const b=W[(i+1)%W.length];quad('solid',[a[0],-1.6,a[1]],[b[0],-1.6,b[1]],[b[0],.05,b[1]],[a[0],.05,a[1]],'#a39a88');quad('solid',[b[0],-1.6,b[1]],[a[0],-1.6,a[1]],[a[0],.05,a[1]],[b[0],.05,b[1]],'#a39a88')});
 mats.lawn=mats.bank=new THREE.MeshLambertMaterial({vertexColors:true});
 MAP.green.forEach((g,i)=>flat(g.p,.03+i*.0015,i%2?'#f1f5df':'#fff','lawn'));
@@ -134,7 +136,7 @@ MAP.roads=MAP.roads.filter((r,i)=>!MAP.roads.some((q,j)=>j<i&&JSON.stringify(q.p
 MAP.roads.forEach(r=>{r.w=MAP.names[r.n]=='Viale Papa Giovanni XXIII'?5:RW[r.t]});
 // la piazza: lastricato chiaro attorno al Municipio e all'aiuola
 const muni=MAP.buildings.find(b=>b.t=='M');
-flat([[52,64],[104,40],[116,62],[62,90]],.085,'#d9b79a');
+flat([[52,64],[104,40],[116,62],[62,90]],.085,'#d9b79a','ground',[],2);
 MAP.roads.filter(r=>r.t==6).forEach(r=>ribbon(r.p,r.w,.105,'#b5694f'));
 MAP.roads.filter(r=>r.t==4).forEach(r=>ribbon(r.p,r.w,.115,'#6a6a72'));
 MAP.roads.filter(r=>r.t<4).forEach(r=>ribbon(r.p,r.w,.125,'#565862'));
