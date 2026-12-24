@@ -32,6 +32,7 @@ Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpit
 
 - `index.html`: pagina, interfaccia, comandi touch
 - `map.js`: mappa in metri, generata da `node tools/build-map.js`
+- `landmarks.js`: luoghi rifatti dai video reali (stazione, palazzo accanto al parcheggio, via Mazzini)
 - `world.js` costruisce edifici, strade e metro e posiziona gli alberi
 - `vegetation.js` genera il prato e gli alberi e li anima con il vento
 - `sky.js`: cielo, sole e nuvole generati nel browser
@@ -45,7 +46,9 @@ Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpit
 
 ## Cosa è reale e cosa no
 
-Strade, piante degli edifici, parco, Naviglio e viadotto vengono da OpenStreetMap. Colori, facciate, balconi e quasi tutte le altezze sono inventati: vanno corretti con le foto.
+Strade, piante degli edifici, parco, Naviglio e viadotto vengono da OpenStreetMap. La stazione della metro, il palazzo coi balconi curvi, i cedri del parcheggio e sette edifici di via Giuseppe Mazzini sono modellati a occhio sui video girati il 24 dicembre 2026: colori, piani e forme sono approssimati, non misurati.
+
+Per tutto il resto, Municipio compreso, colori, facciate, balconi e quasi tutte le altezze sono inventati: vanno corretti con le foto.
 
 ## Crediti
 
