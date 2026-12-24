@@ -33,6 +33,7 @@ Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpit
 - `index.html`: pagina, interfaccia, comandi touch
 - `map.js`: mappa in metri, generata da `node tools/build-map.js`
 - `landmarks.js`: luoghi rifatti dai video reali (stazione, palazzo accanto al parcheggio, via Mazzini)
+- `sidewalks.js`: marciapiedi rialzati con cordolo, ribassati alle strisce, e quota su cui si cammina
 - `world.js` costruisce edifici, strade e metro e posiziona gli alberi
 - `vegetation.js` genera il prato e gli alberi e li anima con il vento
 - `sky.js`: cielo, sole e nuvole generati nel browser

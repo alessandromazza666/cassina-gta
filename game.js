@@ -39,14 +39,14 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.sp=car?6.5+rnd()*2.5:1
     if(this.car){const chk=(x,z,r)=>{const dx=x-this.x,dz=z-this.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f>0&&f<r&&s<1.7)go=0};if(P.y<2)chk(P.x,P.z,D?10:8);for(const o of cars)if(o!=this&&Math.cos(o.h-this.h)>.3)chk(o.x,o.z,8)}
     this.v+=(go-this.v)*Math.min(1,dt*(go?1.5:6));this.t+=this.v*dt;
     while(this.t>this.len()){this.t-=this.len();const from=this.a;this.a=this.e.b;let c=adj[this.a].filter(e=>e.b!=from&&IN(nodes[e.b]));if(!c.length){c=adj[this.a].filter(e=>e.b==from);this.side*=-1}this.e=pick(c)}
-    const q=this.at(),k=1-Math.exp(-dt*(this.car?3.2:2.5));this.x+=(q[0]-this.x)*k;this.z+=(q[1]-this.z)*k;let d=q[2]-this.h;d=Math.atan2(Math.sin(d),Math.cos(d));this.h+=d*k;if(!this.car){dodge(this,dt);this.m.position.set(this.x,.12,this.z);this.m.rotation.y=this.h}else updateTrafficCar(this,go,dt)}}
+    const q=this.at(),k=1-Math.exp(-dt*(this.car?3.2:2.5));this.x+=(q[0]-this.x)*k;this.z+=(q[1]-this.z)*k;let d=q[2]-this.h;d=Math.atan2(Math.sin(d),Math.cos(d));this.h+=d*k;if(!this.car){dodge(this,dt);this.up=(this.up||0)+(stepUp(this.x,this.z)-(this.up||0))*Math.min(1,dt*12);this.m.position.set(this.x,.12+this.up,this.z);this.m.rotation.y=this.h}else updateTrafficCar(this,go,dt)}}
 const cars=[],peds=[];
 const SK=['#e2b08c','#c98d66','#8a5a3c','#f0c8a4'];
 const look1=()=>({skin:pick(SK),top:pick(['#3d6fa5','#b9a27c','#5c7d4f','#7a4a6b','#b5752a','#444a57','#a34f4f','#23262e']),leg:pick(['#2c3345','#4b4038','#6a6e76','#1f2430','#3b5272']),hair:pick(['#2a1b14','#5a3a22','#b98f52','#8d8d8d','#17130f']),shoe:pick(['#e9e6df','#3a2c22','#22242a']),w:.88+rnd()*.24,long:rnd()<.35,quilt:rnd()<.4,longhair:rnd()<.4,hat:rnd()<.3&&pick(['#a33b32','#2f4a6b','#3a3f49','#c9a24a']),scarf:rnd()<.3&&pick(['#c7402d','#d9c7a2','#2b5f93']),beard:rnd()<.2&&'#4a3324',bag:rnd()<.2&&pick(['#7a5a3a','#334455'])});
 for(let i=0;i<40;i++)peds.push(new Agent(person(look1()),false));
 
 // gruppetti che chiacchierano: piazza, stazione, parco
-const chat=[];for(let [x,z] of[[70,52],[92,27],[-66,-121],[-3,-52],[31,38]]){for(let i=0,x0=x,z0=z;i<60&&!free(x,z,.9);i++){x=x0+(rnd()-.5)*(4+i*.3);z=z0+(rnd()-.5)*(4+i*.3)}if(!free(x,z,.9))continue;const a=rnd()*6.3;for(const s of[-1,1]){const g=person(look1());g.position.set(x+Math.cos(a)*s*.55,.1,z+Math.sin(a)*s*.55);g.rotation.y=Math.atan2(-Math.cos(a)*s,-Math.sin(a)*s);g.post=[g.position.x,g.position.z,.3];posts.push(g.post);chat.push(g)}}
+const chat=[];for(let [x,z] of[[70,52],[92,27],[-66,-121],[-3,-52],[31,38]]){for(let i=0,x0=x,z0=z;i<60&&!free(x,z,.9);i++){x=x0+(rnd()-.5)*(4+i*.3);z=z0+(rnd()-.5)*(4+i*.3)}if(!free(x,z,.9))continue;const a=rnd()*6.3;for(const s of[-1,1]){const g=person(look1());g.position.set(x+Math.cos(a)*s*.55,.1,z+Math.sin(a)*s*.55);g.position.y+=stepUp(g.position.x,g.position.z);g.rotation.y=Math.atan2(-Math.cos(a)*s,-Math.sin(a)*s);g.post=[g.position.x,g.position.z,.3];posts.push(g.post);chat.push(g)}}
 const crowd=peds.map(p=>p.m).concat(chat);
 
 /* treni: bianchi con fascia verde */
@@ -144,7 +144,9 @@ function step(dt){
   for(const c of cars)c.step(dt,P);
   for(const p of peds)if(!p.m.recoil)p.step(dt,P);
   punch.step(dt);
-  hero.position.set(P.x,P.y+.12,P.z);hero.rotation.y=P.h;
+  // Il cordolo si sale in pochi fotogrammi; P.y resta l'altezza del salto
+  P.up=(P.up||0)+((D?0:stepUp(P.x,P.z))-(P.up||0))*(1-Math.exp(-dt*14));
+  hero.position.set(P.x,P.y+P.up+.12,P.z);hero.rotation.y=P.h;
   pose(hero,P.v,dt,{air:P.y>.08,turn:P.turn,act:P.dance?'dance':0});
   punch.animate(hero);
   for(const p of peds){
@@ -164,7 +166,7 @@ function step(dt){
   idle+=dt;if(on&&!D&&goal&&idle>1.6&&iz<.3){let d=P.h-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*Math.min(1,dt*1.1)}
   const cp=Math.cos(P.pitch),dir=[-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp];
   const offset=D&&touch?0:.5;
-  const sx=-Math.cos(P.yaw)*offset,sz=Math.sin(P.yaw)*offset,ty=P.y+(D?1.9:1.75);
+  const sx=-Math.cos(P.yaw)*offset,sz=Math.sin(P.yaw)*offset,ty=P.y+P.up+(D?1.9:1.75);
   const R0=on?P.dist*(D?1.75:1)+(D?Math.abs(D.speed)*.05:0):7.5;let free=R0;
   for(let i=1;i<=14;i++){const d=R0*i/14;if(camHit(P.x+sx+dir[0]*d,ty+dir[1]*d,P.z+sz+dir[2]*d)){free=Math.max(.9,R0*(i-1)/14);break}}
   if(on)free=vegetation.clearance(P.x+sx,P.z+sz,dir,free);
