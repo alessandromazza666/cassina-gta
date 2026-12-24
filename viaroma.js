@@ -14,13 +14,19 @@ function townLimit(x,z){
   const far=q=>Math.hypot(q[0]-x,q[1]-z);
   return far(inTown)<=far(along)?inTown:along;
 }
-// Punto alla x data sull'asse della via, spostato di o metri (positivo verso nord)
-function romaAt(x,o){
+// Punto accanto all'asse, a o metri (positivo verso nord). La x è quella dell'asse solo per o piccoli:
+// lo scarto cresce con o e con la pendenza della via, e le posizioni lette dalle foto ne tengono conto.
+// Con base il punto parte da lì e si allontana dalla via ad angolo retto.
+function romaAt(x,o,base=o){
   let i=1;while(i<ROMA_AXIS.length-1&&ROMA_AXIS[i][0]>x)i++;
-  const a=ROMA_AXIS[i-1],b=ROMA_AXIS[i],t=(x-a[0])/(b[0]-a[0]),l=Math.hypot(b[0]-a[0],b[1]-a[1]);
-  return[x+(b[1]-a[1])/l*o,a[1]+(b[1]-a[1])*t-(a[0]-b[0])/l*o];
+  const a=ROMA_AXIS[i-1],b=ROMA_AXIS[i],t=(x-a[0])/(b[0]-a[0]),l=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l;
+  return[x+dz*base-dz*(o-base),a[1]+(b[1]-a[1])*t+dx*base+dx*(o-base)];
 }
-const romaLot=(x0,x1,o0,o1)=>[romaAt(x0,o0),romaAt(x1,o0),romaAt(x1,o1),romaAt(x0,o1)];
+// Lotto rettangolare: il lato verso la via (o quello alla distanza base) fa da allineamento
+function romaLot(x0,x1,o0,o1,base=Math.abs(o0)<Math.abs(o1)?o0:o1){
+  const a=romaAt(x0,base),b=romaAt(x1,base),l=Math.hypot(b[0]-a[0],b[1]-a[1]),k=x1<x0?1:-1,nx=-(b[1]-a[1])/l*k,nz=(b[0]-a[0])/l*k,P=(q,o)=>[q[0]+nx*(o-base),q[1]+nz*(o-base)];
+  return[P(a,o0),P(b,o0),P(b,o1),P(a,o1)];
+}
 
 /* ---- facciate: due atlanti, una cella per tipo di campata ---- */
 const CASA_N=10; // celle per lato
@@ -225,9 +231,9 @@ function lowFence(x0,x1,o,rail){
 function fuel(x0,x1,o0,o1,stripe){
   const p=romaLot(x0,x1,o0,o1),grow=k=>{const c=centroid(p);return p.map(a=>[c[0]+(a[0]-c[0])*k,c[1]+(a[1]-c[1])*k])};
   flat(grow(1.45),.09,'#6f6f73');slab(p,4.7,5.6,'#eceded');slab(grow(1.012),4.95,5.2,stripe);
-  const m=(o0+o1)/2,ry=-Math.atan2(p[1][1]-p[0][1],p[1][0]-p[0][0]);
-  for(const t of[.22,.78]){const x=x0+(x1-x0)*t,[cx,cz]=romaAt(x,m);box(cx,2.4,cz,.5,4.8,.5,ry,'#d5d7d8');posts.push([cx,cz,.5]);
-    for(const d of[-2.4,2.4]){const [px,pz]=romaAt(x+d,m);box(px,.12,pz,1.6,.2,1.1,ry,'#c9c6bd');box(px,1,pz,.75,1.7,.55,ry,'#e6e7e7');box(px,1.45,pz,.6,.5,.6,ry,'#2a3540');box(px,1.95,pz,.8,.2,.6,ry,stripe);posts.push([px,pz,.6])}}
+  const m=(o0+o1)/2,near=Math.abs(o0)<Math.abs(o1)?o0:o1,ry=-Math.atan2(p[1][1]-p[0][1],p[1][0]-p[0][0]);
+  for(const t of[.22,.78]){const x=x0+(x1-x0)*t,[cx,cz]=romaAt(x,m,near);box(cx,2.4,cz,.5,4.8,.5,ry,'#d5d7d8');posts.push([cx,cz,.5]);
+    for(const d of[-2.4,2.4]){const [px,pz]=romaAt(x+d,m,near);box(px,.12,pz,1.6,.2,1.1,ry,'#c9c6bd');box(px,1,pz,.75,1.7,.55,ry,'#e6e7e7');box(px,1.45,pz,.6,.5,.6,ry,'#2a3540');box(px,1.95,pz,.8,.2,.6,ry,stripe);posts.push([px,pz,.6])}}
 }
 function romaEnds(){
   // --- est, lato nord
@@ -235,9 +241,9 @@ function romaEnds(){
   house({p:romaLot(420,404,12.5,24),fl:4,wall:'#e3d49c',low:'#d8c690',shut:'#8b6a55',bays:'wwdw',balcony:true,band:true});
   hedge(400,346,7);lowFence(338,305,6.6,true);
   house({p:romaLot(303,290,14,24),fl:2,wall:'#e2b39c',low:'#d9a88f',shut:'#6a4a3a'});
-  house({p:romaLot(281,267,13,23),fl:2,wall:'#cd9470',low:'#c58a66',shut:'#5d4336',balcony:true});
-  house({p:romaLot(263,252,14,24),fl:2,wall:'#e5cda6',low:'#dcc39a',shut:BROWN});
-  house({p:romaLot(248,237,14,24),fl:3,wall:'#d98f8b',low:'#d08581',shut:'#7a4038',balcony:true,fh:2.8});
+  house({p:romaLot(284,271,13,23),fl:2,wall:'#cd9470',low:'#c58a66',shut:'#5d4336',balcony:true});
+  house({p:romaLot(268,257,14,24),fl:2,wall:'#e5cda6',low:'#dcc39a',shut:BROWN});
+  house({p:romaLot(254,243,14,24),fl:3,wall:'#d98f8b',low:'#d08581',shut:'#7a4038',balcony:true,fh:2.8});
   hedge(287,221,8,1.4);
   // --- est, lato sud
   hedge(455,428,-8,2);hedge(396,330,-8.4,1.6);
@@ -251,10 +257,10 @@ function romaEnds(){
     for(const s of[-1,1])box(x+Math.cos(ry)*s,1.2,z-Math.sin(ry)*s,.09,2.4,.09,ry,'#8a8f93');
     box(x,2.3,z,2.6,1.1,.06,ry,'#8a8f93');SIGNS.push([x+Math.sin(ry)*.05,2.3,z+Math.cos(ry)*.05,ry,2.5,1,"CASSINA DE' PECCHI"]);posts.push([x,z,1])}
   // --- ovest, lato nord
-  house({p:romaLot(-172,-187,17,28),fl:3,wall:'#cf9546',low:'#c78c40',shut:'#7a4631',balcony:true,reach:40});
+  house({p:romaLot(-180,-195,17,28),fl:3,wall:'#cf9546',low:'#c78c40',shut:'#7a4631',balcony:true,reach:40});
   hedge(-168,-203,7.6,1.7);hedge(-226,-338,7,1.5);hedge(-356,-393,7,1.5);
   {const a=romaAt(-340,10),b=romaAt(-354,10),l=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=-Math.atan2(b[1]-a[1],b[0]-a[0]);
-    box((a[0]+b[0])/2,1.6,(a[1]+b[1])/2,l,3.2,.4,ry,'#a39d92');addSolid(romaLot(-340,-354,9.7,10.3),3);
+    box((a[0]+b[0])/2,1.6,(a[1]+b[1])/2,l,3.2,.4,ry,'#a39d92');addSolid(romaLot(-340,-354,9.7,10.3,10),3);
     ['#2f8f57','#2b5fb0','#e8e4da','#2f8f57'].forEach((c,i)=>{const [x,z]=romaAt(-342-i*3.4,11.2);box(x,4.2,z,.1,8.4,.1,ry,'#b5483a');box(x-.55,7.6,z,1.1,.8,.04,ry,c)})}
   fuel(-400,-420,9,21,'#e8b51f');
   {const p=romaLot(-392,-432,31,54),q=area(p)<0?p.slice().reverse():p,c=centroid(q);slab(q,0,7,'#e6e8ea');slab(q.map(a=>[c[0]+(a[0]-c[0])*1.006,c[1]+(a[1]-c[1])*1.01]),5,7.3,'#2860a8');addSolid(q,7.3);
@@ -266,12 +272,12 @@ function romaEnds(){
   house({p:romaLot(-264,-292,-20,-32),fl:2,wall:'#a8604f',low:'#9b5747',shut:'#4a4a4c',bays:'w',roof:'flat',reach:40});
   lowFence(-300,-452,-7);
   // campo sportivo con le reti alte
-  flat(romaLot(-302,-392,-13,-62),.05,'#5c7a40');
-  for(const [a,b,c,d]of[[-304,-390,-15,-15.2],[-304,-390,-60,-60.2],[-304,-304.2,-15,-60],[-389.8,-390,-15,-60],[-346.9,-347.1,-15,-60]])flat(romaLot(a,b,c,d),.09,'#eef0e6');
+  flat(romaLot(-302,-392,-13,-62,-12),.05,'#5c7a40');
+  for(const [a,b,c,d]of[[-304,-390,-15,-15.2],[-304,-390,-60,-60.2],[-304,-304.2,-15,-60],[-389.8,-390,-15,-60],[-346.9,-347.1,-15,-60]])flat(romaLot(a,b,c,d,-12),.09,'#eef0e6');
   if(!mats.net)mats.net=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,opacity:.5,map:tex(128,128,g=>{g.clearRect(0,0,128,128);g.strokeStyle='#3f5a4a';g.lineWidth=2;for(let i=0;i<=128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i,128);g.moveTo(0,i);g.lineTo(128,i);g.stroke()}})});
   for(let x=-302;x>-392;x-=10){const a=romaAt(x,-12),b=romaAt(x-10,-12);box(a[0],4.5,a[1],.12,9,.12,0,'#8b9499');posts.push([a[0],a[1],.2]);quad('net',[a[0],.1,a[1]],[b[0],.1,b[1]],[b[0],9,b[1]],[a[0],9,a[1]],'#fff',[[0,0],[5,0],[5,4.5],[0,4.5]])}
-  addSolid(romaLot(-302,-392,-11.8,-12.2),4);
-  for(const x of[-318,-376]){const [X,Z]=romaAt(x,-64);box(X,9,Z,.35,18,.35,0,'#8b9499');box(X,18,Z,3.4,1.2,.4,.2,'#d9dde0')}
+  addSolid(romaLot(-302,-392,-11.8,-12.2,-12),4);
+  for(const x of[-318,-376]){const [X,Z]=romaAt(x,-64,-12);box(X,9,Z,.35,18,.35,0,'#8b9499');box(X,18,Z,3.4,1.2,.4,.2,'#d9dde0')}
 }
 const SIGNS=[]; // cartelli posati da world.js quando le scritte sono pronte
 
@@ -287,7 +293,7 @@ function church(){
   for(const x of[-95,-98,-101,-103.9]){const m=face(x,8.4);box(m[0],4.5,m[1],.7,9,.35,ry,'#e6e0d2')}
   {const m=face(mx,8.35);box(m[0],1.9,m[1],2.2,3.8,.3,ry,'#c9c1b0');box(m[0],1.7,m[1],1.6,3.4,.42,ry,'#4d3628');box(m[0],4,m[1],2.8,.35,.6,ry,'#e8e3d6');box(m[0],6.9,m[1],1.7,1.9,.3,ry,'#e8e3d6');box(m[0],6.9,m[1],1.2,1.4,.38,ry,'#3b4f63')}
   // campanile
-  const t=romaAt(-91.6,13),S=4.4,Y=16.5,tower=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,k])=>[t[0]+(Math.cos(ry)*i+Math.sin(ry)*k)*S/2,t[1]+(-Math.sin(ry)*i+Math.cos(ry)*k)*S/2]);
+  const t=romaAt(-91.6,13,8.5),S=4.4,Y=16.5,tower=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,k])=>[t[0]+(Math.cos(ry)*i+Math.sin(ry)*k)*S/2,t[1]+(-Math.sin(ry)*i+Math.cos(ry)*k)*S/2]);
   addSolid(tower,24);box(t[0],Y/2,t[1],S,Y,S,ry,'#cbc4b4');
   for(const [y,k,h]of[[11.2,.35,.3],[Y,.9,.5],[Y+4.6,1,.6]])box(t[0],y,t[1],S+k,h,S+k,ry,'#ddd7c8');
   const bell=casaCell('cella',g=>{rect(g,'#cfc8b8',0,0,256,256);for(const x of[70,186]){g.fillStyle='#262322';g.beginPath();g.arc(x,104,36,Math.PI,0);g.lineTo(x+36,230);g.lineTo(x-36,230);g.fill()}rect(g,'#e4decf',118,50,20,206)});
