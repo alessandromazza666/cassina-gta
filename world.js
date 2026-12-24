@@ -68,7 +68,6 @@ const STY={
 };
 function fac(style,color){const k=style+color;if(!mats[k])mats[k]=new THREE.MeshLambertMaterial({map:tex(256,256,g=>STY[style](g,color))});return k}
 mats.solid=new THREE.MeshLambertMaterial({vertexColors:true});
-const canalMat=mats.acqua=new THREE.MeshLambertMaterial({color:'#4f8f96',emissive:'#143b46'});
 mats.ground=new THREE.MeshLambertMaterial({vertexColors:true});
 mats.roof=new THREE.MeshLambertMaterial({vertexColors:true,map:tex(4,4,g=>{g.fillStyle='#fff';g.fillRect(0,0,4,4)})});
 
@@ -145,8 +144,6 @@ const W=MAP.water[0].slice(0,-1);W[1]=[-316,W[1][1]];
  flat([[-316,-450],[450,-450],...north.slice().reverse()],0,'#a5a374','ground',[],1);
  flat([[-316,450],[450,450],...south.slice().reverse()],0,'#a5a374','ground',[],1);
  bankedGround(-450,-316,-450,450)}
-W.forEach((a,i)=>{const b=W[(i+1)%W.length];if(a[0]==b[0])return; // il canale prosegue oltre
-quad('solid',[a[0],-1.6,a[1]],[b[0],-1.6,b[1]],[b[0],.05,b[1]],[a[0],.05,a[1]],'#a39a88');quad('solid',[b[0],-1.6,b[1]],[a[0],-1.6,a[1]],[a[0],.05,a[1]],[b[0],.05,b[1]],'#a39a88')});
 mats.lawn=mats.bank=new THREE.MeshLambertMaterial({vertexColors:true});
 MAP.green.forEach((g,i)=>flat(g.p,.03+i*.0015,i%2?'#f1f5df':'#fff','lawn'));
 MAP.parking.forEach((g,i)=>flat(g,.06+i*.0015,'#77767c'));
@@ -207,6 +204,20 @@ MAP.platforms.forEach(p=>{const c=centroid(p.slice(0,-1)),[,qx,qz]=segNear(c[0],
   stationSide(VP,t-59,t+59,s,RH,underway);if(s>0)stationMasts(VP,t-59,t+59,RH,Vr)});
 // parapetti del ponte sul Naviglio
 const isBridge=(x,z)=>MAP.roads.some(r=>r.t!=6&&lineNear(x,z,r.p)[0]<r.w/2+2);
+// L'impalcato chiude la parte inferiore dei ponti. Tienilo separato dagli
+// edifici del centro, così il loro ingombro non si estende a Sant'Agata.
+mats.deck=mats.solid;
+function bridgeDeck(r,overWater,margin) {
+  for(let i=1;i<r.p.length;i++){
+    const [a,b]=r.p[i-1],[x,z]=r.p[i],cx=(a+x)/2,cz=(b+z)/2;
+    const ry=Math.atan2(x-a,z-b),length=Math.hypot(x-a,z-b);
+    if(!overWater(cx,cz)&&!(length<12&&(overWater(a,b)||overWater(x,z))))continue;
+    box(cx,-.073,cz,r.w+margin,.306,length+.6,ry,'#80786e','deck');
+    box(cx,-.245,cz,r.w+margin-.73,.094,length+.64,ry,'#706c61','deck');
+  }
+}
+for(const r of MAP.roads)if(r.t===2||r.t===7)bridgeDeck(r,(x,z)=>inPoly(x,z,W),r.t===2?4.18:.1);
+for(const r of COMUNE_ROADS)if(r.t<4)bridgeDeck(r,inCanal,.1);
 MAP.roads.filter(r=>r.t==2).forEach(r=>{for(const s of[-1,1])along(r.p,1.5,s*(r.w/2+2),(x,z,ry)=>{if(inPoly(x,z,W)){box(x,.65,z,.18,1.1,1.6,ry,'#3f6b4f')}},.2)});
 
 /* ---- scritte ---- */
@@ -278,8 +289,7 @@ const surfaces={};
 for(const k in buckets){
   const m=toMesh(buckets[k],mats[k]);
   if(k==='lawn'||k==='bank'||k==='ground')surfaces[k]=m;
-  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&!k.startsWith('bars')&&k!=='walk'&&k!=='curb'&&k!=='acqua';
+  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&!k.startsWith('bars')&&k!=='walk'&&k!=='curb';
   scene.add(m);delete buckets[k];
 }
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#3a2a2a',transparent:true,opacity:.45})))}
-const water=(()=>{flat(W,-.75,'#fff','w');const m=toMesh(buckets.w,canalMat);delete buckets.w;m.receiveShadow=true;scene.add(m);return m})();

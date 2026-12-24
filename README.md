@@ -8,6 +8,12 @@ Nessuna compilazione. Servi la cartella e apri la pagina:
 
     python3 -m http.server 8000
 
+## Sul Naviglio della Martesana
+
+[Parti dal ponte di via dei Platani](https://alessandromazza666.github.io/cassina-gta/#naviglio) per vedere il canale con la stazione sulla destra. In locale aggiungi `#naviglio` in fondo all’indirizzo. Dal centro puoi raggiungere il canale a piedi dirigendoti verso la stazione della M2. Lungo l’alzaia guarda in basso per vedere i ciottoli vicino alla riva. Se alzi lo sguardo verso l’orizzonte, sull’acqua si distinguono i riflessi degli alberi e dei palazzi.
+
+La corrente segue le curve del canale e le foglie rallentano vicino agli argini. Posizione delle rive e tracciato vengono dalla mappa. Profondità, colore, velocità e fondale sono simulati. Il gioco calcola i riflessi solo vicino all’acqua, con una risoluzione ridotta sui dispositivi touch. Con **Riduci movimento** le onde e le foglie si fermano, mentre i riflessi seguono ancora il punto di vista e i veicoli.
+
 ## Al volante
 
 Avvicinati a un’auto e premi **E** o tocca **Sali**. Usa **W** per accelerare, **A** e **D** per sterzare, **S** per frenare e poi fare retromarcia. Funzionano anche le frecce. **Spazio** aziona il freno a mano e **H** il clacson. Su telefono usa la levetta e il pulsante **Freno**. Rallenta e premi **E** o **Scendi** per tornare a piedi.
@@ -40,6 +46,7 @@ Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpit
 - `materials.js` e `textures/`: materiali fotografici di asfalto, intonaco, mattoni, coppi e terreno, preparati da `tools/build-textures.py`
 - `world.js` costruisce edifici, strade e metro e posiziona gli alberi
 - `vegetation.js` genera il prato e gli alberi e li anima con il vento
+- `naviglio.js` disegna argini, acqua e fondale e aggiorna i riflessi lungo il canale
 - `sky.js`: cielo, sole e nuvole generati nel browser
 - `people.js`: modelli e animazione di protagonista e passanti
 - `combat.js`: portata, animazione dei pugni e reazioni dei passanti

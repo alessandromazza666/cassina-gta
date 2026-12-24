@@ -39,20 +39,39 @@ function canalAt(x){
   let i=1;while(CANAL[i][0]<x)i++;const a=CANAL[i-1],b=CANAL[i],t=(x-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 }
 const inCanal=(x,z)=>{const c=canalAt(x);return!!c&&z>c[0]&&z<c[1]};
+// Alcuni prati del tratto ovest, semplificati separatamente, sporgono
+// di pochi centimetri o metri sopra l'acqua. Fermali dietro il cordolo.
+for(const a of COMUNE_AREAS)if(a.k===0&&a.bb[2]<-316){
+  for(const p of a.p){
+    const c=canalAt(p[0]);
+    if(c && p[1]>c[0]-.2 && p[1]<c[0]+2)p[1]=c[0]-.2;
+  }
+}
 // Terreno di un rettangolo, con il canale scavato dove passa
 function bankedGround(x0,x1,z0,z1){
   const xs=[x0,...CANAL.map(c=>c[0]).filter(x=>x>x0&&x<x1),x1],soil='#a5a374',at=x=>canalAt(Math.min(Math.max(x,x0+.001),x1-.001)),cl=z=>Math.max(z0,Math.min(z1,z));
   const hit=xs.some(x=>{const c=at(x);return c&&c[1]>z0&&c[0]<z1});
   if(!hit){flat([[x0,z0],[x1,z0],[x1,z1],[x0,z1]],0,soil,'ground',[],1);return}
-  for(let i=1;i<xs.length;i++){const a=xs[i-1],b=xs[i],A=at(a+.001),B=at(b-.001);
+  // Un taglio anche dove la riva attraversa un bordo orizzontale:
+  // limitare solo gli estremi del trapezio coprirebbe l'acqua in curva.
+  const cuts=[];
+  for(let i=1;i<xs.length;i++){
+    const a=xs[i-1],b=xs[i],A=at(a),B=at(b);
+    if(!A||!B)continue;
+    for(const k of [0,1])for(const z of [z0,z1]){
+      if((A[k]-z)*(B[k]-z)<0)cuts.push(a+(b-a)*(z-A[k])/(B[k]-A[k]));
+    }
+  }
+  xs.push(...cuts);xs.sort((a,b)=>a-b);
+  for(let i=1;i<xs.length;i++){
+    const a=xs[i-1],b=xs[i],A=at(a),B=at(b);
+    if(b-a<1e-6)continue;
     if(!A||!B){flat([[a,z0],[b,z0],[b,z1],[a,z1]],0,soil,'ground',[],1);continue}
     const n=[cl(A[0]),cl(B[0])],s=[cl(A[1]),cl(B[1])];
     if(n[0]>z0||n[1]>z0)flat([[a,z0],[b,z0],[b,n[1]+.001],[a,n[0]+.001]],0,soil,'ground',[],1);
     if(s[0]<z1||s[1]<z1)flat([[a,s[0]-.001],[b,s[1]-.001],[b,z1],[a,z1]],0,soil,'ground',[],1);
-    const mn=(A[0]+B[0])/2,ms=(A[1]+B[1])/2;
-    if(mn>z0&&mn<z1)quad('solid',[a,-1.6,A[0]],[b,-1.6,B[0]],[b,.05,B[0]],[a,.05,A[0]],'#a39a88');
-    if(ms>z0&&ms<z1)quad('solid',[b,-1.6,B[1]],[a,-1.6,A[1]],[a,.05,A[1]],[b,.05,B[1]],'#a39a88');
-    if((mn+ms)/2>z0&&(mn+ms)/2<=z1)quad('acqua',[a,-.75,A[1]],[b,-.75,B[1]],[b,-.75,B[0]],[a,-.75,A[0]],'#fff')}
+  }
+  // Il pelo dell'acqua e i due argini proseguono senza tagli in naviglio.js.
 }
 // Strisce pedonali da OSM: punto, direzione e larghezza della strada
 function stripes({x,z,a,w},drops){

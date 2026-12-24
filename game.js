@@ -64,6 +64,7 @@ for(let i=0;i<40;i++)peds.push(new Agent(person(look1()),false));
 // gruppetti che chiacchierano: piazza, stazione, parco
 const chat=[];for(let [x,z] of[[70,52],[92,27],[-66,-121],[-3,-52],[31,38]]){for(let i=0,x0=x,z0=z;i<60&&!free(x,z,.9);i++){x=x0+(rnd()-.5)*(4+i*.3);z=z0+(rnd()-.5)*(4+i*.3)}if(!free(x,z,.9))continue;const a=rnd()*6.3;for(const s of[-1,1]){const g=person(look1());g.position.set(x+Math.cos(a)*s*.55,.1,z+Math.sin(a)*s*.55);g.position.y+=stepUp(g.position.x,g.position.z);g.rotation.y=Math.atan2(-Math.cos(a)*s,-Math.sin(a)*s);g.post=[g.position.x,g.position.z,.3];posts.push(g.post);chat.push(g)}}
 const crowd=peds.map(p=>p.m).concat(chat);
+const water=makeNaviglio(scene,W,CANAL,sky,SUN,[hero,...crowd]);
 
 /* treni: bianchi con fascia verde */
 function train(T,dir){const g=[];for(let i=0;i<5;i++){const k='tr'+i;box(0,1.75,0,2.7,2.6,16.6,0,'#efece4',k);box(0,3.15,0,2.3,.3,16.4,0,'#8f979c',k);box(0,1.0,0,2.76,.45,16.62,0,'#2f8f57',k);box(0,2.15,0,2.75,.85,15.4,0,'#26384a',k);for(const z of[-4.5,0,4.5])box(0,1.7,z,2.8,2.1,1.5,0,'#d9d5ca',k);for(const z of[-5.5,5.5])box(0,.3,z,2.2,.5,2.6,0,'#2a2c31',k);const m=toMesh(buckets[k],mats.solid);delete buckets[k];m.castShadow=true;scene.add(m);g.push(m)}
@@ -76,6 +77,8 @@ function stepTrain(t,dt){const d=(t.stop-t.s)*t.dir;let v=18;if(!t.done&&d>0)v=M
 
 /* giocatore */
 const P={x:-37.5,y:0,z:-117,vy:0,h:.456,v:0,yaw:.456,pitch:.14,dist:4.4,turn:0,dance:false,ask:0};
+const riverStart=location.hash==='#naviglio'
+  ? {x:-101.8,z:-187.6,h:1.50,yaw:1.50,pitch:.365,dist:3.7} : null;
 const keys={};let on=false,touch=false,joy=[0,0],idle=0;
 const map={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'run',ShiftRight:'run',Space:'jump'};
 addEventListener('keydown',e=>{
@@ -184,7 +187,7 @@ function step(dt){
   }
   for(const t of trains)stepTrain(t,dt);
   // telecamera dietro la spalla
-  if(!on)P.yaw=.456+Math.sin(performance.now()/6000)*.12;
+  if(!on)P.yaw=(riverStart?riverStart.yaw:.456)+Math.sin(performance.now()/6000)*.12;
   idle+=dt;if(on&&!D&&goal&&idle>1.6&&iz<.3){let d=P.h-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*Math.min(1,dt*1.1)}
   const cp=Math.cos(P.pitch),dir=[-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp];
   const offset=D&&touch?0:.5;
@@ -196,7 +199,6 @@ function step(dt){
   cam.position.set(P.x+sx+dir[0]*C.d,Math.max(.4,ty+dir[1]*C.d),P.z+sz+dir[2]*C.d);cam.lookAt(P.x+sx-dir[0]*8,ty-dir[1]*8,P.z+sz-dir[2]*8);
   hero.visible=!D&&C.d>1.1;sky.update(cam,dt);vegetation.update(cam,P);motorPool.update(cam,dt);
   const gx=Math.round((P.x+Math.sin(P.yaw)*28)/2)*2,gz=Math.round((P.z+Math.cos(P.yaw)*28)/2)*2;sun.target.position.set(gx,0,gz);sun.position.set(gx+SUN.x,SUN.y,gz+SUN.z);
-  water.position.y=Math.sin(performance.now()/900)*.04;
   stT-=dt;if(on&&stT<0){stT=.4;const nc=!D&&nearCar();$('hint').textContent=nc?(touch?'':'E: sali in auto'):'';document.body.classList.toggle('near',!!nc);$('use').textContent=D?'Scendi':'Sali';$('jump').textContent=D?'Freno':'Salta';const w=where();if(w&&w[0]!=street){street=w[0];$('via').textContent=w[0];const s=document.createElement('small');s.textContent=w[1];$('via').append(s);$('via').style.opacity=1;clearTimeout(step.t);step.t=setTimeout(()=>$('via').style.opacity=0,4200)}}
 }
 
@@ -223,9 +225,10 @@ function mini(){const r=176;if(Math.hypot(P.x-MC[0],P.z-MC[1])>180)drawSheet(P.x
 // traffico: le stesse auto, guidate dal computer
 for(let i=0;i<9;i++){const a=new Agent(null,true);a.m=addCar(pickType(),a.x,a.z,a.h,CARC[i%7]);a.m.agent=a;cars.push(a)}
 
-// Si può partire da un altro punto: #sant-agata, #donatori-di-sangue, #camporicco oppure #x,z
+// Partenze alternative con #naviglio, #sant-agata, #donatori-di-sangue, #camporicco oppure #x,z
 {const goTo={'sant-agata':[2150,250],'donatori-di-sangue':[-226,96],'camporicco':[-45,739]},h=decodeURIComponent(location.hash.slice(1)),q=goTo[h]||h.split(',').map(Number);
  if(q.length==2&&q.every(isFinite)&&h){const n=nodes.filter((n,i)=>n.ok&&adj[i].length).sort((a,b)=>Math.hypot(a[0]-q[0],a[1]-q[1])-Math.hypot(b[0]-q[0],b[1]-q[1]))[0];P.x=n[0];P.z=n[1]}
+ if(riverStart)Object.assign(P,riverStart);
  TOWN.update(P.x,P.z,150);collide(P,.42)}
 let last=0,mt=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;step(dt);R.render(scene,cam);if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
 if(!window.NOLOOP)requestAnimationFrame(loop);
