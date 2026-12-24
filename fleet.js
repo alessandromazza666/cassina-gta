@@ -340,7 +340,7 @@ function makeMotorPool(scene,fleet,specs){
       const dx=x-t.x,dz=z-t.z,s=t.d*dx-t.c*dz,q=t.a*dz-t.b*dx;
       if(s>=-.00001&&q>=-.00001&&s+q<=1.00001)highest=t.y;
     }
-    return highest;
+    return SIDEWALK.height(x,z,highest);
   }
   // Ombra morbida sotto il telaio e zone di contatto degli pneumatici.
   const shadeGeometry=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI*.5);

@@ -132,7 +132,6 @@ MAP.parking.forEach((g,i)=>flat(g,.06+i*.0015,'#77767c'));
 const RW={1:9,2:7,3:6.5,4:4.5,5:6,6:2.6};
 MAP.roads=MAP.roads.filter((r,i)=>!MAP.roads.some((q,j)=>j<i&&JSON.stringify(q.p)==JSON.stringify(r.p)));
 MAP.roads.forEach(r=>{r.w=MAP.names[r.n]=='Viale Papa Giovanni XXIII'?5:RW[r.t]});
-MAP.roads.filter(r=>r.t<4).forEach(r=>ribbon(r.p,r.w+4.4,.09,'#c9c2b4'));
 // la piazza: lastricato chiaro attorno al Municipio e all'aiuola
 const muni=MAP.buildings.find(b=>b.t=='M');
 flat([[52,64],[104,40],[116,62],[62,90]],.085,'#d9b79a');
@@ -142,7 +141,19 @@ MAP.roads.filter(r=>r.t<4).forEach(r=>ribbon(r.p,r.w,.125,'#565862'));
 MAP.roads.filter(r=>r.t<3).forEach(r=>along(r.p,7,0,(x,z,ry)=>{const c=Math.sin(ry),s=Math.cos(ry);flat([[x-c*1.5-s*.08,z-s*1.5+c*.08],[x+c*1.5-s*.08,z+s*1.5+c*.08],[x+c*1.5+s*.08,z+s*1.5-c*.08],[x-c*1.5+s*.08,z-s*1.5-c*.08]],.15,'#f4f1e6')}));
 // strisce pedonali alle due estremità del viale
 const viale=MAP.roads.filter(r=>MAP.names[r.n]=='Viale Papa Giovanni XXIII');
-viale.forEach(r=>{const a=r.p[0],b=r.p.at(-1),l=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l;for(const t of[9,l-9])for(let q=-2;q<=2;q++){const x=a[0]+dx*t-dz*q,z=a[1]+dz*t+dx*q;flat([[x-dx*1.6-dz*.27,z-dz*1.6+dx*.27],[x+dx*1.6-dz*.27,z+dz*1.6+dx*.27],[x+dx*1.6+dz*.27,z+dz*1.6-dx*.27],[x-dx*1.6+dz*.27,z-dz*1.6-dx*.27]],.155,'#f4f1e6')}});
+const crossings=[]; // punti in cui il cordolo scende al livello della strada
+function zebra(r,t){
+  const a=r.p[0],b=r.p.at(-1),l=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,n=Math.floor((r.w-1)/2),d=t<0?l+t:t;
+  for(let q=-n;q<=n;q++){const x=a[0]+dx*d-dz*q,z=a[1]+dz*d+dx*q;flat([[x-dx*1.6-dz*.27,z-dz*1.6+dx*.27],[x+dx*1.6-dz*.27,z+dz*1.6+dx*.27],[x+dx*1.6+dz*.27,z+dz*1.6-dx*.27],[x-dx*1.6+dz*.27,z-dz*1.6-dx*.27]],.155,'#f4f1e6')}
+  for(const s of[-1,1])crossings.push([a[0]+dx*d-dz*s*(r.w/2+.4),a[1]+dz*d+dx*s*(r.w/2+.4)]);
+}
+viale.forEach(r=>{zebra(r,9);zebra(r,-9)});
+// via Mazzini: le due strisce che si vedono nel video
+const mazzini=MAP.roads.find(r=>r.p[0][0]==-263&&r.p[0][1]==4);zebra(mazzini,118);zebra(mazzini,205);
+mats.walk=new THREE.MeshLambertMaterial({map:tex(256,256,g=>{g.fillStyle='#a09d98';g.fillRect(0,0,256,256);
+  let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5200;i++){g.fillStyle=r()<.5?'#0000001c':'#ffffff1f';g.fillRect(r()*256,r()*256,2,2)}})});
+mats.curb=new THREE.MeshLambertMaterial({vertexColors:true});
+SIDEWALK.build(MAP.roads,MAP.buildings,MAP.parking,crossings);
 
 /* ---- metropolitana: viadotto, terrapieni, stazione ---- */
 const TA=[[-342.5,-76.5],[-285.5,-87],[-227.5,-101],[-173,-117.5],[-104,-141.5],[57.5,-200],[444,-338.5]];
@@ -226,7 +237,7 @@ const surfaces={};
 for(const k in buckets){
   const m=toMesh(buckets[k],mats[k]);
   if(k==='lawn'||k==='bank'||k==='ground')surfaces[k]=m;
-  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail';
+  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='walk'&&k!=='curb';
   scene.add(m);delete buckets[k];
 }
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#3a2a2a',transparent:true,opacity:.45})))}
