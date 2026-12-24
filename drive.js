@@ -123,7 +123,7 @@ function stepDrive(v,thr,steer,hb,dt){const S=SPEC[v.id],F=FEEL;let s=v.speed;
     if(wet){v.x=ox;v.z=oz;v.h=oh;hit=a;break}
     const L=Math.hypot(px,pz);if(L>1e-4){const into=-(vx*px+vz*pz)/L;if(into>.4){hit=Math.max(hit,into);const cr=fz*px-fx*pz;v.h+=Math.sign(cr)*clampN(into*dt/n*.8,0,.03);break}}}
   if(hit){const k=clampN(hit/(a||1),0,1);v.speed*=1-k*(1-F.wallSlide);v.lat*=.5;if(hit>4)sound.crash(hit)}
-  v.x=clampN(v.x,-280,280);v.z=clampN(v.z,-220,208)}
+  v.x=clampN(v.x,-280,280);v.z=clampN(v.z,-220,232)}
 function drawRig(v,thr,steer,hb,dt,previous,heading){
   const moving=Math.abs(v.speed)/SPEC[v.id].maxSpeed;
   v.braking=hb||(thr<-.1&&v.speed>.1)||(thr>.1&&v.speed<-.1);

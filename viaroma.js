@@ -1,0 +1,262 @@
+// Via Roma, chiesa e torri di via Kennedy, ricostruite guardando le foto di Mapillary (CC BY-SA 4.0):
+// via Roma da adirricor (2020), via Kennedy da giubar (2020), alzaia del Naviglio da marcuscalabresus (2020).
+// Nessuna foto è inclusa nel gioco. Piani, colori e posizioni sono letti a occhio.
+
+// Tratto a ovest di via Mazzini, che l'estratto OSM non aveva
+const ROMA_WEST=[[9.5,156.5],[-15,160.5],[-45,166],[-84,175],[-120,183.5],[-161,192],[-207,201],[-242,208.5],[-300,220]];
+MAP.roads.push({t:1,n:MAP.names.indexOf('Via Roma'),p:ROMA_WEST});
+const ROMA_AXIS=[[135.5,93.5],[69.5,131],[35.5,147.5],...ROMA_WEST];
+// Punto alla x data sull'asse della via, spostato di o metri (positivo verso nord)
+function romaAt(x,o){
+  let i=1;while(i<ROMA_AXIS.length-1&&ROMA_AXIS[i][0]>x)i++;
+  const a=ROMA_AXIS[i-1],b=ROMA_AXIS[i],t=(x-a[0])/(b[0]-a[0]),l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  return[x+(b[1]-a[1])/l*o,a[1]+(b[1]-a[1])*t-(a[0]-b[0])/l*o];
+}
+const romaLot=(x0,x1,o0,o1)=>[romaAt(x0,o0),romaAt(x1,o0),romaAt(x1,o1),romaAt(x0,o1)];
+
+/* ---- facciate: due atlanti, una cella per tipo di campata ---- */
+const CASA_N=10; // celle per lato
+const casa={cells:new Map(),g:[]};
+const casaQuad=(a,b,c,d,color,uv)=>quad(uv.sheet,a,b,c,d,color,uv);
+function casaCell(key,draw){
+  let n=casa.cells.get(key);const fresh=n===undefined;
+  if(fresh){n=casa.cells.size;casa.cells.set(key,n)}
+  const page=Math.floor(n/CASA_N**2),sheet='casa'+page;n%=CASA_N**2;
+  if(!mats[sheet])mats[sheet]=new THREE.MeshLambertMaterial({map:tex(2048,2048,g=>{casa.g[page]=g;g.fillStyle='#cbb';g.fillRect(0,0,2048,2048)})});
+  if(fresh){
+    const g=casa.g[page];g.save();g.scale(8/CASA_N,8/CASA_N);g.translate(n%CASA_N*256,Math.floor(n/CASA_N)*256);g.beginPath();g.rect(0,0,256,256);g.clip();draw(g);g.restore();
+  }
+  const e=4/2048,k=1/CASA_N,u=n%CASA_N*k,v=1-Math.floor(n/CASA_N)*k;
+  return Object.assign([[u+e,v-k+e],[u+k-e,v-k+e],[u+k-e,v-e],[u+e,v-e]],{sheet});
+}
+const rect=(g,c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+const slats=(g,x,y,w,h)=>{for(let i=y+5;i<y+h-3;i+=7)rect(g,'#0004',x+4,i,w-8,3)};
+// Piani alti: finestra con persiane, aperte, chiuse o a tapparella
+function upperCell(wall,shut,mode){return casaCell(['u',wall,shut,mode].join(),g=>{
+  rect(g,wall,0,0,256,256);
+  if(mode=='blind'){rect(g,'#c9bfae',72,62,112,128);rect(g,shut,80,70,96,112);slats(g,76,70,104,112);rect(g,'#b9b1a2',66,190,124,9);return}
+  rect(g,'#e9e0cd',82,54,92,142);
+  if(mode=='open'){glass(g,90,62,76,128);rect(g,'#f4efe4',125,62,6,128);for(const x of[36,174]){rect(g,shut,x,58,46,134);slats(g,x,58,46,134)}}
+  else{rect(g,shut,88,60,80,132);slats(g,86,60,42,132);slats(g,128,60,42,132);rect(g,'#0006',126,60,3,132)}
+  rect(g,'#bdb3a0',76,196,104,8)})}
+// Piano terra: w finestra con inferriata, d portone, s serranda, v vetrina, a androne ad arco, p portico, b muro
+function groundCell(low,type,accent){if(!'sv'.includes(type))accent='';return casaCell(['g',low,type,accent||''].join(),g=>{
+  rect(g,low,0,0,256,256);if(type!='p')rect(g,'#8f8b82',0,216,256,40);
+  if(type=='w'){rect(g,'#e3dccd',74,66,108,112);glass(g,82,74,92,96);g.strokeStyle='#2d2c2b';g.lineWidth=3;for(let i=0;i<6;i++){g.beginPath();g.moveTo(90+i*15,74);g.lineTo(90+i*15,170);g.stroke()}}
+  if(type=='d'){rect(g,'#d6cebd',78,52,100,204);rect(g,'#4c3a2e',88,62,80,194);for(const y of[74,134,194])rect(g,'#5e4a3b',96,y,64,48)}
+  if(type=='s'){rect(g,'#cfc8ba',34,46,188,210);rect(g,'#6b6058',44,58,168,198);for(let y=62;y<256;y+=8)rect(g,'#0003',44,y,168,3);if(accent)rect(g,accent,34,28,188,28)}
+  if(type=='v'){rect(g,'#a9a49a',20,46,216,210);glass(g,30,56,196,176);rect(g,'#2a2c30',124,56,6,176);rect(g,accent||'#5b5a57',16,22,224,32)}
+  if(type=='a'){g.fillStyle='#b8b1a2';g.beginPath();g.arc(128,120,92,Math.PI,0);g.lineTo(220,256);g.lineTo(36,256);g.fill();const k=g.createLinearGradient(0,40,0,256);k.addColorStop(0,'#1c1a19');k.addColorStop(1,'#4a443e');g.fillStyle=k;g.beginPath();g.arc(128,122,78,Math.PI,0);g.lineTo(206,256);g.lineTo(50,256);g.fill()}
+  if(type=='p'){rect(g,'#26262a',30,30,226,226);glass(g,70,84,150,130);const k=g.createLinearGradient(0,30,0,150);k.addColorStop(0,'#000a');k.addColorStop(1,'#0000');g.fillStyle=k;g.fillRect(30,30,226,120);rect(g,low,0,0,34,256);rect(g,'#0002',28,30,6,226)}
+})}
+function ironRail(){if(!mats.iron)mats.iron=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,transparent:true,alphaTest:.3,map:tex(128,128,g=>{g.clearRect(0,0,128,128);rect(g,'#3a3633',0,0,128,14);rect(g,'#3a3633',0,112,128,10);for(let x=3;x<128;x+=16)rect(g,'#3a3633',x,0,6,128)})});return'iron'}
+
+// Una casa. Le facciate su strada seguono i tratti da est a ovest:
+// [lunghezza, muro, zoccolo, campate del piano terra, persiane, insegna, balconi]
+function house(s){
+  let p=s.p;if(area(p)<0)p=p.slice().reverse();
+  const fl=s.fl||2,G=s.gh||3.6,FH=s.fh||3,H=G+(fl-1)*FH,shut=s.shut||'#4a3730';
+  addSolid(p,H);
+  p.forEach((a,j)=>{const c=p[(j+1)%p.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.3)return;
+    const dx=(c[0]-a[0])/l,dz=(c[1]-a[1])/l,nx=dz,nz=-dx,ry=-Math.atan2(dz,dx),m=[(a[0]+c[0])/2,(a[1]+c[1])/2],r=lineNear(...m,ROMA_AXIS);
+    const front=r[0]<(s.reach||24)&&(nx*(r[1]-m[0])+nz*(r[2]-m[1]))/r[0]>.8;
+    const segs=front&&l>8&&(s.byEdge?s.byEdge(l):s.segs)||[[1,s.wall,s.low||s.wall,front?s.bays||'wdw':'bwb',shut,s.accent,front&&s.balcony]];
+    // t cresce da est a ovest: in pianta basta partire dal vertice con la x maggiore
+    const east=a[0]>c[0],P=t=>east?[a[0]+dx*t,a[1]+dz*t]:[c[0]-dx*t,c[1]-dz*t],sum=segs.reduce((q,v)=>q+v[0],0);
+    const Q=(t0,t1,y0,y1,uv)=>{const A=P(t0),C=P(t1);east?casaQuad([C[0],y0,C[1]],[A[0],y0,A[1]],[A[0],y1,A[1]],[C[0],y1,C[1]],'#fff',uv):casaQuad([A[0],y0,A[1]],[C[0],y0,C[1]],[C[0],y1,C[1]],[A[0],y1,A[1]],'#fff',uv)};
+    let t=0,k=0;
+    for(const [w,wall,low,bays,sh,accent,balcony]of segs){
+      const L=w/sum*l,n=Math.max(1,Math.round(L/3.5)),bw=L/n;
+      for(let q=0;q<n;q++,k++){const t0=t+q*bw,t1=t0+bw;
+        Q(t0,t1,0,G,groundCell(low,bays[q%bays.length],accent));
+        for(let f=1;f<fl;f++){
+          Q(t0,t1,G+(f-1)*FH,G+f*FH,upperCell(wall,sh||shut,s.blind?'blind':(k*7+f*5+j)%4?'open':'shut'));
+          if(balcony&&(k+f)%2==0){const [x,z]=P(t0+bw/2),y=G+(f-1)*FH+.1,d=.95,W=bw*.42;
+            box(x+nx*d/2,y,z+nz*d/2,W*2,.16,d,ry,'#b9b2a6');
+            const at=(u,o)=>[x+dx*u+nx*o,z+dz*u+nz*o];
+            for(const [e,g]of[[at(-W,0),at(-W,d)],[at(-W,d),at(W,d)],[at(W,d),at(W,0)]]){const v=Math.hypot(e[0]-g[0],e[1]-g[1]);
+              quad(ironRail(),[e[0],y,e[1]],[g[0],y,g[1]],[g[0],y+1.05,g[1]],[e[0],y+1.05,e[1]],'#fff',[[0,0],[v,0],[v,1],[0,1]])}}
+        }}
+      // pluviale fra una casa e l'altra
+      if(t>0){const [x,z]=P(t);box(x+nx*.08,H/2,z+nz*.08,.12,H,.12,ry,'#5a4a42')}
+      t+=L}
+    if(fl>2||s.band)box(m[0]+nx*.05,G,m[1]+nz*.05,l,.16,.16,ry,'#d9d0bd');
+    if(s.roof=='flat')box(m[0]+nx*.3,H+.12,m[1]+nz*.3,l+.6,.3,.9,ry,'#6d645b');
+    edges.push(a[0],0,a[1],a[0],H,a[1]);
+  });
+  roofOver(p,H,s);b2(s,p,fl,H);
+  return H;
+}
+// Registra la casa fra gli edifici, così marciapiedi e insegne la vedono
+function b2(s,p,fl,H){MAP.buildings.push({l:fl,c:'',t:'',p,fl,h:H,shops:true,roma:true})}
+function roofOver(p,H,s){
+  const c=s.tile||'#a4583a',o=.75;
+  if(s.roof=='flat'){flat(p,H+.26,'#8b8780','solid');return}
+  if(p.length==4&&!s.strip){ // due falde con il colmo sul lato lungo
+    const d=(m,n)=>Math.hypot(p[m][0]-p[n][0],p[m][1]-p[n][1]),k=d(0,1)>=d(1,2)?0:1,q=[0,1,2,3].map(i=>p[(i+k)%4]);
+    pitched(q[0],q[1],q[2],q[3],H,Math.min(2.6,Math.min(d(0,1),d(1,2))*.22),o,c,s.wall);return}
+  flat(p,H+.02,'#8a5a45','solid');
+  p.forEach((a,j)=>{const b=p[(j+1)%p.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<14)return;
+    // la falda non deve uscire dalla pianta: dove il corpo è stretto si riduce, o si salta
+    const ix=-(b[1]-a[1])/l,iz=(b[0]-a[0])/l,fits=D=>[.12,.5,.88].every(t=>inPoly(a[0]+(b[0]-a[0])*t+ix*D,a[1]+(b[1]-a[1])*t+iz*D,p));
+    let D=s.depth||8;while(D>=4&&!fits(D-.3))D-=.5;if(D<4)return;
+    const nx=-ix*D,nz=-iz*D;pitched(a,b,[b[0]-nx,b[1]-nz],[a[0]-nx,a[1]-nz],H,1.7,o,c,s.wall)});
+}
+function pitched(a,b,c,d,H,rise,o,color,wall){
+  const l=Math.hypot(b[0]-a[0],b[1]-a[1]),w=Math.hypot(d[0]-a[0],d[1]-a[1]),u=[(b[0]-a[0])/l,(b[1]-a[1])/l],v=[(d[0]-a[0])/w,(d[1]-a[1])/w];
+  const P=(s,t,y)=>[a[0]+u[0]*s+v[0]*t,y,a[1]+u[1]*s+v[1]*t],e=.35,y0=H+.05-rise*o/(w/2),r=H+rise+.05,U=[[0,0],[l/2,0],[l/2,2.2],[0,2.2]];
+  const both=(k,q,color,uv)=>{quad(k,...q,color,uv);quad(k,...q.slice().reverse(),k=='roof'?'#6b4a3a':color,uv&&uv.slice().reverse())};
+  both('roof',[P(l+e,-o,y0),P(-e,-o,y0),P(-e,w/2,r),P(l+e,w/2,r)],color,U);
+  both('roof',[P(-e,w+o,y0),P(l+e,w+o,y0),P(l+e,w/2,r),P(-e,w/2,r)],color,U);
+  for(const s of[0,l]){const q=[P(s,0,H),P(s,w,H),P(s,w/2,H+rise)];tri('solid',...q,wall);tri('solid',...q.reverse(),wall)}
+  const m=P(l*.3,w*.42,r+.3);box(m[0],m[1],m[2],.7,1.5,.7,-Math.atan2(u[1],u[0]),'#8f6a55');
+}
+
+/* ---- edifici che in OSM hanno già una pianta (chiave: primo vertice) ---- */
+const CREAM='#e6d7b0',BROWN='#4b3630';
+const ROMA_REAL={ // passano dal generatore comune, con i dati veri
+  '134.5,25.5':{fl:5,style:'condo',color:'#bd6239',rail:'#54504c',top:'#8a7a68'},
+  '198,18':{fl:3,style:'condo',color:'#ddd2a4',rail:'#e9e4d6',top:'#7d7468',awning:'#3f9ccf'},
+  '198.5,2.5':{fl:2,style:'villa',color:'#e4dabd'},
+  '68.5,107.5':{fl:2,style:'villa',color:'#cbd8c2'}
+};
+const SIGN_BLUE='#2492d1';
+const ROMA_HOUSES={
+  '79,99.5':b=>[{p:b.p,fl:2,wall:'#4a3532',low:'#4a3532',shut:'#c79a4b',blind:true,bays:'wdww',fh:3.2}],
+  '78.5,143.5':b=>[{p:b.p,fl:3,wall:'#d3ccbb',low:'#a4654c',bays:'vsvd',balcony:true}],
+  '102.5,130.5':b=>[{p:b.p,fl:3,wall:'#cfc8b8',low:'#a4654c',bays:'svvd',balcony:true}],
+  '53,149':b=>[{p:b.p,fl:3,wall:CREAM,low:CREAM,shut:BROWN,bays:'sdws',strip:true,fh:2.9,band:true}],
+  '39.5,155':b=>[{p:b.p,fl:2,wall:CREAM,low:CREAM,shut:'#5b6a6e',bays:'vvv',balcony:true,band:true}],
+  '-13.5,152':()=>[
+    // palazzo d'angolo con via Matteotti
+    {p:[[46.5,114],[58,109],[63,120],[42,129],[39,124],[49,119]],fl:5,wall:'#dcbd8e',low:'#b87a52',shut:'#6b6a62',blind:true,bays:'vvvd',balcony:true,roof:'flat',accent:'#26302f'},
+    {p:[[33.5,102.5],[39,124],[42,129],[45,135.5],[33,127.5],[27,104.5]],fl:2,wall:'#e6d282',low:'#d9cfae',strip:true,depth:5},
+    // cortina lungo la via: gialla, rosa, crema
+    {p:[[45,135.5],[23,147],[-13.5,152],[-16,140.5],[12.5,135],[21.5,134],[33,127.5]],fl:2,wall:'#e8d078',low:'#bdb8aa',strip:true,depth:9,shut:BROWN,
+      byEdge:e=>e>30?[[10,'#e8c8be','#c9c2b6','dv',BROWN,'#8d8a84'],[18,'#dfcb92','#d9cda6','vpv','#5a3a2c','#dfe3e2'],[9,'#e3d08c','#d8c790','aw','#4b3630']]
+        :[[25,'#edd36c','#b9b5a9','vavvdvv',BROWN,'#8d8a84']]},
+    {p:[[-12.5,140],[-14,128.5],[-1.5,126],[-2.5,119],[-1,107],[-15.5,108],[-17.5,96.5],[15,90],[24,91.5],[26.5,102.5],[16.5,103.5],[12.5,135]],fl:3,wall:'#d9c08f',strip:true,depth:9}],
+  '-60.5,137.5':b=>[{p:b.p,fl:2,wall:'#d8bd8a',strip:true,depth:8,shut:'#8b8a80',
+    segs:[[12,'#cbc8bd','#8b867c','wdwd','#8b8f88'],[6,'#dcb88a','#efcd48','vv','#c9c2b2',SIGN_BLUE],[6,'#dcb88a','#8e959c','wd','#a9aaa2']]}],
+  '-93,119.5':b=>[{p:b.p,fl:2,wall:'#d9b469',strip:true,depth:9,
+    segs:[[9,'#d2a54e','#a7a39a','wa',BROWN],[10,'#e0b064','#d9ab62','ssd',BROWN,'#ece8de'],[10,'#db953f','#d18d3c','sv',BROWN,'#dfe3e2'],[10,'#aecb9b','#c3cbb2','sa','#3f4a43','#d8dcd0']]}]
+};
+// L'ala del Municipio lungo la via: intonaco bruno, due file di finestre con tapparelle gialle
+const MUNI_WING=['140,66.5','145,75','108.5,96','98.5,79'];
+function muniWing(a,c,H){
+  if(!MUNI_WING.includes(a.join())||!MUNI_WING.includes(c.join()))return false;
+  const wall='#54403b',l=Math.hypot(c[0]-a[0],c[1]-a[1]),n=Math.round(l/3.6),P=t=>[a[0]+(c[0]-a[0])*t/n,a[1]+(c[1]-a[1])*t/n];
+  for(let q=0;q<n;q++){const A=P(q),C=P(q+1);
+    for(const [y0,y1,uv]of[[0,1.4,groundCell(wall,'b')],[1.4,1.4+(H-1.4)/2,upperCell(wall,'#cf9f4c','blind')],[1.4+(H-1.4)/2,H,upperCell(wall,'#cf9f4c','blind')]])
+      casaQuad([C[0],y0,C[1]],[A[0],y0,A[1]],[A[0],y1,A[1]],[C[0],y1,C[1]],'#fff',uv)}
+  return true;
+}
+
+/* ---- edifici visti nelle foto ma assenti dall'estratto OSM ---- */
+function romaExtras(){
+  // lato nord
+  house({p:romaLot(-104.8,-139,7,16),fl:2,wall:'#ecd98c',low:'#e8d9a0',shut:'#2f5a49',segs:[[12,'#ecd77f','#ead688','vda','#2f5a49','#b9483c'],[12,'#e9d793','#e2d4a4','sdv','#2f5a49','#22406e'],[10,'#e6d596','#dfd2a2','wdw','#2f5a49']]});
+  house({p:romaLot(-143,-152,9,16),fl:1,wall:'#e4d9ae',low:'#e4d9ae',bays:'vv',accent:'#d8dadb',roof:'flat'});
+  house({p:romaLot(-214,-233,12,24),fl:3,wall:'#d09642',low:'#cf9848',shut:'#7a4631',bays:'wdw',balcony:true});
+  house({p:romaLot(-239,-255,13,23),fl:2,wall:'#e7e0cc',low:'#e2dac4',shut:BROWN,balcony:true});
+  // lato sud
+  house({p:romaLot(37,15,-11,-20),fl:2,wall:'#d9c49c',low:'#cdb78e',shut:'#6a5b4e',bays:'ppp'});
+  house({p:romaLot(8,-12,-7.5,-17),fl:3,wall:'#ebd382',low:'#e6cc7a',shut:'#6e3f31',bays:'wwdw',fh:2.8});
+  house({p:romaLot(-13,-27,-7.5,-19),fl:4,wall:'#e09470',low:'#d9d2c4',shut:'#3c6a58',bays:'pp',balcony:true});
+  brickOffice(romaLot(-49,-72,-9.5,-22));
+  house({p:romaLot(-74,-96,-8.5,-19),fl:3,wall:'#e2c489',low:'#dcc08a',shut:'#6a4a3a',bays:'dvwv',accent:'#33302e',fh:2.9});
+  terraces(romaLot(-104,-123,-14,-25));
+  house({p:romaLot(-143,-163,-17,-30),fl:6,wall:'#dc8f6b',low:'#e4ddd0',shut:'#e6e0d2',blind:true,bays:'v',accent:'#7a2432',balcony:true,roof:'flat',reach:30,
+    segs:[[5,'#dc8f6b','#e4ddd0','v','#e6e0d2','#7a2432'],[10,'#a9553a','#e4ddd0','v','#e6e0d2','#7a2432',1],[5,'#dc8f6b','#e4ddd0','v','#e6e0d2','#7a2432']]});
+  church();
+  // muretto e pilastrini del giardino con il cedro
+  for(const [x0,x1]of[[-29,-37],[-39.5,-47]]){const a=romaAt(x0,-8.2),b=romaAt(x1,-8.2),l=Math.hypot(b[0]-a[0],b[1]-a[1]),r=-Math.atan2(b[1]-a[1],b[0]-a[0]);
+    box((a[0]+b[0])/2,.45,(a[1]+b[1])/2,l,.9,.35,r,'#b5ada0');for(const q of[a,b])box(q[0],.75,q[1],.5,1.5,.5,r,'#c9c1b2');addSolid([romaAt(x0,-8),romaAt(x1,-8),romaAt(x1,-8.4),romaAt(x0,-8.4)],1)}
+}
+// Palazzina in mattoni con travi nere e copertura molto sporgente
+function brickOffice(p){
+  if(area(p)<0)p=p.slice().reverse();
+  const H=11,[cx,cz]=centroid(p),big=k=>p.map(a=>[cx+(a[0]-cx)*k,cz+(a[1]-cz)*k]);addSolid(p,H);
+  const wall=casaCell('uffici',g=>{rect(g,'#a5533b',0,0,256,256);for(let y=0;y<256;y+=7)rect(g,'#0001',0,y,256,2);glass(g,14,18,228,58);for(const x of[36,108,180]){rect(g,'#5f2f25',x-5,118,50,112);glass(g,x,122,40,104)}rect(g,'#2a2829',0,0,10,256);rect(g,'#2a2829',0,244,256,12)});
+  const low=casaCell('ufficiBasso',g=>{rect(g,'#242326',0,0,256,256);glass(g,16,60,224,160);rect(g,'#e3b62c',20,40,90,26);rect(g,'#2a2829',0,0,10,256)});
+  p.forEach((a,j)=>{const c=p[(j+1)%4],l=Math.hypot(c[0]-a[0],c[1]-a[1]),n=Math.round(l/4.2);
+    for(let q=0;q<n;q++){const P=t=>[a[0]+(c[0]-a[0])*t/n,a[1]+(c[1]-a[1])*t/n],A=P(q),C=P(q+1);
+      for(const [y0,y1,uv]of[[0,3.6,low],[3.6,7.3,wall],[7.3,H,wall]])casaQuad([C[0],y0,C[1]],[A[0],y0,A[1]],[A[0],y1,A[1]],[C[0],y1,C[1]],'#fff',uv)}});
+  slab(big(1.19),H,H+.35,'#33302f');slab(big(1.03),H+.35,H+1,'#4a4644');
+  b2({},p,3,H);
+}
+// Condominio chiaro con terrazze continue color crema
+function terraces(p){
+  if(area(p)<0)p=p.slice().reverse();
+  const [cx,cz]=centroid(p),big=(kx)=>p.map(a=>{const l=Math.hypot(a[0]-cx,a[1]-cz);return[a[0]+(a[0]-cx)/l*kx,a[1]+(a[1]-cz)/l*kx]});
+  const s={p,fl:4,wall:'#ead9cf',low:'#d9cfb0',shut:'#5a4a40',bays:'pvpv',tile:'#8a4f3a',fh:3};const H=house(s),out=big(2.3);
+  for(let f=1;f<4;f++){const y=3.6+(f-1)*3;slab(out,y-.15,y+.1,'#e8dfae');
+    out.forEach((a,j)=>{const c=out[(j+1)%4],l=Math.hypot(c[0]-a[0],c[1]-a[1]);box((a[0]+c[0])/2,y+.55,(a[1]+c[1])/2,l,.95,.14,-Math.atan2(c[1]-a[1],c[0]-a[0]),'#ece2a9')})}
+}
+// Chiesa: facciata chiara con timpano, navata e campanile con orologio
+function church(){
+  const F=romaLot(-94.5,-104.4,8.5,27),W='#d9d3c4',H=9;addSolid(F,H);
+  const q=area(F)<0?F.slice().reverse():F;slab(q,0,H,W);b2({},q,2,H);
+  const [a,b,c,d]=F;
+  // navata: colmo perpendicolare alla via
+  pitched(b,c,d,a,H,3,.45,'#a4583a',W);
+  const face=(x,o)=>romaAt(x,o),u=[(b[0]-a[0]),(b[1]-a[1])],l=Math.hypot(...u),ry=-Math.atan2(u[1],u[0]),mx=-99.45;
+  for(const [y,h,w,t]of[[H+.1,.45,10.6,.7],[5.4,.3,10.2,.4]]){const m=face(mx,8.5+.0);box(m[0],y,m[1],w,h,t,ry,'#e8e3d6')}
+  for(const x of[-95,-98,-101,-103.9]){const m=face(x,8.4);box(m[0],4.5,m[1],.7,9,.35,ry,'#e6e0d2')}
+  {const m=face(mx,8.35);box(m[0],1.9,m[1],2.2,3.8,.3,ry,'#c9c1b0');box(m[0],1.7,m[1],1.6,3.4,.42,ry,'#4d3628');box(m[0],4,m[1],2.8,.35,.6,ry,'#e8e3d6');box(m[0],6.9,m[1],1.7,1.9,.3,ry,'#e8e3d6');box(m[0],6.9,m[1],1.2,1.4,.38,ry,'#3b4f63')}
+  // campanile
+  const t=romaAt(-91.6,13),S=4.4,Y=16.5,tower=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,k])=>[t[0]+(Math.cos(ry)*i+Math.sin(ry)*k)*S/2,t[1]+(-Math.sin(ry)*i+Math.cos(ry)*k)*S/2]);
+  addSolid(tower,24);box(t[0],Y/2,t[1],S,Y,S,ry,'#cbc4b4');
+  for(const [y,k,h]of[[11.2,.35,.3],[Y,.9,.5],[Y+4.6,1,.6]])box(t[0],y,t[1],S+k,h,S+k,ry,'#ddd7c8');
+  const bell=casaCell('cella',g=>{rect(g,'#cfc8b8',0,0,256,256);for(const x of[70,186]){g.fillStyle='#262322';g.beginPath();g.arc(x,104,36,Math.PI,0);g.lineTo(x+36,230);g.lineTo(x-36,230);g.fill()}rect(g,'#e4decf',118,50,20,206)});
+  const clock=casaCell('orologio',g=>{rect(g,'#cbc4b4',0,0,256,256);g.fillStyle='#8f887a';g.beginPath();g.arc(128,128,92,0,7);g.fill();g.fillStyle='#f1ecdf';g.beginPath();g.arc(128,128,80,0,7);g.fill();g.strokeStyle='#2b2826';g.lineWidth=9;g.beginPath();g.moveTo(128,72);g.lineTo(128,128);g.lineTo(168,150);g.stroke();g.lineWidth=5;for(let i=0;i<12;i++){const r=i*Math.PI/6;g.beginPath();g.moveTo(128+66*Math.cos(r),128+66*Math.sin(r));g.lineTo(128+76*Math.cos(r),128+76*Math.sin(r));g.stroke()}});
+  const T=area(tower)<0?tower.slice().reverse():tower;
+  T.forEach((a,j)=>{const c=T[(j+1)%4],nx=(c[1]-a[1])/S,nz=-(c[0]-a[0])/S;
+    const side=(o,i,y0,y1,uv)=>{const p=[a[0]+(c[0]-a[0])*i+nx*o,a[1]+(c[1]-a[1])*i+nz*o],q=[c[0]-(c[0]-a[0])*i+nx*o,c[1]-(c[1]-a[1])*i+nz*o];casaQuad([q[0],y0,q[1]],[p[0],y0,p[1]],[p[0],y1,p[1]],[q[0],y1,q[1]],'#fff',uv)};
+    side(0,0,Y+.2,Y+4.4,bell);side(.03,.2,12.2,14.9,clock)});
+  // lanterna e cupolino
+  const ring=(r,y)=>Array.from({length:8},(_,i)=>[t[0]+r*Math.cos(i*Math.PI/4+.39),y,t[1]+r*Math.sin(i*Math.PI/4+.39)]);
+  const rings=[ring(1.9,Y+4.9),ring(1.75,Y+6.2),ring(1.95,Y+6.3),ring(1.5,Y+7.2),ring(.7,Y+7.8),ring(.05,Y+8.2)];
+  for(let i=1;i<rings.length;i++)for(let k=0;k<8;k++){const n=(k+1)%8;quad('solid',rings[i-1][n],rings[i-1][k],rings[i][k],rings[i][n],i<3?'#d5cfc0':'#8d9189')}
+  box(t[0],Y+9,t[1],.08,1.8,.08,0,'#3a3633');box(t[0],Y+9.4,t[1],.7,.08,.08,ry,'#3a3633');
+}
+
+/* ---- torri di via Kennedy: rivestimento bruno, balconi bianchi con le teste curve ---- */
+const TOWERS={'94.5,-152.5':1,'143,-151':1,'194,-150.5':1};
+function kennedyTower(b){
+  let p=b.p;if(area(p)<0)p=p.slice().reverse();
+  const FL=b.fl=7,G=3.1,FH=3,H=b.h=G+(FL-1)*FH;b.shops=false;addSolid(p,H);
+  const clad=casaCell('torre',g=>{rect(g,'#5f4a47',0,0,256,256);for(let y=0;y<256;y+=8)rect(g,'#ffffff0c',0,y,256,1);rect(g,'#cfc6b6',80,66,96,116);rect(g,'#c98d74',86,72,84,104);for(let y=78;y<174;y+=8)rect(g,'#0002',86,y,84,2)});
+  const lodge=casaCell('loggia',g=>{rect(g,'#cbbd9f',0,0,256,256);rect(g,'#efe8da',62,50,132,206);rect(g,'#bf8a74',70,58,116,120);for(let y=64;y<178;y+=8)rect(g,'#0002',70,y,116,2);rect(g,'#6f625a',70,178,116,78);rect(g,'#efe8da',125,58,6,198)});
+  if(!mats.rail)throw new Error('manca il parapetto dei balconi');
+  p.forEach((a,j)=>{const c=p[(j+1)%p.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]),ux=(c[0]-a[0])/l,uz=(c[1]-a[1])/l,nx=uz,nz=-ux,n=Math.max(1,Math.round(l/4));
+    const sunny=Math.abs(nx)>.7&&l>7;
+    for(let q=0;q<n;q++)for(let f=0;f<FL;f++){const A=[a[0]+ux*l*q/n,a[1]+uz*l*q/n],C=[a[0]+ux*l*(q+1)/n,a[1]+uz*l*(q+1)/n],y0=f?G+(f-1)*FH:0,y1=G+f*FH;
+      casaQuad([C[0],y0,C[1]],[A[0],y0,A[1]],[A[0],y1,A[1]],[C[0],y1,C[1]],'#fff',sunny?lodge:clad)}
+    if(!sunny)return;
+    // balcone continuo; la testa verso nord gira l'angolo in curva
+    const north=uz<0?1:-1,at=(u,o)=>[a[0]+ux*u+nx*o,a[1]+uz*u+nz*o],D=1.6,row=[];
+    const head=s=>Array.from({length:7},(_,i)=>{const t=i*Math.PI/12;return[s>0?l-.4+Math.sin(t)*1.9:.4-Math.sin(t)*1.9,Math.cos(t)*D]});
+    if(north>0)row.push([.3,0],[.3,D],...head(1),[l+1.5,-2.2],[l,-2.2],[l,0]);else row.push([l-.3,0],[l-.3,D],...head(-1),[-1.5,-2.2],[0,-2.2],[0,0]);
+    const o=row.map(q=>at(...q));
+    for(let f=1;f<=FL;f++){const y=G+(f-1)*FH;slab(o,y-.12,y+(f==FL?.2:.1),'#e9e3d6');if(f==FL)break;
+      for(let i=1;i<o.length-2;i++){const e=o[i-1],g=o[i],v=Math.max(.2,Math.hypot(e[0]-g[0],e[1]-g[1]));quad('rail',[e[0],y+.1,e[1]],[g[0],y+.1,g[1]],[g[0],y+1.05,g[1]],[e[0],y+1.05,e[1]],'#fff',[[0,0],[v,0],[v,1],[0,1]])}}
+    for(const i of[1,5]){const [x,z]=o[i];box(x,H/2,z,.07,H,.07,0,'#efe9de')}
+  });
+  slab(p,H,H+.35,'#e6dfd1');const [x,z]=centroid(p);box(x,H+1.5,z,4,2.4,4,-.4,'#8a7468');box(x,H+2.8,z,4.5,.2,4.5,-.4,'#e6dfd1');
+}
+
+/* ---- alzaia del Naviglio: parapetto a croci e mezzeria della ciclabile ---- */
+function towpath(W){
+  const fence=[[268,-168.15],[-86,-175.7]],[a,b]=fence,l=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,ry=-Math.atan2(uz,ux),K='#2c2b2c';
+  const P=(t,y)=>[a[0]+ux*t,y,a[1]+uz*t+.55];
+  for(let t=0;t<l-2;t+=2.4){const m=P(t+1.2,0);if(MAP.roads.some(r=>r.t<6&&lineNear(m[0],m[2],r.p)[0]<r.w/2+1.4))continue;
+    const p=P(t,0);box(p[0],.62,p[2],.1,1.25,.1,ry,K);box(m[0],1.2,m[2],2.4,.09,.12,ry,'#4a423c');box(m[0],.2,m[2],2.4,.05,.05,ry,K);
+    for(const s of[0,1]){const A=P(t+(s?2.35:.05),.22),B=P(t+(s?.05:2.35),1.15),d=.03;
+      for(const q of[1,-1])quad('solid',...(q>0?[[A[0],A[1]-d,A[2]],[B[0],B[1]-d,B[2]],[B[0],B[1]+d,B[2]],[A[0],A[1]+d,A[2]]]:[[A[0],A[1]+d,A[2]],[B[0],B[1]+d,B[2]],[B[0],B[1]-d,B[2]],[A[0],A[1]-d,A[2]]]),K)}
+  }
+}
+// Platani e ippocastani a sud, prugni davanti al portico, cedro del giardino: [x, distanza dall'asse, scala, modello, tinta]
+const PLUM=[.62,.3,.42],GREEN=[.85,.9,.8];
+const ROMA_TREES=[[34,-8.3,.62,2,PLUM],[27,-8.3,.66,4,PLUM],[20,-8.3,.6,1,PLUM],[-37,-15,1,8,[1,1,1]],[-178,-11,1.05,3,GREEN],[-192,-11,1.15,0,GREEN],[-206,-11,1.1,5,GREEN],[-222,-11,1.1,2,GREEN]]
+  .map(([x,o,s,m,c])=>[...romaAt(x,o),s,m,c]);

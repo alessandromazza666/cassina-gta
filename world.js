@@ -16,7 +16,9 @@ const addSolid=(p,h)=>solids.push({p,h,bb:[Math.min(...p.map(a=>a[0])),Math.min(
 const buckets={};
 const B=k=>buckets[k]||(buckets[k]={p:[],n:[],u:[],c:[]});
 const col=new THREE.Color();
+let muted=false; // vero mentre si ripetono solo le estrazioni casuali di un edificio
 function tri(k,a,b,c,color,ua=[0,0],ub=[0,0],uc=[0,0]){
+  if(muted)return;
   const g=B(k),x1=b[0]-a[0],y1=b[1]-a[1],z1=b[2]-a[2],x2=c[0]-a[0],y2=c[1]-a[1],z2=c[2]-a[2];
   let n=[y1*z2-z1*y2,z1*x2-x1*z2,x1*y2-y1*x2];const l=Math.hypot(...n)||1;n=n.map(v=>v/l);
   g.p.push(...a,...b,...c);g.n.push(...n,...n,...n);g.u.push(...ua,...ub,...uc);
@@ -75,8 +77,7 @@ const edges=[];const line=(a,b)=>edges.push(...a,...b);
 const seen=new Set();
 MAP.buildings=MAP.buildings.filter(b=>{const k=centroid(b.p).map(v=>Math.round(v/2)).join();if(seen.has(k))return false;seen.add(k);return true});
 const rnd0=rnd;
-MAP.buildings.forEach((b,i)=>{
-  const real=VIA_MAZZINI[b.p[0].join()];
+function raise(b,i,real){
   let p=b.p;if(area(p)<0)p=b.p=p.slice().reverse();
   const A=area(p),L=Math.max(...p.map((a,j)=>Math.hypot(a[0]-p[(j+1)%p.length][0],a[1]-p[(j+1)%p.length][1]))),[cx,cz]=centroid(p);
   // edifici della stazione: pensiline sopra il viadotto, biglietteria sotto
@@ -85,7 +86,7 @@ MAP.buildings.forEach((b,i)=>{
   // Consuma le estrazioni che faceva prima, così il resto della città non cambia
   if(isCurvy(b)){for(let k=0;k<CURVY_DRAWS;k++)rnd0();curvyCondo(b);return}
   // Le case riprese dal vero usano estrazioni proprie; due restano consumate come prima
-  let rnd=rnd0;if(real){rnd0();rnd0();let q=97;rnd=()=>(q=q*16807%2147483647)/2147483647}
+  let rnd=rnd0;if(real){if(!real.own){rnd0();rnd0()}let q=97;rnd=()=>(q=q*16807%2147483647)/2147483647}
   const pick=a=>a[Math.floor(rnd()*a.length)];
   // I piani noti vengono da OSM; gli altri sono stimati dalla pianta
   const fl=b.fl=real?real.fl:b.t=='M'?3:b.t=='C'?3:b.station?1:b.l||(L>70?6:A>420?4:A>230?3:2);
@@ -98,11 +99,12 @@ MAP.buildings.forEach((b,i)=>{
     const w=(k,y0,y1,n,v)=>quad(k,[c[0],y0,c[1]],[a[0],y0,a[1]],[a[0],y1,a[1]],[c[0],y1,c[1]],'#fff',[[0,0],[n,0],[n,v],[0,v]]);
     const dx=(c[0]-a[0])/l,dz=(c[1]-a[1])/l,nx=dz,nz=-dx,ry=-Math.atan2(dz,dx);
     const blind=real&&real.blind&&real.blind(nx),face=blind?fac(...real.side):up;
-    w(blind?face:lo,0,gh,blind?3:ng,1);if(fl>1)w(face,gh,H,blind?3:n,fl-1);
+    const wing=b.t=='M'&&muniWing(a,c,H);
+    if(!wing){w(blind?face:lo,0,gh,blind?3:ng,1);if(fl>1)w(face,gh,H,blind?3:n,fl-1)}
     if(real&&real.awning&&nz>.5)awnings(a,c,real.awning);
     // marcapiano e cornicione
     box((a[0]+c[0])/2+nx*.12,H+.1,(a[1]+c[1])/2+nz*.12,l+.4,real&&fl>6?1.3:.5,.5,ry,real&&real.top||(fl>=3?'#efe6d4':'#c9a27e'));
-    if(fl>=3)box((a[0]+c[0])/2+nx*.08,gh,(a[1]+c[1])/2+nz*.08,l+.2,.22,.3,ry,'#efe6d4');
+    if(fl>=3&&!wing)box((a[0]+c[0])/2+nx*.08,gh,(a[1]+c[1])/2+nz*.08,l+.2,.22,.3,ry,'#efe6d4');
     line([a[0],0,a[1]],[a[0],H,a[1]]);
     // balconi
     if(!b.t&&!b.station&&!blind&&fl>=3&&l>(real?9:11)){const bw=l/n;for(let f=1;f<fl;f++)for(let q=0;q<n;q++){if((q+j)%3==2)continue;const t=(q+.5)*bw,y=gh+(f-1)*fh+.12,x=a[0]+dx*t,z=a[1]+dz*t,s=bw*.86;
@@ -122,7 +124,17 @@ MAP.buildings.forEach((b,i)=>{
     box(cx+1,H+rh,cz+1,.8,1.6,.8,0,'#9c5a40')
   }else{flat(p,H+.2,fl<=3&&!b.station?'#b05a38':'#8b8780','solid');
     if(fl>3)for(let q=0;q<Math.min(5,L/14);q++){const e=p[0],f=p[1],t=.15+q*.19,x=cx+(f[0]-e[0])*(t-.5)*.8,z=cz+(f[1]-e[1])*(t-.5)*.8;if(inPoly(x,z,p)){box(x,H+1.3,z,3,2.4,3,-Math.atan2(f[1]-e[1],f[0]-e[0]),'#cfc3ae');box(x+1,H+3.4,z,.08,2.6,.08,0,'#444')}}}
+}
+// Gli edifici ricostruiti dalle foto ripetono prima, senza disegnare, le estrazioni di quello
+// generico: così il resto della città resta com'era.
+const rebuilt=[];
+MAP.buildings.forEach((b,i)=>{
+  const key=b.p[0].join(),real=ROMA_REAL[key],made=ROMA_HOUSES[key];
+  if(!real&&!made&&!TOWERS[key]){raise(b,i,VIA_MAZZINI[key]);return}
+  const s=solids.length,e=edges.length;muted=true;raise(b,i);muted=false;solids.length=s;edges.length=e;
+  rebuilt.push(()=>{if(real)raise(b,i,{...real,own:true});else if(TOWERS[key])kennedyTower(b);else{MAP.buildings.splice(MAP.buildings.indexOf(b),1);made(b).forEach(house)}});
 });
+rebuilt.forEach(f=>f());romaExtras();
 
 /* ---- suolo, strade, verde ---- */
 const W=MAP.water[0].slice(0,-1);
@@ -152,6 +164,9 @@ function zebra(r,t){
 viale.forEach(r=>{zebra(r,9);zebra(r,-9)});
 // via Mazzini: le due strisce che si vedono nel video
 const mazzini=MAP.roads.find(r=>r.p[0][0]==-263&&r.p[0][1]==4);zebra(mazzini,118);zebra(mazzini,205);
+// via Roma: strisce viste nelle foto, su tratti rettilinei
+for(const [i,t]of[[3,10],[5,37]])zebra({w:RW[1],p:[ROMA_WEST[i-1],ROMA_WEST[i]]},t);
+towpath(W);
 mats.walk=new THREE.MeshLambertMaterial({map:tex(256,256,g=>{g.fillStyle='#a09d98';g.fillRect(0,0,256,256);
   let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5200;i++){g.fillStyle=r()<.5?'#0000001c':'#ffffff1f';g.fillRect(r()*256,r()*256,2,2)}})});
 mats.curb=new THREE.MeshLambertMaterial({vertexColors:true});
@@ -214,6 +229,11 @@ const treeSites=[...trees.map(([x,z])=>{
     leaf:new THREE.Color().setRGB(.72+rnd()*.47,.79+rnd()*.31,.68+rnd()*.52),
     wood:new THREE.Color().setRGB(.84+rnd()*.28,.95,.8+rnd()*.28)};
 }).filter(t=>!CEDARS.some(c=>Math.hypot(c[0]-t.x,c[1]-t.z)<6)),
+...ROMA_TREES.map(([x,z,scale,model,c],i)=>{
+  posts.push([x,z,.35]);
+  return {x,z,scale,model,angle:i*1.7,width:1,depth:1,height:1,
+    leaf:new THREE.Color(...c),wood:new THREE.Color(.8,.78,.76)};
+}),
 ...CEDARS.map(([x,z,scale],i)=>{
   posts.push([x,z,.6]);
   return {x,z,scale,model:8,angle:i*2.1,width:1,depth:1,height:1,
@@ -239,7 +259,7 @@ const surfaces={};
 for(const k in buckets){
   const m=toMesh(buckets[k],mats[k]);
   if(k==='lawn'||k==='bank'||k==='ground')surfaces[k]=m;
-  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='walk'&&k!=='curb';
+  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='walk'&&k!=='curb';
   scene.add(m);delete buckets[k];
 }
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#3a2a2a',transparent:true,opacity:.45})))}
