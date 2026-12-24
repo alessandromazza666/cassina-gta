@@ -313,6 +313,25 @@ function makeVegetation(scene,sites,surfaces,time,sun){
       }
       for(const i of [start,start+1,start+3,start+4])crown.index.push(i,i+1,i+3,i+1,i+4,i+3);
     }
+    if(model===8){
+      // Cedro: fusto dritto, palchi quasi orizzontali che si accorciano verso la punta
+      rgb.setRGB(.42,.4,.62); // verde scuro tendente all'azzurro
+      const top=14.5;
+      limb([-.1,.5,3,7,11,top].map(y=>new V(0,y,0)),[.55,.42,.36,.25,.12,.02],12);
+      for(let i=0;i<78;i++){
+        const y=2.3+11.6*i/77,a=i*2.39996+rand()*.4;
+        const reach=(.5+4.9*Math.pow(1-(y-2.3)/12.4,.8))*(.8+rand()*.35);
+        const base=new V(0,y,0),mid=radial(a,reach*.55,y+.28),end=radial(a+.1,reach,y-.12*reach);
+        limb([base,mid,end],[.1,.06,.015],4);
+        const steps=Math.max(1,Math.round(reach/1.1));
+        for(let k=1;k<=steps;k++){
+          const p=k/steps<.55?base.clone().lerp(mid,k/steps/.55):mid.clone().lerp(end,(k/steps-.55)/.45);
+          for(const d of [-.95,0,.95])frond(p,a+d+(rand()-.5)*.4,-.06-rand()*.24,.95+rand()*.5,.55+rand()*.2);
+        }
+      }
+      for(let i=0;i<14;i++)frond(new V(0,top-1.6+i*.11,0),i*2.4,.1+i*.07,.75,.4);
+      return [geometry(branch),geometry(crown)];
+    }
     const lean=radial(rand()*TAU,.18+rand()*.39,0);
     const trunk=[-.1,.11,.44,1.12,1.85,2.38,3.01,3.72,4.51,5.15].map((y,i)=>{
       const p=lean.clone().multiplyScalar(y/5);
@@ -351,10 +370,10 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     return [geometry(branch),geometry(crown)];
   }
 
-  // Otto sagome condivise. La sfera include la proiezione dell'ombra, così
+  // Otto sagome condivise, più il cedro. La sfera include la proiezione dell'ombra, così
   // un albero appena fuori campo può ancora fare ombra nel fotogramma.
   const groups=[],view=new THREE.Frustum(),pv=new THREE.Matrix4();
-  for(let i=0;i<8;i++){
+  for(let i=0;i<9;i++){
     const batch=sites.filter(s=>s.model===i);
     if(!batch.length)continue;
     const [branch,crown]=tree(i),o=new THREE.Object3D();
