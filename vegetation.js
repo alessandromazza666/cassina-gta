@@ -402,7 +402,8 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     for(const {items,trunks,crowns} of groups){
       let changed=false,count=0;
       for(const s of items){
-        const visible=view.intersectsSphere(s.bound);
+        const c=s.bound.center,near=Math.abs(c.x-cam.position.x)<400&&Math.abs(c.z-cam.position.z)<400; // oltre c'è la foschia
+        const visible=near&&view.intersectsSphere(s.bound);
         if(visible!==s.visible){changed=true;s.visible=visible}
         if(!visible)continue;
         if(changed){

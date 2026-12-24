@@ -1,9 +1,11 @@
 // Marciapiedi rialzati. Un campo di distanze (positivo dove si cammina) su una griglia
 // dà bordi continui anche negli incroci, che poi seguiamo per posare il cordolo.
 const SIDEWALK=(()=>{
-  const STEP=.75,X0=-460,Z0=-420,NX=1228,NZ=1121,WIDTH=2.2;
+  const STEP=.75,EDGE=12,WIDTH=2.2; // EDGE: celle oltre il bordo, così i riquadri vicini combaciano
+  let X0,Z0,NX,NZ;
   const TOP=.275,ROAD=.125,LOW=.15; // quote: marciapiede, asfalto, scivolo alle strisce
   let field=null,drops=[];
+  const fields=new Map(),CORE=450,TILE=225;
   const at=(i,j)=>field[j*NX+i];
 
   // Distanza con segno da un poligono, positiva all'interno
@@ -15,15 +17,17 @@ const SIDEWALK=(()=>{
   }
   const box2=(p,m,fn)=>{const xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);nodes(Math.min(...xs)-m,Math.max(...xs)+m,Math.min(...zs)-m,Math.max(...zs)+m,fn)};
 
-  function build(roads,buildings,parking,crossings){
-    drops=crossings;
+  // Quadrato di lato size con l'angolo in x, z. Rende i passi che posano la superficie: chi carica
+  // un riquadro li esegue uno per fotogramma, il centro tutti insieme.
+  function build(key,x,z,size,roads,buildings,parking,crossings){
+    X0=x-EDGE*STEP;Z0=z-EDGE*STEP;NX=NZ=Math.round(size/STEP)+2*EDGE+1;drops=crossings;
     const car=new Float32Array(NX*NZ).fill(99),out=new Float32Array(NX*NZ).fill(-99),wall=new Float32Array(NX*NZ).fill(99);
     for(const r of roads){if(r.t==5)continue;
       for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz;if(!l2)continue;
         box2([a,b],r.w/2+8,(n,x,z)=>{
-          const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l2)),d=Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)-r.w/2;
+          const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l2)),ex=x-a[0]-dx*t,ez=z-a[1]-dz*t,d=Math.sqrt(ex*ex+ez*ez)-r.w/2;
           if(d<car[n])car[n]=d;
-          if(r.t<4&&WIDTH-d>out[n])out[n]=WIDTH-d})}}
+          if(r.t<4&&!r.bare&&WIDTH-d>out[n])out[n]=WIDTH-d})}}
     // Dove un palazzo è vicino alla strada il marciapiede arriva fino al muro
     for(const b of buildings){if(b.station||b.canopy||b.fl<3&&!b.shops)continue;
       box2(b.p,7,(n,x,z)=>{if(out[n]<-7)return;const d=Math.max(0,-inside(x,z,b.p));if(d<wall[n])wall[n]=d})}
@@ -35,20 +39,21 @@ const SIDEWALK=(()=>{
       for(let j=1;j<NZ-1;j++)for(let i=1;i<NX-1;i++){const n=j*NX+i;if(field[n]>0||car[n]<.6||car[n]>9)continue;
         let c=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(field[n+b*NX+a]>0)c++;if(c>5)fill.push(n)}
       for(const n of fill)field[n]=.3}
-    mesh(car);
+    const f0={field,X0,Z0,NX,NZ,drops},BANDS=5,rows=NZ-1-2*EDGE;fields.set(key,f0);
+    return Array.from({length:BANDS},(_,k)=>()=>{({field,X0,Z0,NX,NZ,drops}=f0);mesh(car,EDGE+Math.round(rows*k/BANDS),EDGE+Math.round(rows*(k+1)/BANDS))});
   }
 
-  const top=(x,z)=>{let h=TOP;for(const [a,b] of drops){const d=Math.hypot(x-a,z-b);if(d<4){const k=Math.max(0,Math.min(1,(d-2)/1.6));h=Math.min(h,LOW+(TOP-LOW)*k*k*(3-2*k))}}return h};
-  const nearDrop=(x,z)=>drops.some(([a,b])=>Math.hypot(x-a,z-b)<5);
+  const top=(x,z)=>{let h=TOP;for(let i=0;i<drops.length;i++){const u=x-drops[i][0],w=z-drops[i][1];if(u>4||u<-4||w>4||w<-4)continue;const d=Math.sqrt(u*u+w*w);if(d<4){const k=Math.max(0,Math.min(1,(d-2)/1.6));h=Math.min(h,LOW+(TOP-LOW)*k*k*(3-2*k))}}return h};
+  const nearDrop=(x,z)=>{for(let i=0;i<drops.length;i++){const u=x-drops[i][0],w=z-drops[i][1];if(u<5&&u>-5&&w<5&&w>-5&&u*u+w*w<25)return true}return false};
 
-  function mesh(car){
+  function mesh(car,from,to){
     const up=(a,b,c)=>{const s=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]),q=s>0?[a,c,b]:[a,b,c];
       tri('walk',...q.map(v=>[v[0],top(v[0],v[1]),v[1]]),'#fff',...q.map(v=>[v[0]/3,v[1]/3]))};
-    for(let j=0;j<NZ-1;j++)for(let i=0;i<NX-1;i++){
+    for(let j=from;j<to;j++)for(let i=EDGE;i<NX-1-EDGE;i++){
       const v=[at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)],n=v.filter(a=>a>0).length;if(!n)continue;
       const x=X0+i*STEP,z=Z0+j*STEP;
       if(n==4){ // tratto pieno: unisci le celle consecutive
-        let k=i+1;if(!nearDrop(x,z))while(k<NX-1&&at(k,j)>0&&at(k+1,j)>0&&at(k,j+1)>0&&at(k+1,j+1)>0&&!nearDrop(X0+k*STEP,z))k++;
+        let k=i+1;if(!nearDrop(x,z))while(k<NX-1-EDGE&&at(k,j)>0&&at(k+1,j)>0&&at(k,j+1)>0&&at(k+1,j+1)>0&&!nearDrop(X0+k*STEP,z))k++;
         const X=X0+k*STEP;up([x,z],[X,z],[X,z+STEP]);up([x,z],[X,z+STEP],[x,z+STEP]);i=k-1;continue}
       const c=[[x,z],[x+STEP,z],[x+STEP,z+STEP],[x,z+STEP]],poly=[],cuts=[];
       for(let a=0;a<4;a++){const b=(a+1)%4;if(v[a]>0)poly.push(c[a]);
@@ -66,12 +71,15 @@ const SIDEWALK=(()=>{
   }
 
   // Quota della superficie sotto un punto; fallback è quella fuori dal marciapiede
+  const keyAt=(x,z)=>Math.abs(x)<CORE&&Math.abs(z)<CORE?'centro':Math.floor(x/TILE)+','+Math.floor(z/TILE);
   function height(x,z,fallback){
+    const f0=fields.get(keyAt(x,z));if(!f0)return fallback;
+    ({field,X0,Z0,NX,NZ,drops}=f0);
     const u=(x-X0)/STEP,w=(z-Z0)/STEP,i=Math.floor(u),j=Math.floor(w);if(!field||i<0||j<0||i>=NX-1||j>=NZ-1)return fallback;
     const s=u-i,t=w-j,f=(at(i,j)*(1-s)+at(i+1,j)*s)*(1-t)+(at(i,j+1)*(1-s)+at(i+1,j+1)*s)*t;
     return f>0?top(x,z):fallback;
   }
-  return {build,height,ROAD};
+  return {build,height,ROAD,drop:key=>fields.delete(key)};
 })();
 // Quanto sollevare chi cammina rispetto alla quota di base delle persone (0,12)
 const stepUp=(x,z)=>SIDEWALK.height(x,z,SIDEWALK.ROAD)-SIDEWALK.ROAD;

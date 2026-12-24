@@ -9,10 +9,12 @@ for(const p of[ROMA_WEST,ROMA_EAST])MAP.roads.push({t:1,n:MAP.names.indexOf('Via
 const ROMA_AXIS=[...ROMA_EAST,[186,64.5],[135.5,93.5],[69.5,131],[35.5,147.5],...ROMA_WEST];
 // Fin dove si può andare: il centro del paese, più una fascia lungo via Roma
 function townLimit(x,z){
+  if(inPoly(x,z,COMUNE_BOUND))return[x,z];
   const inTown=[Math.max(-280,Math.min(280,x)),Math.max(-220,Math.min(208,z))];
   const X=Math.max(-450,Math.min(450,x)),[d,px,pz]=lineNear(X,z,ROMA_AXIS),k=Math.min(1,34/(d||1)),along=[px+(X-px)*k,pz+(z-pz)*k];
   const far=q=>Math.hypot(q[0]-x,q[1]-z);
-  return far(inTown)<=far(along)?inTown:along;
+  const [,bx,bz]=lineNear(x,z,COMUNE_RING);
+  return [inTown,along,[bx,bz]].sort((a,b)=>far(a)-far(b))[0];
 }
 // Punto accanto all'asse, a o metri (positivo verso nord). La x è quella dell'asse solo per o piccoli:
 // lo scarto cresce con o e con la pendenza della via, e le posizioni lette dalle foto ne tengono conto.
@@ -172,10 +174,8 @@ function romaExtras(){
   // lato nord
   house({p:romaLot(-104.8,-139,7,16),fl:2,wall:'#ecd98c',low:'#e8d9a0',shut:'#2f5a49',segs:[[12,'#ecd77f','#ead688','vda','#2f5a49','#b9483c'],[12,'#e9d793','#e2d4a4','sdv','#2f5a49','#22406e'],[10,'#e6d596','#dfd2a2','wdw','#2f5a49']]});
   house({p:romaLot(-143,-152,9,16),fl:1,wall:'#e4d9ae',low:'#e4d9ae',bays:'vv',accent:'#d8dadb',roof:'flat'});
-  house({p:romaLot(-205,-222.5,9.5,20),fl:3,wall:'#d09642',low:'#cf9848',shut:'#7a4631',bays:'wdw',band:true});
-  house({p:romaLot(-225,-238,10.5,20),fl:2,wall:'#e7e0cc',low:'#e2dac4',shut:BROWN,balcony:true});
   // lato sud
-  house({p:romaLot(37,15,-11,-20),fl:2,wall:'#d9c49c',low:'#cdb78e',shut:'#6a5b4e',bays:'ppp'});
+  house({p:romaLot(37,20,-11,-20),fl:2,wall:'#d9c49c',low:'#cdb78e',shut:'#6a5b4e',bays:'ppp'});
   house({p:romaLot(8,-12,-7.5,-17),fl:3,wall:'#ebd382',low:'#e6cc7a',shut:'#6e3f31',bays:'wwdw',fh:2.8});
   house({p:romaLot(-13,-27,-7.5,-19),fl:4,wall:'#e09470',low:'#d9d2c4',shut:'#3c6a58',bays:'pp',balcony:true});
   brickOffice(romaLot(-49,-72,-9.5,-22));
@@ -237,19 +237,11 @@ function fuel(x0,x1,o0,o1,stripe){
 }
 function romaEnds(){
   // --- est, lato nord
-  terraces(romaLot(446,430,14,26),3,'#e6d48c');
-  house({p:romaLot(420,404,12.5,24),fl:4,wall:'#e3d49c',low:'#d8c690',shut:'#8b6a55',bays:'wwdw',balcony:true,band:true});
   hedge(400,346,7);lowFence(338,305,6.6,true);
-  house({p:romaLot(303,290,14,24),fl:2,wall:'#e2b39c',low:'#d9a88f',shut:'#6a4a3a'});
-  house({p:romaLot(284,271,13,23),fl:2,wall:'#cd9470',low:'#c58a66',shut:'#5d4336',balcony:true});
-  house({p:romaLot(268,257,14,24),fl:2,wall:'#e5cda6',low:'#dcc39a',shut:BROWN});
-  house({p:romaLot(254,243,14,24),fl:3,wall:'#d98f8b',low:'#d08581',shut:'#7a4038',balcony:true,fh:2.8});
   hedge(287,221,8,1.4);
   // --- est, lato sud
   hedge(455,428,-8,2);hedge(396,330,-8.4,1.6);
   flat(romaLot(425,400,-8,-24),.07,'#77767c');
-  for(const [a,b,o,f]of[[374,358,-30,3],[354,340,-33,4],[336,322,-31,3],[312,296,-46,5]])
-    house({p:romaLot(a,b,o,o-13),fl:f,wall:'#bb6b4d',low:'#a85d43',shut:'#5b4238',balcony:true,reach:60,tile:'#8f4a33'});
   flat(romaLot(256,216,-13,-29),.07,'#77767c');
   fuel(153,139,-11,-20,'#2b5fb0');
   // cartello di inizio paese, per chi arriva da est
@@ -257,19 +249,13 @@ function romaEnds(){
     for(const s of[-1,1])box(x+Math.cos(ry)*s,1.2,z-Math.sin(ry)*s,.09,2.4,.09,ry,'#8a8f93');
     box(x,2.3,z,2.6,1.1,.06,ry,'#8a8f93');SIGNS.push([x+Math.sin(ry)*.05,2.3,z+Math.cos(ry)*.05,ry,2.5,1,"CASSINA DE' PECCHI"]);posts.push([x,z,1])}
   // --- ovest, lato nord
-  house({p:romaLot(-180,-195,17,28),fl:3,wall:'#cf9546',low:'#c78c40',shut:'#7a4631',balcony:true,reach:40});
-  hedge(-168,-203,7.6,1.7);hedge(-226,-338,7,1.5);hedge(-356,-393,7,1.5);
+  hedge(-185,-203,7.6,1.7);hedge(-226,-338,7,1.5);hedge(-356,-393,7,1.5);
   {const a=romaAt(-340,10),b=romaAt(-354,10),l=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=-Math.atan2(b[1]-a[1],b[0]-a[0]);
     box((a[0]+b[0])/2,1.6,(a[1]+b[1])/2,l,3.2,.4,ry,'#a39d92');addSolid(romaLot(-340,-354,9.7,10.3,10),3);
     ['#2f8f57','#2b5fb0','#e8e4da','#2f8f57'].forEach((c,i)=>{const [x,z]=romaAt(-342-i*3.4,11.2);box(x,4.2,z,.1,8.4,.1,ry,'#b5483a');box(x-.55,7.6,z,1.1,.8,.04,ry,c)})}
   fuel(-400,-420,9,21,'#e8b51f');
-  {const p=romaLot(-392,-432,31,54),q=area(p)<0?p.slice().reverse():p,c=centroid(q);slab(q,0,7,'#e6e8ea');slab(q.map(a=>[c[0]+(a[0]-c[0])*1.006,c[1]+(a[1]-c[1])*1.01]),5,7.3,'#2860a8');addSolid(q,7.3);
-    MAP.buildings.push({l:1,c:'',t:'',p:q,fl:1,h:7.3,roma:true})}
   // --- ovest, lato sud
-  house({p:romaLot(-171,-184,-21,-32),fl:3,wall:'#b5654a',low:'#a85c43',shut:'#5d4336',balcony:true,reach:40});
-  house({p:romaLot(-193,-209,-16,-28),fl:2,wall:'#aa5a42',low:'#9d523c',shut:'#eee4d2',bays:'wdw',band:true,reach:40,gh:4,fh:3.4});
-  hedge(-212,-296,-8.4,1.7);
-  house({p:romaLot(-264,-292,-20,-32),fl:2,wall:'#a8604f',low:'#9b5747',shut:'#4a4a4c',bays:'w',roof:'flat',reach:40});
+  hedge(-222,-296,-8.4,1.7);
   lowFence(-300,-452,-7);
   // campo sportivo con le reti alte
   flat(romaLot(-302,-392,-13,-62,-12),.05,'#5c7a40');

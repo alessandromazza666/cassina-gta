@@ -1,6 +1,6 @@
 # Cassina GTA
 
-Gioco 3D in terza persona, nel browser, ambientato a Cassina de' Pecchi: piazza De Gasperi, viale Papa Giovanni XXIII e la stazione della metro.
+Gioco 3D in terza persona, nel browser, ambientato a Cassina de' Pecchi: tutto il territorio comunale, da Camporicco a Sant'Agata Martesana.
 
 ## Avvio
 
@@ -32,6 +32,9 @@ Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpit
 
 - `index.html`: pagina, interfaccia, comandi touch
 - `map.js`: mappa in metri, generata da `node tools/build-map.js`
+- `comune-data.js`: strade, edifici, aree verdi, alberi, naviglio e ferrovia dell'intero comune, generati da `python3 tools/build-comune.py` con dati OpenStreetMap
+- `comune.js`: prepara quei dati, il naviglio e le strisce pedonali
+- `riquadri.js`: costruisce il comune fuori dal centro a riquadri di 225 metri, caricati attorno al giocatore e liberati quando si allontana
 - `landmarks.js`: luoghi rifatti dai video reali (stazione, palazzo accanto al parcheggio, via Mazzini)
 - `sidewalks.js`: marciapiedi rialzati con cordolo, ribassati alle strisce, e quota su cui si cammina
 - `materials.js` e `textures/`: materiali fotografici di asfalto, intonaco, mattoni, coppi e terreno, preparati da `tools/build-textures.py`
@@ -53,6 +56,8 @@ Strade, piante degli edifici, parco, Naviglio e viadotto vengono da OpenStreetMa
 Via Roma con la chiesa, le tre torri di via Kennedy e il parapetto dell'alzaia (`viaroma.js`) sono modellati a occhio sulle foto di Mapillary del 2020: insegne e colori possono essere cambiati. I tratti di via Roma verso il cartello di Cassina (est) e verso il distributore (ovest) e gli edifici che si vedono solo nelle foto hanno posizioni stimate. Nessuna foto è inclusa nel gioco.
 
 Recinzioni, siepi, archetti per le bici, semafori, attraversamenti ciclabili e cartelli stanno in `arredo.js`, con posizioni lette a occhio dal video di via Mazzini e dalle foto di via Roma. I semafori seguono un ciclo di 26 secondi inventato e le auto del traffico li rispettano.
+
+Fuori dal centro e dalle vie citate sono reali il tracciato delle strade, la pianta e la posizione degli edifici. Facciate, colori e tetti sono generici, e così l'altezza dove OpenStreetMap non la indica. In via Donatori di Sangue solo gli edifici all'incrocio con via Roma hanno colori letti da foto. Per partire da un altro punto aggiungi all'indirizzo `#sant-agata`, `#donatori-di-sangue` o `#camporicco`.
 
 Per tutto il resto, Municipio compreso, colori, facciate, balconi e quasi tutte le altezze sono inventati: vanno corretti con le foto.
 

@@ -15,14 +15,14 @@ const addSolid=(p,h)=>solids.push({p,h,bb:[Math.min(...p.map(a=>a[0])),Math.min(
 /* ---- geometrie unite per materiale ---- */
 const buckets={};
 const B=k=>buckets[k]||(buckets[k]={p:[],n:[],u:[],c:[]});
-const col=new THREE.Color();
+const col=new THREE.Color(),tints=new Map();
 let muted=false; // vero mentre si ripetono solo le estrazioni casuali di un edificio
 function tri(k,a,b,c,color,ua=[0,0],ub=[0,0],uc=[0,0]){
   if(muted)return;
   const g=B(k),x1=b[0]-a[0],y1=b[1]-a[1],z1=b[2]-a[2],x2=c[0]-a[0],y2=c[1]-a[1],z2=c[2]-a[2];
   let n=[y1*z2-z1*y2,z1*x2-x1*z2,x1*y2-y1*x2];const l=Math.hypot(...n)||1;n=n.map(v=>v/l);
   g.p.push(...a,...b,...c);g.n.push(...n,...n,...n);g.u.push(...ua,...ub,...uc);
-  col.set(color);for(let i=0;i<3;i++)g.c.push(col.r,col.g,col.b);
+  let q=tints.get(color);if(!q){col.set(color);tints.set(color,q=[col.r,col.g,col.b])}g.c.push(...q,...q,...q);
 }
 const quad=(k,a,b,c,d,color,u)=>{u=u||[[0,0],[1,0],[1,1],[0,1]];tri(k,a,b,c,color,u[0],u[1],u[2]);tri(k,a,c,d,color,u[0],u[2],u[3])};
 function box(x,y,z,sx,sy,sz,ry,color,k='solid'){
@@ -68,6 +68,7 @@ const STY={
 };
 function fac(style,color){const k=style+color;if(!mats[k])mats[k]=new THREE.MeshLambertMaterial({map:tex(256,256,g=>STY[style](g,color))});return k}
 mats.solid=new THREE.MeshLambertMaterial({vertexColors:true});
+const canalMat=mats.acqua=new THREE.MeshLambertMaterial({color:'#4f8f96',emissive:'#143b46'});
 mats.ground=new THREE.MeshLambertMaterial({vertexColors:true});
 mats.roof=new THREE.MeshLambertMaterial({vertexColors:true,map:tex(4,4,g=>{g.fillStyle='#fff';g.fillRect(0,0,4,4)})});
 
@@ -86,7 +87,7 @@ function raise(b,i,real){
   // Consuma le estrazioni che faceva prima, così il resto della città non cambia
   if(isCurvy(b)){for(let k=0;k<CURVY_DRAWS;k++)rnd0();curvyCondo(b);return}
   // Le case riprese dal vero usano estrazioni proprie; due restano consumate come prima
-  let rnd=rnd0;if(real){if(!real.own){rnd0();rnd0()}let q=97;rnd=()=>(q=q*16807%2147483647)/2147483647}
+  let rnd=rnd0;if(real){if(!real.own){rnd0();rnd0()}let q=real.seed||97;rnd=()=>(q=q*16807%2147483647)/2147483647}
   const pick=a=>a[Math.floor(rnd()*a.length)];
   // I piani noti vengono da OSM; gli altri sono stimati dalla pianta
   const fl=b.fl=real?real.fl:b.t=='M'?3:b.t=='C'?3:b.station?1:b.l||(L>70?6:A>420?4:A>230?3:2);
@@ -122,7 +123,8 @@ function raise(b,i,real){
       quad('roof',I(1),I(0),R0,R1,c,U);tri('roof',I(2),I(1),R1,c,[0,0],[3,0],[1.5,2.5]);quad('roof',I(3),I(2),R1,R0,c,U);tri('roof',I(0),I(3),R0,c,[0,0],[3,0],[1.5,2.5])}
     else O.forEach((a,j)=>{const d=O[(j+1)%O.length],l=Math.hypot(d[0]-a[0],d[1]-a[1]);tri('roof',[d[0],H+.25,d[1]],[a[0],H+.25,a[1]],[cx,H+rh,cz],c,[0,0],[l/2,0],[l/4,3])});
     box(cx+1,H+rh,cz+1,.8,1.6,.8,0,'#9c5a40')
-  }else{flat(p,H+.2,fl<=3&&!b.station?'#b05a38':'#8b8780','solid');
+  }else if(real&&real.pitch&&fl<=3)roofOver(p,H,{strip:true,depth:7,tile:real.pitch,wall:color});
+  else{flat(p,H+.2,fl<=3&&!b.station?'#b05a38':'#8b8780','solid');
     if(fl>3)for(let q=0;q<Math.min(5,L/14);q++){const e=p[0],f=p[1],t=.15+q*.19,x=cx+(f[0]-e[0])*(t-.5)*.8,z=cz+(f[1]-e[1])*(t-.5)*.8;if(inPoly(x,z,p)){box(x,H+1.3,z,3,2.4,3,-Math.atan2(f[1]-e[1],f[0]-e[0]),'#cfc3ae');box(x+1,H+3.4,z,.08,2.6,.08,0,'#444')}}}
 }
 // Gli edifici ricostruiti dalle foto ripetono prima, senza disegnare, le estrazioni di quello
@@ -137,18 +139,25 @@ MAP.buildings.forEach((b,i)=>{
 rebuilt.forEach(f=>f());romaExtras();
 
 /* ---- suolo, strade, verde ---- */
-const W=MAP.water[0].slice(0,-1);
-flat([[-460,-460],[460,-460],[460,460],[-460,460]],0,'#a5a374','ground',[area(W)<0?W:W.slice().reverse()],1);
-W.forEach((a,i)=>{const b=W[(i+1)%W.length];quad('solid',[a[0],-1.6,a[1]],[b[0],-1.6,b[1]],[b[0],.05,b[1]],[a[0],.05,a[1]],'#a39a88');quad('solid',[b[0],-1.6,b[1]],[a[0],-1.6,a[1]],[a[0],.05,a[1]],[b[0],.05,b[1]],'#a39a88')});
+// Il centro è un quadrato di 900 metri; il resto del comune arriva a riquadri (comune.js)
+const W=MAP.water[0].slice(0,-1);W[1]=[-316,W[1][1]];
+{const north=W.slice(1).filter((a,i)=>i<5),south=[W[0],...W.slice(6).reverse()];
+ flat([[-316,-450],[450,-450],...north.slice().reverse()],0,'#a5a374','ground',[],1);
+ flat([[-316,450],[450,450],...south.slice().reverse()],0,'#a5a374','ground',[],1);
+ bankedGround(-450,-316,-450,450)}
+W.forEach((a,i)=>{const b=W[(i+1)%W.length];if(a[0]==b[0])return; // il canale prosegue oltre
+quad('solid',[a[0],-1.6,a[1]],[b[0],-1.6,b[1]],[b[0],.05,b[1]],[a[0],.05,a[1]],'#a39a88');quad('solid',[b[0],-1.6,b[1]],[a[0],-1.6,a[1]],[a[0],.05,a[1]],[b[0],.05,b[1]],'#a39a88')});
 mats.lawn=mats.bank=new THREE.MeshLambertMaterial({vertexColors:true});
 MAP.green.forEach((g,i)=>flat(g.p,.03+i*.0015,i%2?'#f1f5df':'#fff','lawn'));
 MAP.parking.forEach((g,i)=>flat(g,.06+i*.0015,'#77767c'));
-const RW={1:9,2:7,3:6.5,4:4.5,5:6,6:2.6};
+const RW={1:9,2:7,3:6.5,4:4.5,5:6,6:2.6,7:2.8};
+MAP.roads.push(...COMUNE_CORE.roads);
 MAP.roads=MAP.roads.filter((r,i)=>!MAP.roads.some((q,j)=>j<i&&JSON.stringify(q.p)==JSON.stringify(r.p)));
 MAP.roads.forEach(r=>{r.w=MAP.names[r.n]=='Viale Papa Giovanni XXIII'?5:RW[r.t]});
 // la piazza: lastricato chiaro attorno al Municipio e all'aiuola
 const muni=MAP.buildings.find(b=>b.t=='M');
 flat([[52,64],[104,40],[116,62],[62,90]],.085,'#d9b79a','ground',[],2);
+MAP.roads.filter(r=>r.t==7).forEach(r=>ribbon(r.p,r.w,.095,TRACK));
 MAP.roads.filter(r=>r.t==6).forEach(r=>ribbon(r.p,r.w,.105,'#b5694f'));
 MAP.roads.filter(r=>r.t==4).forEach(r=>ribbon(r.p,r.w,.115,'#6a6a72'));
 MAP.roads.filter(r=>r.t<4).forEach(r=>ribbon(r.p,r.w,.125,'#565862'));
@@ -172,7 +181,8 @@ towpath(W);
 mats.walk=new THREE.MeshLambertMaterial({map:tex(256,256,g=>{g.fillStyle='#a09d98';g.fillRect(0,0,256,256);
   let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5200;i++){g.fillStyle=r()<.5?'#0000001c':'#ffffff1f';g.fillRect(r()*256,r()*256,2,2)}})});
 mats.curb=new THREE.MeshLambertMaterial({vertexColors:true});
-SIDEWALK.build(MAP.roads,MAP.buildings,MAP.parking,crossings);
+for(const c of COMUNE_CORE.crossings)stripes(c,crossings);
+SIDEWALK.build('centro',-450,-450,900,MAP.roads,[...MAP.buildings,...COMUNE_CORE.buildings],[...MAP.parking,...COMUNE_CORE.parking],crossings).forEach(f=>f());
 
 /* ---- metropolitana: viadotto, terrapieni, stazione ---- */
 const TA=[[-342.5,-76.5],[-285.5,-87],[-227.5,-101],[-173,-117.5],[-104,-141.5],[57.5,-200],[444,-338.5]];
@@ -237,12 +247,17 @@ const treeSites=[...trees.map(([x,z])=>{
   return {x,z,scale,model,angle:i*1.7,width:1,depth:1,height:1,
     leaf:new THREE.Color(...c),wood:new THREE.Color(.8,.78,.76)};
 }),
+...COMUNE_TREES.map(([x,z],i)=>{
+  posts.push([x,z,.35]);const k=(i*7919)%97/97;
+  return {x,z,scale:.6+k*.55,model:i%8,angle:i*2.4,width:1,depth:1,height:1,
+    leaf:new THREE.Color().setRGB(.72+k*.4,.84+k*.25,.7+k*.4),wood:new THREE.Color(.9,.92,.88)};
+}),
 ...CEDARS.map(([x,z,scale],i)=>{
   posts.push([x,z,.6]);
   return {x,z,scale,model:8,angle:i*2.1,width:1,depth:1,height:1,
     leaf:new THREE.Color(1,1,1),wood:new THREE.Color(.8,.78,.76)};
 })];
-MAP.roads.filter(r=>r.t<4).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(x,z,ry)=>{if(Math.abs(x)>450||Math.abs(z)>262||nearRoad(x,z,.2)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p)))return;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
+MAP.roads.filter(r=>r.t<4&&!r.bare).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(x,z,ry)=>{if(Math.abs(x)>450||Math.abs(z)>262||nearRoad(x,z,.2)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p)))return;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
 for(let i=0;i<7;i++){const t=(i+.5)/7,x=-31.5+t*63+3.4,z=-114.5+t*126.5-1.6;if(free(x,z,.6)){box(x,.48,z,.5,.08,1.8,.456,'#9a6a42');box(x+.25,.8,z-.1,.07,.45,1.8,.456,'#9a6a42');posts.push([x,z,.6])}}
 const CARC=['#c7402d','#e8e4da','#2b5f93','#3a3f49','#8a939c','#d9a21f','#4d7f5b'];
 const PARKED=[],vacantBays=[]; // i modelli delle auto vengono scelti in drive.js
@@ -263,8 +278,8 @@ const surfaces={};
 for(const k in buckets){
   const m=toMesh(buckets[k],mats[k]);
   if(k==='lawn'||k==='bank'||k==='ground')surfaces[k]=m;
-  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&!k.startsWith('bars')&&k!=='walk'&&k!=='curb';
+  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&!k.startsWith('bars')&&k!=='walk'&&k!=='curb'&&k!=='acqua';
   scene.add(m);delete buckets[k];
 }
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#3a2a2a',transparent:true,opacity:.45})))}
-const water=(()=>{flat(W,-.75,'#fff','w');const m=toMesh(buckets.w,new THREE.MeshLambertMaterial({color:'#4f8f96',emissive:'#143b46'}));delete buckets.w;m.receiveShadow=true;scene.add(m);return m})();
+const water=(()=>{flat(W,-.75,'#fff','w');const m=toMesh(buckets.w,canalMat);delete buckets.w;m.receiveShadow=true;scene.add(m);return m})();
