@@ -50,8 +50,10 @@ Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpit
 
 Strade, piante degli edifici, parco, Naviglio e viadotto vengono da OpenStreetMap. La stazione della metro, il palazzo coi balconi curvi, i cedri del parcheggio e sette edifici di via Giuseppe Mazzini sono modellati a occhio sui video girati il 24 dicembre 2026: colori, piani e forme sono approssimati, non misurati.
 
+Via Roma con la chiesa, le tre torri di via Kennedy e il parapetto dell'alzaia (`viaroma.js`) sono modellati a occhio sulle foto di Mapillary del 2020: insegne e colori possono essere cambiati. Il tratto di via Roma a ovest di via Mazzini e gli edifici che si vedono solo nelle foto hanno posizioni stimate. Nessuna foto è inclusa nel gioco.
+
 Per tutto il resto, Municipio compreso, colori, facciate, balconi e quasi tutte le altezze sono inventati: vanno corretti con le foto.
 
 ## Crediti
 
-Dati mappa © OpenStreetMap contributors, licenza ODbL (https://www.openstreetmap.org/copyright). Grafica 3D: three.js r160 (MIT). Fisica di guida e suono del motore adattati da [mini-gta-open-city](https://github.com/mail457/mini-gta-open-city), Copyright (c) 2026 MINI GTA — OPEN CITY contributors, licenza MIT: testo in `vendor/mini-gta/LICENSE`. Materiali: Poly Haven, CC0 (https://polyhaven.com): asphalt_04, sparse_grass, concrete_pavement, plastered_wall_03, brick_wall_006, clay_roof_tiles_02. Movimenti dei personaggi: Universal Animation Library (Standard) di Quaternius, CC0 (https://quaternius.com).
+Dati mappa © OpenStreetMap contributors, licenza ODbL (https://www.openstreetmap.org/copyright). Grafica 3D: three.js r160 (MIT). Fisica di guida e suono del motore adattati da [mini-gta-open-city](https://github.com/mail457/mini-gta-open-city), Copyright (c) 2026 MINI GTA — OPEN CITY contributors, licenza MIT: testo in `vendor/mini-gta/LICENSE`. Riferimenti visivi per via Roma, via Kennedy e l'alzaia: foto Mapillary di adirricor, giubar e marcuscalabresus, licenza [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Materiali: Poly Haven, CC0 (https://polyhaven.com): asphalt_04, sparse_grass, concrete_pavement, plastered_wall_03, brick_wall_006, clay_roof_tiles_02. Movimenti dei personaggi: Universal Animation Library (Standard) di Quaternius, CC0 (https://quaternius.com).

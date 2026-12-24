@@ -51,7 +51,7 @@
   const BRICKS=[...PAL.brick,'#b2553a'];
   for(const k in mats){
     const [,style,color]=k.match(/^(\w+)(#\w{6})$/)||[];
-    const curvy=k==='curvyLong'||k==='curvyEnd';
+    const curvy=k==='curvyLong'||k==='curvyEnd'||k.startsWith('casa');
     if(!curvy&&(!style||style==='glass'))continue;
     if(style==='brick'||style==='muni'||style==='door'&&BRICKS.includes(color))
       patch(mats[k],'mattoni',{brick:photo.brick,base:{value:new THREE.Color(color)}},'uniform sampler2D brick;uniform vec3 base;',`

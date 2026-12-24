@@ -139,7 +139,7 @@ function step(dt){
     if(bump){P.x+=bump.x;P.z+=bump.z}
   }
   if(blockedWater(P.x,P.z)){if(!blockedWater(P.x,oz))P.z=oz;else if(!blockedWater(ox,P.z))P.x=ox;else{P.x=ox;P.z=oz}}
-  const lim=[Math.max(-280,Math.min(280,P.x)),Math.max(-220,Math.min(208,P.z))];if(lim[0]!=P.x||lim[1]!=P.z){P.x=lim[0];P.z=lim[1];say('Per ora il paese finisce qui.')}
+  const lim=[Math.max(-280,Math.min(280,P.x)),Math.max(-220,Math.min(232,P.z))];if(lim[0]!=P.x||lim[1]!=P.z){P.x=lim[0];P.z=lim[1];say('Per ora il paese finisce qui.')}
   const gr=P.y<=0;if(gr&&keys.jump&&on)P.vy=5.4;P.vy-=15*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y==0)P.vy=Math.max(0,P.vy);}
   for(const c of cars)c.step(dt,P);
   for(const p of peds)if(!p.m.recoil)p.step(dt,P);
