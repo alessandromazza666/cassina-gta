@@ -30,7 +30,7 @@ const punch=(()=>{
   }
 
   function start(){
-    time=0;side=-side;queued=false;P.dance=false;distance=normalReach;
+    time=0;side=-side;queued=false;P.dance=false;P.ask=0;distance=normalReach;
     heading=P.h;aim=nearest(assist,cone);
   }
   function press(){
