@@ -69,10 +69,30 @@ function ironRail(){if(!mats.iron)mats.iron=new THREE.MeshLambertMaterial({side:
 
 // Una casa. Le facciate su strada seguono i tratti da est a ovest:
 // [lunghezza, muro, zoccolo, campate del piano terra, persiane, insegna, balconi]
+// Passaggio ad arco lungo la retta a-b: pass={a,b,half,top}. o è la distanza con segno dall'asse, l quella lungo l'asse
+const passAt=({a,b},[x,z])=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l;return{o:(z-a[1])*dx-(x-a[0])*dz,l:(x-a[0])*dx+(z-a[1])*dz}};
+const archY=(k,o)=>{const u=Math.abs(o)/k.half;return u>=1?0:k.top-1.1+1.1*Math.sqrt(1-u*u)};
+// Parte del poligono dove f è positiva, con f lineare
+function clipTo(p,f){const out=[];p.forEach((a,i)=>{const c=p[(i+1)%p.length],u=f(a),v=f(c);if(u>=0)out.push(a);if(u>=0!=v>=0){const t=u/(u-v);out.push([a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t])}});return out}
+// Pareti, volta e ostacoli di un passaggio che attraversa p in uno o più corpi
+function passage(p,k,H,color){
+  const cross=[];p.forEach((a,i)=>{const c=p[(i+1)%p.length],u=passAt(k,a),v=passAt(k,c);if(u.o>=0!=v.o>=0)cross.push(u.l+(v.l-u.l)*u.o/(u.o-v.o))});cross.sort((x,y)=>x-y);
+  // taglia a metà di ogni cortile, così ogni pezzo resta un poligono semplice
+  const cuts=[-1e6];for(let i=1;i+1<cross.length;i+=2)cuts.push((cross[i]+cross[i+1])/2);cuts.push(1e6);
+  for(let i=1;i<cuts.length;i++){
+    const slice=clipTo(clipTo(p,q=>passAt(k,q).l-cuts[i-1]),q=>cuts[i]-passAt(k,q).l);
+    for(const s of[-1,1]){const part=clipTo(slice,q=>passAt(k,q).o*s-k.half);if(part.length<3)continue;addSolid(part,H);
+      const e=part.map(q=>passAt(k,q)).filter(q=>Math.abs(q.o*s-k.half)<.01).map(q=>q.l);if(e.length<2)continue;
+      const l=Math.hypot(k.b[0]-k.a[0],k.b[1]-k.a[1]),dx=(k.b[0]-k.a[0])/l,dz=(k.b[1]-k.a[1])/l,at=t=>[k.a[0]+dx*t-dz*k.half*s,k.a[1]+dz*t+dx*k.half*s],A=at(Math.min(...e)),C=at(Math.max(...e)),w=[[A[0],0,A[1]],[C[0],0,C[1]],[C[0],k.top,C[1]],[A[0],k.top,A[1]]];
+      quad('solid',...(s>0?[w[1],w[0],w[3],w[2]]:w),color)}
+    const roof=clipTo(clipTo(slice,q=>k.half-passAt(k,q).o),q=>k.half+passAt(k,q).o);if(roof.length<3)continue;
+    for(const f of THREE.ShapeUtils.triangulateShape(roof.map(q=>new THREE.Vector2(...q)),[])){const [a,b,c]=f.map(n=>[roof[n][0],k.top,roof[n][1]]),up=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])>0;up?tri('solid',a,c,b,color):tri('solid',a,b,c,color)}
+  }
+}
 function house(s){
   let p=s.p;if(area(p)<0)p=p.slice().reverse();
   const fl=s.fl||2,G=s.gh||3.6,FH=s.fh||3,H=G+(fl-1)*FH,shut=s.shut||'#4a3730';
-  addSolid(p,H);
+  const pass=s.pass;if(pass)passage(p,pass,H,'#b5a88f');else addSolid(p,H);
   p.forEach((a,j)=>{const c=p[(j+1)%p.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.3)return;
     const dx=(c[0]-a[0])/l,dz=(c[1]-a[1])/l,nx=dz,nz=-dx,ry=-Math.atan2(dz,dx),m=[(a[0]+c[0])/2,(a[1]+c[1])/2],r=lineNear(...m,ROMA_AXIS);
     const front=r[0]<(s.reach||24)&&(nx*(r[1]-m[0])+nz*(r[2]-m[1]))/r[0]>.8;
@@ -84,7 +104,14 @@ function house(s){
     for(const [w,wall,low,bays,sh,accent,balcony]of segs){
       const L=w/sum*l,n=Math.max(1,Math.round(L/3.5)),bw=L/n;
       for(let q=0;q<n;q++,k++){const t0=t+q*bw,t1=t0+bw;
-        Q(t0,t1,0,G,groundCell(low,bays[q%bays.length],accent));
+        const cell=groundCell(low,bays[q%bays.length],accent);
+        const o0=pass&&passAt(pass,P(t0)).o,o1=pass&&passAt(pass,P(t1)).o;
+        if(pass&&Math.min(o0,o1)<pass.half&&Math.max(o0,o1)>-pass.half){ // la campata è tagliata dall'arco
+          const N=24,plain=groundCell(low,'b'),[u0,v0]=plain[0],[u1,v1]=plain[2];
+          for(let i=0;i<N;i++){const f=i/N,h=(i+1)/N,A=P(t0+bw*f),C=P(t0+bw*h),ya=archY(pass,o0+(o1-o0)*f),yc=archY(pass,o0+(o1-o0)*h);
+            const U=(f,y)=>[u0+(u1-u0)*f,v0+(v1-v0)*y/G],uv=Object.assign(east?[U(h,yc),U(f,ya),U(f,G),U(h,G)]:[U(f,ya),U(h,yc),U(h,G),U(f,G)],{sheet:plain.sheet});
+            const a0=[A[0],ya,A[1]],a1=[A[0],G,A[1]],c0=[C[0],yc,C[1]],c1=[C[0],G,C[1]];east?casaQuad(c0,a0,a1,c1,'#fff',uv):casaQuad(a0,c0,c1,a1,'#fff',uv)}
+        }else Q(t0,t1,0,G,cell);
         for(let f=1;f<fl;f++){
           Q(t0,t1,G+(f-1)*FH,G+f*FH,upperCell(wall,sh||shut,s.blind?'blind':(k*7+f*5+j)%4?'open':'shut'));
           if(balcony&&(k+f)%2==0){const [x,z]=P(t0+bw/2),y=G+(f-1)*FH+.1,d=.95,W=bw*.42;
@@ -94,11 +121,11 @@ function house(s){
               quad(ironRail(),[e[0],y,e[1]],[g[0],y,g[1]],[g[0],y+1.05,g[1]],[e[0],y+1.05,e[1]],'#fff',[[0,0],[v,0],[v,1],[0,1]])}}
         }}
       // pluviale fra una casa e l'altra
-      if(t>0){const [x,z]=P(t);box(x+nx*.08,H/2,z+nz*.08,.12,H,.12,ry,'#5a4a42')}
+      if(t>0){const [x,z]=P(t),y=pass&&archY(pass,passAt(pass,[x,z]).o)?G:0;box(x+nx*.08,(y+H)/2,z+nz*.08,.12,H-y,.12,ry,'#5a4a42')}
       t+=L}
     if(fl>2||s.band)box(m[0]+nx*.05,G,m[1]+nz*.05,l,.16,.16,ry,'#d9d0bd');
     if(s.roof=='flat')box(m[0]+nx*.3,H+.12,m[1]+nz*.3,l+.6,.3,.9,ry,'#6d645b');
-    edges.push(a[0],0,a[1],a[0],H,a[1]);
+    edges.push(a[0],pass?archY(pass,passAt(pass,a).o):0,a[1],a[0],H,a[1]);
   });
   roofOver(p,H,s);b2(s,p,fl,H);
   return H;
@@ -153,10 +180,11 @@ const ROMA_HOUSES={
       byEdge:e=>e>30?[[10,'#e8c8be','#c9c2b6','dv',BROWN,'#8d8a84'],[18,'#dfcb92','#d9cda6','vpv','#5a3a2c','#dfe3e2'],[9,'#e3d08c','#d8c790','aw','#4b3630']]
         :[[25,'#edd36c','#b9b5a9','vavvdvv',BROWN,'#8d8a84']]},
     {p:[[-12.5,140],[-14,128.5],[-1.5,126],[-2.5,119],[-1,107],[-15.5,108],[-17.5,96.5],[15,90],[24,91.5],[26.5,102.5],[16.5,103.5],[12.5,135]],fl:3,wall:'#d9c08f',strip:true,depth:9}],
-  '-60.5,137.5':b=>[{p:b.p,fl:2,wall:'#d8bd8a',strip:true,depth:8,shut:'#8b8a80',
+  // il fianco verso l'androne arretra di poco: la strada privata passa accanto
+  '-60.5,137.5':b=>[{p:b.p.map(q=>({'-60.5,137.5':[-59,137.6],'-61.5,132':[-59.7,131.8],'-60,143':[-58.2,143.1]})[q.join()]||q),fl:2,wall:'#d8bd8a',strip:true,depth:8,shut:'#8b8a80',
     segs:[[12,'#cbc8bd','#8b867c','wdwd','#8b8f88'],[6,'#dcb88a','#efcd48','vv','#c9c2b2',SIGN_BLUE],[6,'#dcb88a','#8e959c','wd','#a9aaa2']]}],
-  '-93,119.5':b=>[{p:b.p,fl:2,wall:'#d9b469',strip:true,depth:9,
-    segs:[[9,'#d2a54e','#a7a39a','wa',BROWN],[10,'#e0b064','#d9ab62','ssd',BROWN,'#ece8de'],[10,'#db953f','#d18d3c','sv',BROWN,'#dfe3e2'],[10,'#aecb9b','#c3cbb2','sa','#3f4a43','#d8dcd0']]}]
+  '-93,119.5':b=>[{p:b.p.map(q=>({'-60.5,137.5':[-58.6,137.2],'-59.5,147.5':[-57.2,147.1]})[q.join()]||q),pass:{a:[-57.4,169],b:[-61.4,137.7],half:2.2,top:3.3},fl:2,wall:'#d9b469',strip:true,depth:9,
+    segs:[[9,'#d2a54e','#a7a39a','ww',BROWN],[10,'#e0b064','#d9ab62','ssd',BROWN,'#ece8de'],[10,'#db953f','#d18d3c','sv',BROWN,'#dfe3e2'],[10,'#aecb9b','#c3cbb2','sa','#3f4a43','#d8dcd0']]}]
 };
 // L'ala del Municipio lungo la via: intonaco bruno, due file di finestre con tapparelle gialle
 const MUNI_WING=['140,66.5','145,75','108.5,96','98.5,79'];

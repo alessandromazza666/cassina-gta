@@ -18,6 +18,9 @@ function cutByTiles(p){
 }
 const TOWN_W={1:9,2:7,3:6.5,4:4.5,6:2.6,7:2.8};
 const COMUNE_ROADS=COMUNE.roads.map(([k,n,p])=>({t:k%10,n,bare:k>9,w:TOWN_W[k%10],p:pairs(p)}));
+// L'androne di via Garibaldi: strada privata larga 3,5 metri che passa sotto due corpi di fabbrica
+const androne=r=>r.n>=0&&MAP.names[r.n]=='Via Giuseppe Garibaldi'&&r.p.every(q=>q[1]>137);
+for(const r of COMUNE_ROADS)if(androne(r))Object.assign(r,{w:3.5,bare:true});
 const COMUNE_BUILDINGS=COMUNE.buildings.map(([kind,fl,id,p])=>{p=pairs(p);let s=0;p.forEach((a,i)=>{const b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1]});if(s<0)p.reverse();
   return{kind,fl,id,p,size:Math.abs(s/2),c:[p.reduce((t,a)=>t+a[0],0)/p.length,p.reduce((t,a)=>t+a[1],0)/p.length]}});
 const COMUNE_TREES=pairs(COMUNE.trees);
