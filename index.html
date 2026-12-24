@@ -31,6 +31,21 @@ canvas#c{background:#000;position:fixed;inset:0;width:100%;height:100%;display:b
 body.car #punch{display:none}
 @media(max-width:360px){#joy{left:12px;width:114px;height:114px}.b{right:12px;width:68px;height:68px;font-size:16px}#punch{right:90px}}
 body:not(.on) #map{display:none}body.t #touch{display:block}body.t #map{bottom:auto;top:14px;left:14px;width:120px;height:120px}body.t #via{bottom:210px;font-size:26px}
+/* In auto lascia liberi il lunotto e il pulsante Scendi. */
+body.t.car #use{bottom:118px}
+body.t.near #via,body.t.car #via,body.t.car #msg,body.t.near #msg{
+  top:32px;left:auto;right:13px;bottom:auto;max-width:calc(100vw - 164px);transform:none;
+  font-size:clamp(18px,5vw,24px);line-height:1.08;pointer-events:none
+}
+body.t.near #via small,body.t.car #via small{font-size:16px}
+body.t.near #msg,body.t.car #msg{font-size:17px}
+body.t.near #via,body.t.car #via{transition:opacity .5s,visibility 0s .3s}
+body.t.near.notice #via,body.t.car.notice #via{visibility:hidden;transition:none}
+@media (orientation:landscape) and (max-height:520px){
+  body.t.near #via,body.t.car #via,body.t.car #msg,body.t.near #msg{
+    right:112px;max-width:calc(100vw - 260px);font-size:17px
+  }
+}
 </style>
 </head>
 <body>
@@ -46,11 +61,12 @@ body:not(.on) #map{display:none}body.t #touch{display:block}body.t #map{bottom:a
 <script src="world.js?v=metro"></script>
 <script src="anim.js"></script>
 <script src="people.js?v=pugni"></script>
-<script src="cars.js"></script>
-<script src="drive.js"></script>
+<script src="cars.js?v=auto"></script>
+<script src="fleet.js?v=auto"></script>
+<script src="drive.js?v=auto"></script>
 <script src="combat.js"></script>
 <script src="sky.js"></script>
 <script src="vegetation.js?v=metro"></script>
-<script src="game.js?v=vento"></script>
+<script src="game.js?v=auto"></script>
 </body>
 </html>
