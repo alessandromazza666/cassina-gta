@@ -50,7 +50,7 @@ Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpit
 
 Strade, piante degli edifici, parco, Naviglio e viadotto vengono da OpenStreetMap. La stazione della metro, il palazzo coi balconi curvi, i cedri del parcheggio e sette edifici di via Giuseppe Mazzini sono modellati a occhio sui video girati il 24 dicembre 2026: colori, piani e forme sono approssimati, non misurati.
 
-Via Roma con la chiesa, le tre torri di via Kennedy e il parapetto dell'alzaia (`viaroma.js`) sono modellati a occhio sulle foto di Mapillary del 2020: insegne e colori possono essere cambiati. Il tratto di via Roma a ovest di via Mazzini e gli edifici che si vedono solo nelle foto hanno posizioni stimate. Nessuna foto è inclusa nel gioco.
+Via Roma con la chiesa, le tre torri di via Kennedy e il parapetto dell'alzaia (`viaroma.js`) sono modellati a occhio sulle foto di Mapillary del 2020: insegne e colori possono essere cambiati. I tratti di via Roma verso il cartello di Cassina (est) e verso il distributore (ovest) e gli edifici che si vedono solo nelle foto hanno posizioni stimate. Nessuna foto è inclusa nel gioco.
 
 Per tutto il resto, Municipio compreso, colori, facciate, balconi e quasi tutte le altezze sono inventati: vanno corretti con le foto.
 

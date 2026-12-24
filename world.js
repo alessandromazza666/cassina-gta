@@ -165,7 +165,7 @@ viale.forEach(r=>{zebra(r,9);zebra(r,-9)});
 // via Mazzini: le due strisce che si vedono nel video
 const mazzini=MAP.roads.find(r=>r.p[0][0]==-263&&r.p[0][1]==4);zebra(mazzini,118);zebra(mazzini,205);
 // via Roma: strisce viste nelle foto, su tratti rettilinei
-for(const [i,t]of[[3,10],[5,37]])zebra({w:RW[1],p:[ROMA_WEST[i-1],ROMA_WEST[i]]},t);
+for(const [r,i,t]of[[ROMA_WEST,3,10],[ROMA_WEST,5,37],[ROMA_EAST,4,24]])zebra({w:RW[1],p:[r[i-1],r[i]]},t);
 towpath(W);
 mats.walk=new THREE.MeshLambertMaterial({map:tex(256,256,g=>{g.fillStyle='#a09d98';g.fillRect(0,0,256,256);
   let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5200;i++){g.fillStyle=r()<.5?'#0000001c':'#ffffff1f';g.fillRect(r()*256,r()*256,2,2)}})});
@@ -209,6 +209,7 @@ for(const [x,z,t,bg] of[[-44,-97,'GELATERIA','#e2688a'],[-97,-90,'PANETTERIA','#
 // targhe delle vie
 const done={};MAP.roads.forEach(r=>{if(r.n<0||r.t>3)return;const nm=MAP.names[r.n];for(const e of[0,1]){const a=e?r.p.at(-1):r.p[0],b=e?r.p.at(-2):r.p[1];if((done[nm]||0)>=3||Math.abs(a[0])>290||Math.abs(a[1])>225)continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<14)continue;const dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,o=r.w/2+1.7;let x=a[0]+dx*9-dz*o,z=a[1]+dz*9+dx*o;if(nearRoad(x,z,.3)||solids.some(s=>inPoly(x,z,s.p)))continue;done[nm]=(done[nm]||0)+1;
   box(x,1.45,z,.1,2.9,.1,0,'#6b7078');const w=Math.max(1.8,nm.length*.115),ry=Math.atan2(dx,dz),m=label(nm,w,.42,'#f6f3ea','#1f3f86',96);plate(x+dx*.07,2.7,z+dz*.07,ry,w,.42,m);plate(x-dx*.07,2.7,z-dz*.07,ry+Math.PI,w,.42,m)}});
+for(const [x,y,z,ry,w,h,t]of SIGNS)plate(x,y,z,ry,w,h,label(t,w,h,'#f4f2ea','#23282d'));
 // totem e insegna della metro
 {const [x,z]=[-69,-128];box(x,2.6,z,.35,5.2,.35,0,'#40464f');box(x,4.6,z,1.7,1.7,.3,.5,'#c7402d');const m=label('METRO',1.6,1.6,'#c7402d','#fff');for(const s of[0,Math.PI])plate(x+Math.sin(.5+s)*.17,4.6,z+Math.cos(.5+s)*.17,.5+s,1.6,1.6,m);posts.push([x,z,.4]);
  const c=VP(Vl/2-6,9.3),d=Math.atan2(-Vd[1],Vd[0]);plate(c[0],RH+.55,c[1],d,11,.95,label("CASSINA DE' PECCHI",11,.95,'#2f8f57','#fff'));const c2=VP(Vl/2+10,-9.3);plate(c2[0],RH+.55,c2[1],d+Math.PI,11,.95,label("CASSINA DE' PECCHI",11,.95,'#2f8f57','#fff'))}
@@ -239,7 +240,7 @@ const treeSites=[...trees.map(([x,z])=>{
   return {x,z,scale,model:8,angle:i*2.1,width:1,depth:1,height:1,
     leaf:new THREE.Color(1,1,1),wood:new THREE.Color(.8,.78,.76)};
 })];
-MAP.roads.filter(r=>r.t<4).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(x,z,ry)=>{if(Math.abs(x)>310||Math.abs(z)>240||nearRoad(x,z,.2)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p)))return;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
+MAP.roads.filter(r=>r.t<4).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(x,z,ry)=>{if(Math.abs(x)>450||Math.abs(z)>262||nearRoad(x,z,.2)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p)))return;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
 for(let i=0;i<7;i++){const t=(i+.5)/7,x=-31.5+t*63+3.4,z=-114.5+t*126.5-1.6;if(free(x,z,.6)){box(x,.48,z,.5,.08,1.8,.456,'#9a6a42');box(x+.25,.8,z-.1,.07,.45,1.8,.456,'#9a6a42');posts.push([x,z,.6])}}
 const CARC=['#c7402d','#e8e4da','#2b5f93','#3a3f49','#8a939c','#d9a21f','#4d7f5b'];
 const PARKED=[],vacantBays=[]; // i modelli delle auto vengono scelti in drive.js
@@ -259,7 +260,7 @@ const surfaces={};
 for(const k in buckets){
   const m=toMesh(buckets[k],mats[k]);
   if(k==='lawn'||k==='bank'||k==='ground')surfaces[k]=m;
-  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='walk'&&k!=='curb';
+  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&k!=='walk'&&k!=='curb';
   scene.add(m);delete buckets[k];
 }
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#3a2a2a',transparent:true,opacity:.45})))}

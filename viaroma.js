@@ -2,10 +2,18 @@
 // via Roma da adirricor (2020), via Kennedy da giubar (2020), alzaia del Naviglio da marcuscalabresus (2020).
 // Nessuna foto è inclusa nel gioco. Piani, colori e posizioni sono letti a occhio.
 
-// Tratto a ovest di via Mazzini, che l'estratto OSM non aveva
-const ROMA_WEST=[[9.5,156.5],[-15,160.5],[-45,166],[-84,175],[-120,183.5],[-161,192],[-207,201],[-242,208.5],[-300,220]];
-MAP.roads.push({t:1,n:MAP.names.indexOf('Via Roma'),p:ROMA_WEST});
-const ROMA_AXIS=[[135.5,93.5],[69.5,131],[35.5,147.5],...ROMA_WEST];
+// I due tratti che l'estratto OSM non aveva: dal cartello di Cassina a est al distributore a ovest
+const ROMA_EAST=[[456,-70],[400,-43.5],[359,-24],[318,-5],[276,16],[256,26],[228,42],[212,53.5]];
+const ROMA_WEST=[[9.5,156.5],[-15,160.5],[-45,166],[-84,175],[-120,183.5],[-161,192],[-207,201],[-242,208.5],[-300,220],[-354,232.5],[-409,244.5],[-455,254.5]];
+for(const p of[ROMA_WEST,ROMA_EAST])MAP.roads.push({t:1,n:MAP.names.indexOf('Via Roma'),p});
+const ROMA_AXIS=[...ROMA_EAST,[186,64.5],[135.5,93.5],[69.5,131],[35.5,147.5],...ROMA_WEST];
+// Fin dove si può andare: il centro del paese, più una fascia lungo via Roma
+function townLimit(x,z){
+  const inTown=[Math.max(-280,Math.min(280,x)),Math.max(-220,Math.min(208,z))];
+  const X=Math.max(-450,Math.min(450,x)),[d,px,pz]=lineNear(X,z,ROMA_AXIS),k=Math.min(1,34/(d||1)),along=[px+(X-px)*k,pz+(z-pz)*k];
+  const far=q=>Math.hypot(q[0]-x,q[1]-z);
+  return far(inTown)<=far(along)?inTown:along;
+}
 // Punto alla x data sull'asse della via, spostato di o metri (positivo verso nord)
 function romaAt(x,o){
   let i=1;while(i<ROMA_AXIS.length-1&&ROMA_AXIS[i][0]>x)i++;
@@ -117,6 +125,7 @@ const CREAM='#e6d7b0',BROWN='#4b3630';
 const ROMA_REAL={ // passano dal generatore comune, con i dati veri
   '134.5,25.5':{fl:5,style:'condo',color:'#bd6239',rail:'#54504c',top:'#8a7a68'},
   '198,18':{fl:3,style:'condo',color:'#ddd2a4',rail:'#e9e4d6',top:'#7d7468',awning:'#3f9ccf'},
+  '148,52.5':{fl:2,style:'villa',color:'#8d6450'},
   '198.5,2.5':{fl:2,style:'villa',color:'#e4dabd'},
   '68.5,107.5':{fl:2,style:'villa',color:'#cbd8c2'}
 };
@@ -157,8 +166,8 @@ function romaExtras(){
   // lato nord
   house({p:romaLot(-104.8,-139,7,16),fl:2,wall:'#ecd98c',low:'#e8d9a0',shut:'#2f5a49',segs:[[12,'#ecd77f','#ead688','vda','#2f5a49','#b9483c'],[12,'#e9d793','#e2d4a4','sdv','#2f5a49','#22406e'],[10,'#e6d596','#dfd2a2','wdw','#2f5a49']]});
   house({p:romaLot(-143,-152,9,16),fl:1,wall:'#e4d9ae',low:'#e4d9ae',bays:'vv',accent:'#d8dadb',roof:'flat'});
-  house({p:romaLot(-214,-233,12,24),fl:3,wall:'#d09642',low:'#cf9848',shut:'#7a4631',bays:'wdw',balcony:true});
-  house({p:romaLot(-239,-255,13,23),fl:2,wall:'#e7e0cc',low:'#e2dac4',shut:BROWN,balcony:true});
+  house({p:romaLot(-205,-222.5,9.5,20),fl:3,wall:'#d09642',low:'#cf9848',shut:'#7a4631',bays:'wdw',band:true});
+  house({p:romaLot(-225,-238,10.5,20),fl:2,wall:'#e7e0cc',low:'#e2dac4',shut:BROWN,balcony:true});
   // lato sud
   house({p:romaLot(37,15,-11,-20),fl:2,wall:'#d9c49c',low:'#cdb78e',shut:'#6a5b4e',bays:'ppp'});
   house({p:romaLot(8,-12,-7.5,-17),fl:3,wall:'#ebd382',low:'#e6cc7a',shut:'#6e3f31',bays:'wwdw',fh:2.8});
@@ -169,6 +178,7 @@ function romaExtras(){
   house({p:romaLot(-143,-163,-17,-30),fl:6,wall:'#dc8f6b',low:'#e4ddd0',shut:'#e6e0d2',blind:true,bays:'v',accent:'#7a2432',balcony:true,roof:'flat',reach:30,
     segs:[[5,'#dc8f6b','#e4ddd0','v','#e6e0d2','#7a2432'],[10,'#a9553a','#e4ddd0','v','#e6e0d2','#7a2432',1],[5,'#dc8f6b','#e4ddd0','v','#e6e0d2','#7a2432']]});
   church();
+  romaEnds();
   // muretto e pilastrini del giardino con il cedro
   for(const [x0,x1]of[[-29,-37],[-39.5,-47]]){const a=romaAt(x0,-8.2),b=romaAt(x1,-8.2),l=Math.hypot(b[0]-a[0],b[1]-a[1]),r=-Math.atan2(b[1]-a[1],b[0]-a[0]);
     box((a[0]+b[0])/2,.45,(a[1]+b[1])/2,l,.9,.35,r,'#b5ada0');for(const q of[a,b])box(q[0],.75,q[1],.5,1.5,.5,r,'#c9c1b2');addSolid([romaAt(x0,-8),romaAt(x1,-8),romaAt(x1,-8.4),romaAt(x0,-8.4)],1)}
@@ -186,13 +196,85 @@ function brickOffice(p){
   b2({},p,3,H);
 }
 // Condominio chiaro con terrazze continue color crema
-function terraces(p){
+function terraces(p,fl=4,wall='#ead9cf'){
   if(area(p)<0)p=p.slice().reverse();
   const [cx,cz]=centroid(p),big=(kx)=>p.map(a=>{const l=Math.hypot(a[0]-cx,a[1]-cz);return[a[0]+(a[0]-cx)/l*kx,a[1]+(a[1]-cz)/l*kx]});
-  const s={p,fl:4,wall:'#ead9cf',low:'#d9cfb0',shut:'#5a4a40',bays:'pvpv',tile:'#8a4f3a',fh:3};const H=house(s),out=big(2.3);
-  for(let f=1;f<4;f++){const y=3.6+(f-1)*3;slab(out,y-.15,y+.1,'#e8dfae');
+  const s={p,fl,wall,low:'#d9cfb0',shut:'#5a4a40',bays:'pvpv',tile:'#8a4f3a',fh:3};const out=big(2.3);house(s);
+  for(let f=1;f<fl;f++){const y=3.6+(f-1)*3;slab(out,y-.15,y+.1,'#e8dfae');
     out.forEach((a,j)=>{const c=out[(j+1)%4],l=Math.hypot(c[0]-a[0],c[1]-a[1]);box((a[0]+c[0])/2,y+.55,(a[1]+c[1])/2,l,.95,.14,-Math.atan2(c[1]-a[1],c[0]-a[0]),'#ece2a9')})}
 }
+/* ---- i due estremi della via ---- */
+function hedge(x0,x1,o,h=1.5,w=1.1){
+  if(!mats.hedge)mats.hedge=new THREE.MeshLambertMaterial({map:tex(256,256,g=>{rect(g,'#3f5a2c',0,0,256,256);let s=91;const r=()=>(s=s*16807%2147483647)/2147483647;
+    for(let i=0;i<5200;i++){g.fillStyle=['#2c4320','#4f7034','#66883f','#385128'][Math.floor(r()*4)];g.beginPath();g.ellipse(r()*256,r()*256,3.5,2,r()*3,0,7);g.fill()}})});
+  const n=Math.max(1,Math.round((x0-x1)/10));
+  for(let i=0;i<n;i++){const a=x0+(x1-x0)*i/n,b=x0+(x1-x0)*(i+1)/n;let p=[romaAt(a,o),romaAt(b,o),romaAt(b,o+w),romaAt(a,o+w)];if(area(p)<0)p.reverse();
+    if([0,.5,1].some(t=>{const q=romaAt(a+(b-a)*t,o+w/2);return MAP.roads.some(r=>r.t<5&&lineNear(...q,r.p)[0]<(r.t==1?5.2:4.4))}))continue;
+    p.forEach((q,j)=>{const c=p[(j+1)%4],l=Math.hypot(c[0]-q[0],c[1]-q[1])/2;quad('hedge',[c[0],0,c[1]],[q[0],0,q[1]],[q[0],h,q[1]],[c[0],h,c[1]],'#fff',[[l,0],[0,0],[0,h/2],[l,h/2]])});
+    const y=p.map(q=>[q[0],h,q[1]]),l=(a-b)/2;quad('hedge',y[0],y[3],y[2],y[1],'#fff',[[0,0],[0,.5],[l,.5],[l,0]]);addSolid(p,h)}
+}
+// Recinzioni basse: legno a croci oppure guardrail
+function lowFence(x0,x1,o,rail){
+  const n=Math.round((x0-x1)/2.5);
+  for(let i=0;i<n;i++){const a=romaAt(x0+(x1-x0)*i/n,o),b=romaAt(x0+(x1-x0)*(i+1)/n,o),l=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=-Math.atan2(b[1]-a[1],b[0]-a[0]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    if(rail){box(a[0],.4,a[1],.12,.8,.12,ry,'#7d8488');box(m[0],.68,m[1],l,.32,.08,ry,'#b9bfc2');continue}
+    box(a[0],.55,a[1],.13,1.1,.13,ry,'#6e5138');box(m[0],1.02,m[1],l,.11,.11,ry,'#7b5c40');
+    for(const [u,v]of[[a,b],[b,a]])for(const s of[1,-1]){const q=[[u[0],.15,u[1]],[v[0],.9,v[1]],[v[0],1,v[1]],[u[0],.25,u[1]]];quad('solid',...(s>0?q:q.reverse()),'#7b5c40')}}
+}
+// Distributore: pensilina, pilastri, colonnine e chiosco
+function fuel(x0,x1,o0,o1,stripe){
+  const p=romaLot(x0,x1,o0,o1),grow=k=>{const c=centroid(p);return p.map(a=>[c[0]+(a[0]-c[0])*k,c[1]+(a[1]-c[1])*k])};
+  flat(grow(1.45),.09,'#6f6f73');slab(p,4.7,5.6,'#eceded');slab(grow(1.012),4.95,5.2,stripe);
+  const m=(o0+o1)/2,ry=-Math.atan2(p[1][1]-p[0][1],p[1][0]-p[0][0]);
+  for(const t of[.22,.78]){const x=x0+(x1-x0)*t,[cx,cz]=romaAt(x,m);box(cx,2.4,cz,.5,4.8,.5,ry,'#d5d7d8');posts.push([cx,cz,.5]);
+    for(const d of[-2.4,2.4]){const [px,pz]=romaAt(x+d,m);box(px,.12,pz,1.6,.2,1.1,ry,'#c9c6bd');box(px,1,pz,.75,1.7,.55,ry,'#e6e7e7');box(px,1.45,pz,.6,.5,.6,ry,'#2a3540');box(px,1.95,pz,.8,.2,.6,ry,stripe);posts.push([px,pz,.6])}}
+}
+function romaEnds(){
+  // --- est, lato nord
+  terraces(romaLot(446,430,14,26),3,'#e6d48c');
+  house({p:romaLot(420,404,12.5,24),fl:4,wall:'#e3d49c',low:'#d8c690',shut:'#8b6a55',bays:'wwdw',balcony:true,band:true});
+  hedge(400,346,7);lowFence(338,305,6.6,true);
+  house({p:romaLot(303,290,14,24),fl:2,wall:'#e2b39c',low:'#d9a88f',shut:'#6a4a3a'});
+  house({p:romaLot(281,267,13,23),fl:2,wall:'#cd9470',low:'#c58a66',shut:'#5d4336',balcony:true});
+  house({p:romaLot(263,252,14,24),fl:2,wall:'#e5cda6',low:'#dcc39a',shut:BROWN});
+  house({p:romaLot(248,237,14,24),fl:3,wall:'#d98f8b',low:'#d08581',shut:'#7a4038',balcony:true,fh:2.8});
+  hedge(287,221,8,1.4);
+  // --- est, lato sud
+  hedge(455,428,-8,2);hedge(396,330,-8.4,1.6);
+  flat(romaLot(425,400,-8,-24),.07,'#77767c');
+  for(const [a,b,o,f]of[[374,358,-30,3],[354,340,-33,4],[336,322,-31,3],[312,296,-46,5]])
+    house({p:romaLot(a,b,o,o-13),fl:f,wall:'#bb6b4d',low:'#a85d43',shut:'#5b4238',balcony:true,reach:60,tile:'#8f4a33'});
+  flat(romaLot(256,216,-13,-29),.07,'#77767c');
+  fuel(153,139,-11,-20,'#2b5fb0');
+  // cartello di inizio paese, per chi arriva da est
+  {const [x,z]=romaAt(438,-7),a=romaAt(440,0),b=romaAt(436,0),ry=Math.atan2(a[0]-b[0],a[1]-b[1]);
+    for(const s of[-1,1])box(x+Math.cos(ry)*s,1.2,z-Math.sin(ry)*s,.09,2.4,.09,ry,'#8a8f93');
+    box(x,2.3,z,2.6,1.1,.06,ry,'#8a8f93');SIGNS.push([x+Math.sin(ry)*.05,2.3,z+Math.cos(ry)*.05,ry,2.5,1,"CASSINA DE' PECCHI"]);posts.push([x,z,1])}
+  // --- ovest, lato nord
+  house({p:romaLot(-172,-187,17,28),fl:3,wall:'#cf9546',low:'#c78c40',shut:'#7a4631',balcony:true,reach:40});
+  hedge(-168,-203,7.6,1.7);hedge(-226,-338,7,1.5);hedge(-356,-393,7,1.5);
+  {const a=romaAt(-340,10),b=romaAt(-354,10),l=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=-Math.atan2(b[1]-a[1],b[0]-a[0]);
+    box((a[0]+b[0])/2,1.6,(a[1]+b[1])/2,l,3.2,.4,ry,'#a39d92');addSolid(romaLot(-340,-354,9.7,10.3),3);
+    ['#2f8f57','#2b5fb0','#e8e4da','#2f8f57'].forEach((c,i)=>{const [x,z]=romaAt(-342-i*3.4,11.2);box(x,4.2,z,.1,8.4,.1,ry,'#b5483a');box(x-.55,7.6,z,1.1,.8,.04,ry,c)})}
+  fuel(-400,-420,9,21,'#e8b51f');
+  {const p=romaLot(-392,-432,31,54),q=area(p)<0?p.slice().reverse():p,c=centroid(q);slab(q,0,7,'#e6e8ea');slab(q.map(a=>[c[0]+(a[0]-c[0])*1.006,c[1]+(a[1]-c[1])*1.01]),5,7.3,'#2860a8');addSolid(q,7.3);
+    MAP.buildings.push({l:1,c:'',t:'',p:q,fl:1,h:7.3,roma:true})}
+  // --- ovest, lato sud
+  house({p:romaLot(-171,-184,-21,-32),fl:3,wall:'#b5654a',low:'#a85c43',shut:'#5d4336',balcony:true,reach:40});
+  house({p:romaLot(-193,-209,-16,-28),fl:2,wall:'#aa5a42',low:'#9d523c',shut:'#eee4d2',bays:'wdw',band:true,reach:40,gh:4,fh:3.4});
+  hedge(-212,-296,-8.4,1.7);
+  house({p:romaLot(-264,-292,-20,-32),fl:2,wall:'#a8604f',low:'#9b5747',shut:'#4a4a4c',bays:'w',roof:'flat',reach:40});
+  lowFence(-300,-452,-7);
+  // campo sportivo con le reti alte
+  flat(romaLot(-302,-392,-13,-62),.05,'#5c7a40');
+  for(const [a,b,c,d]of[[-304,-390,-15,-15.2],[-304,-390,-60,-60.2],[-304,-304.2,-15,-60],[-389.8,-390,-15,-60],[-346.9,-347.1,-15,-60]])flat(romaLot(a,b,c,d),.09,'#eef0e6');
+  if(!mats.net)mats.net=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,opacity:.5,map:tex(128,128,g=>{g.clearRect(0,0,128,128);g.strokeStyle='#3f5a4a';g.lineWidth=2;for(let i=0;i<=128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i,128);g.moveTo(0,i);g.lineTo(128,i);g.stroke()}})});
+  for(let x=-302;x>-392;x-=10){const a=romaAt(x,-12),b=romaAt(x-10,-12);box(a[0],4.5,a[1],.12,9,.12,0,'#8b9499');posts.push([a[0],a[1],.2]);quad('net',[a[0],.1,a[1]],[b[0],.1,b[1]],[b[0],9,b[1]],[a[0],9,a[1]],'#fff',[[0,0],[5,0],[5,4.5],[0,4.5]])}
+  addSolid(romaLot(-302,-392,-11.8,-12.2),4);
+  for(const x of[-318,-376]){const [X,Z]=romaAt(x,-64);box(X,9,Z,.35,18,.35,0,'#8b9499');box(X,18,Z,3.4,1.2,.4,.2,'#d9dde0')}
+}
+const SIGNS=[]; // cartelli posati da world.js quando le scritte sono pronte
+
 // Chiesa: facciata chiara con timpano, navata e campanile con orologio
 function church(){
   const F=romaLot(-94.5,-104.4,8.5,27),W='#d9d3c4',H=9;addSolid(F,H);
@@ -257,6 +339,12 @@ function towpath(W){
   }
 }
 // Platani e ippocastani a sud, prugni davanti al portico, cedro del giardino: [x, distanza dall'asse, scala, modello, tinta]
-const PLUM=[.62,.3,.42],GREEN=[.85,.9,.8];
-const ROMA_TREES=[[34,-8.3,.62,2,PLUM],[27,-8.3,.66,4,PLUM],[20,-8.3,.6,1,PLUM],[-37,-15,1,8,[1,1,1]],[-178,-11,1.05,3,GREEN],[-192,-11,1.15,0,GREEN],[-206,-11,1.1,5,GREEN],[-222,-11,1.1,2,GREEN]]
+const PLUM=[.62,.3,.42],GREEN=[.85,.9,.8],PINE=[.9,.95,.95];
+const ROMA_TREES=[[34,-8.3,.62,2,PLUM],[27,-8.3,.66,4,PLUM],[20,-8.3,.6,1,PLUM],[-37,-15,1,8,[1,1,1]],[-166,-12,1.05,3,GREEN],[-215,-12,1.2,0,GREEN],[-224,-12,1.15,5,GREEN],[-234,-12,1.2,2,GREEN],
+  // verso ovest: pini, aceri lungo la siepe, macchia dopo il campo
+  [-245,13,1.2,8,PINE],[-256,12,1.1,3,GREEN],[-270,11,1,1,GREEN],[-288,11,1.15,6,GREEN],[-306,11,1.1,4,GREEN],[-322,11,1,2,GREEN],[-362,11,1.1,5,GREEN],[-374,11,1.2,0,GREEN],[-386,11,1.05,7,GREEN],
+  [-298,-15,1.1,8,PINE],[-400,-14,1,3,GREEN],[-411,-13,1.1,6,GREEN],[-422,-14,1,1,GREEN],[-434,-13,1.1,4,GREEN],[-446,-14,1.05,2,GREEN],
+  // verso est: cedri a nord, ippocastani e prato a sud
+  [396,13,1.25,8,PINE],[385,12,1.35,8,PINE],[373,13,1.2,3,GREEN],[362,12,1.3,8,PINE],[351,13,1.2,6,GREEN],[341,12,1.15,8,PINE],[329,13,1.1,8,PINE],[284,11.5,.8,5,GREEN],
+  [450,-14,1.2,8,PINE],[430,-13,1.3,8,PINE],[394,-18,1.1,8,PINE],[384,-17,1.1,5,GREEN],[320,-15,1.2,0,GREEN],[311,-17,1.15,3,GREEN],[292,-19,1,1,GREEN],[281,-15,1,4,GREEN],[270,-20,1.1,2,GREEN],[262,-13,.9,7,GREEN],[238,-33,1.2,8,PINE],[226,-33,1.1,8,PINE],[205,-15,1,5,GREEN]]
   .map(([x,o,s,m,c])=>[...romaAt(x,o),s,m,c]);
