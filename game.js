@@ -36,11 +36,11 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.sp=car?6.5+rnd()*2.5:1
     this.v=4;
   }
   step(dt,P){let go=this.sp;const fx=Math.sin(this.h),fz=Math.cos(this.h);
-    if(this.car){const chk=(x,z,r)=>{const dx=x-this.x,dz=z-this.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f>0&&f<r&&s<1.7)go=0};if(P.y<2)chk(P.x,P.z,D?10:8);for(const o of cars)if(o!=this&&Math.cos(o.h-this.h)>.3)chk(o.x,o.z,8)}
+    if(this.car){const chk=(x,z,r)=>{const dx=x-this.x,dz=z-this.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f>0&&f<r&&s<1.7)go=0};if(signals.holds(this.x,this.z,fx,fz))go=0;if(P.y<2)chk(P.x,P.z,D?10:8);for(const o of cars)if(o!=this&&Math.cos(o.h-this.h)>.3)chk(o.x,o.z,8)}
     this.v+=(go-this.v)*Math.min(1,dt*(go?1.5:6));this.t+=this.v*dt;
     while(this.t>this.len()){this.t-=this.len();const from=this.a;this.a=this.e.b;let c=adj[this.a].filter(e=>e.b!=from&&IN(nodes[e.b]));if(!c.length){c=adj[this.a].filter(e=>e.b==from);this.side*=-1}this.e=pick(c)}
     const q=this.at(),k=1-Math.exp(-dt*(this.car?3.2:2.5));this.x+=(q[0]-this.x)*k;this.z+=(q[1]-this.z)*k;let d=q[2]-this.h;d=Math.atan2(Math.sin(d),Math.cos(d));this.h+=d*k;if(!this.car){dodge(this,dt);this.up=(this.up||0)+(stepUp(this.x,this.z)-(this.up||0))*Math.min(1,dt*12);this.m.position.set(this.x,.12+this.up,this.z);this.m.rotation.y=this.h}else updateTrafficCar(this,go,dt)}}
-const cars=[],peds=[];
+const cars=[],peds=[],signals=makeSignals(scene);
 const SK=['#e2b08c','#c98d66','#8a5a3c','#f0c8a4'];
 const look1=()=>({skin:pick(SK),top:pick(['#3d6fa5','#b9a27c','#5c7d4f','#7a4a6b','#b5752a','#444a57','#a34f4f','#23262e']),leg:pick(['#2c3345','#4b4038','#6a6e76','#1f2430','#3b5272']),hair:pick(['#2a1b14','#5a3a22','#b98f52','#8d8d8d','#17130f']),shoe:pick(['#e9e6df','#3a2c22','#22242a']),w:.88+rnd()*.24,long:rnd()<.35,quilt:rnd()<.4,longhair:rnd()<.4,hat:rnd()<.3&&pick(['#a33b32','#2f4a6b','#3a3f49','#c9a24a']),scarf:rnd()<.3&&pick(['#c7402d','#d9c7a2','#2b5f93']),beard:rnd()<.2&&'#4a3324',bag:rnd()<.2&&pick(['#7a5a3a','#334455'])});
 for(let i=0;i<40;i++)peds.push(new Agent(person(look1()),false));
@@ -141,6 +141,7 @@ function step(dt){
   if(blockedWater(P.x,P.z)){if(!blockedWater(P.x,oz))P.z=oz;else if(!blockedWater(ox,P.z))P.x=ox;else{P.x=ox;P.z=oz}}
   const lim=townLimit(P.x,P.z);if(lim[0]!=P.x||lim[1]!=P.z){P.x=lim[0];P.z=lim[1];say('Per ora il paese finisce qui.')}
   const gr=P.y<=0;if(gr&&keys.jump&&on)P.vy=5.4;P.vy-=15*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y==0)P.vy=Math.max(0,P.vy);}
+  signals.update(dt);
   for(const c of cars)c.step(dt,P);
   for(const p of peds)if(!p.m.recoil)p.step(dt,P);
   punch.step(dt);
