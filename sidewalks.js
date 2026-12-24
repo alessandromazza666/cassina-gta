@@ -30,6 +30,11 @@ const SIDEWALK=(()=>{
     field=new Float32Array(NX*NZ);
     for(let n=0;n<field.length;n++)field[n]=Math.min(car[n],Math.max(out[n],6-car[n]-wall[n]));
     for(const p of parking)box2(p,3,(n,x,z)=>{field[n]=Math.min(field[n],-inside(x,z,p))});
+    // Chiudi i buchi di una cella dove si incontrano strada, muro e larghezza minima
+    for(let pass=0;pass<2;pass++){const fill=[];
+      for(let j=1;j<NZ-1;j++)for(let i=1;i<NX-1;i++){const n=j*NX+i;if(field[n]>0||car[n]<.6||car[n]>9)continue;
+        let c=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(field[n+b*NX+a]>0)c++;if(c>5)fill.push(n)}
+      for(const n of fill)field[n]=.3}
     mesh(car);
   }
 
