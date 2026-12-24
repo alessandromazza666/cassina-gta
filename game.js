@@ -12,6 +12,7 @@ const SUN=new THREE.Vector3(-95,95,60);
 const sky=makeSky(SUN,scene.fog);
 scene.add(sky);
 const vegetation=makeVegetation(scene,treeSites,surfaces,sky.material.uniforms.time,SUN);
+motorPool.init(R,sky,SUN);
 
 // il protagonista: personaggio originale, uno di Cassina a dicembre
 const hero=person({hero:1,skin:'#d3a07c',top:'#3d5a45',quilt:1,sleeve:'#8d9197',hood:'#8d9197',under:'#8d9197',leg:'#34455f',hair:'#2b1c14',beard:'#4a3324',shoe:'#d8d4ca'});
@@ -38,7 +39,7 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.sp=car?6.5+rnd()*2.5:1
     if(this.car){const chk=(x,z,r)=>{const dx=x-this.x,dz=z-this.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f>0&&f<r&&s<1.7)go=0};if(P.y<2)chk(P.x,P.z,D?10:8);for(const o of cars)if(o!=this&&Math.cos(o.h-this.h)>.3)chk(o.x,o.z,8)}
     this.v+=(go-this.v)*Math.min(1,dt*(go?1.5:6));this.t+=this.v*dt;
     while(this.t>this.len()){this.t-=this.len();const from=this.a;this.a=this.e.b;let c=adj[this.a].filter(e=>e.b!=from&&IN(nodes[e.b]));if(!c.length){c=adj[this.a].filter(e=>e.b==from);this.side*=-1}this.e=pick(c)}
-    const q=this.at(),k=1-Math.exp(-dt*(this.car?3.2:2.5));this.x+=(q[0]-this.x)*k;this.z+=(q[1]-this.z)*k;let d=q[2]-this.h;d=Math.atan2(Math.sin(d),Math.cos(d));this.h+=d*k;if(!this.car){dodge(this,dt);this.m.position.set(this.x,.12,this.z);this.m.rotation.y=this.h}else{const v=this.m;v.x=this.x;v.z=this.z;v.h=this.h;place(v)}}}
+    const q=this.at(),k=1-Math.exp(-dt*(this.car?3.2:2.5));this.x+=(q[0]-this.x)*k;this.z+=(q[1]-this.z)*k;let d=q[2]-this.h;d=Math.atan2(Math.sin(d),Math.cos(d));this.h+=d*k;if(!this.car){dodge(this,dt);this.m.position.set(this.x,.12,this.z);this.m.rotation.y=this.h}else updateTrafficCar(this,go,dt)}}
 const cars=[],peds=[];
 const SK=['#e2b08c','#c98d66','#8a5a3c','#f0c8a4'];
 const look1=()=>({skin:pick(SK),top:pick(['#3d6fa5','#b9a27c','#5c7d4f','#7a4a6b','#b5752a','#444a57','#a34f4f','#23262e']),leg:pick(['#2c3345','#4b4038','#6a6e76','#1f2430','#3b5272']),hair:pick(['#2a1b14','#5a3a22','#b98f52','#8d8d8d','#17130f']),shoe:pick(['#e9e6df','#3a2c22','#22242a']),w:.88+rnd()*.24,long:rnd()<.35,quilt:rnd()<.4,longhair:rnd()<.4,hat:rnd()<.3&&pick(['#a33b32','#2f4a6b','#3a3f49','#c9a24a']),scarf:rnd()<.3&&pick(['#c7402d','#d9c7a2','#2b5f93']),beard:rnd()<.2&&'#4a3324',bag:rnd()<.2&&pick(['#7a5a3a','#334455'])});
@@ -106,7 +107,10 @@ if(matchMedia('(pointer:coarse)').matches){touch=true;$('help').textContent='Lev
 function begin(){on=true;document.body.classList.add('on');$('start').style.display='none';if(touch)document.body.classList.add('t');cv.focus();street=''}
 $('go').onclick=begin;
 
-const say=(t=>s=>{$('msg').textContent=s;$('msg').style.opacity=1;clearTimeout(t);t=setTimeout(()=>$('msg').style.opacity=0,2200)})();
+const say=(t=>s=>{
+  $('msg').textContent=s;$('msg').style.opacity=1;document.body.classList.add('notice');
+  clearTimeout(t);t=setTimeout(()=>{$('msg').style.opacity=0;document.body.classList.remove('notice')},2200);
+})();
 function blockedWater(x,z){return inPoly(x,z,W)&&!isBridge(x,z)}
 function collide(o,r){for(let n=0;n<3;n++){let hit=false;
   for(const s of solids){if(o.x<s.bb[0]-r||o.x>s.bb[2]+r||o.z<s.bb[1]-r||o.z>s.bb[3]+r||o.y>s.h-.05)continue;const q=[...s.p,s.p[0]],d=lineNear(o.x,o.z,q),ins=inPoly(o.x,o.z,s.p);if(!ins&&d[0]>=r)continue;const l=d[0]||1e-6,k=ins?-(r+d[0]):r-d[0];o.x+=(o.x-d[1])/l*k;o.z+=(o.z-d[2])/l*k;hit=true}
@@ -128,7 +132,10 @@ function step(dt){
   if(goal&&!punch.striking){const a=P.yaw+Math.atan2(-ix,-iz);let d=a-P.h;d=Math.atan2(Math.sin(d),Math.cos(d));P.h+=d*(1-Math.exp(-dt*11));P.turn+=(Math.max(-1,Math.min(1,d))-P.turn)*Math.min(1,dt*8)}else P.turn=0
   const ox=P.x,oz=P.z;P.x+=Math.sin(P.h)*P.v*dt;P.z+=Math.cos(P.h)*P.v*dt;
   punch.separate();collide(P,.42);
-  for(const c of cars){const dx=P.x-c.x,dz=P.z-c.z,l=Math.hypot(dx,dz);if(l<1.7&&P.y<1.3){P.x+=dx/(l||1)*(1.7-l);P.z+=dz/(l||1)*(1.7-l)}}
+  if(P.y<1.3)for(const c of cars){
+    const bump=trafficContact(P.x,P.z,c);
+    if(bump){P.x+=bump.x;P.z+=bump.z}
+  }
   if(blockedWater(P.x,P.z)){if(!blockedWater(P.x,oz))P.z=oz;else if(!blockedWater(ox,P.z))P.x=ox;else{P.x=ox;P.z=oz}}
   const lim=[Math.max(-280,Math.min(280,P.x)),Math.max(-220,Math.min(208,P.z))];if(lim[0]!=P.x||lim[1]!=P.z){P.x=lim[0];P.z=lim[1];say('Per ora il paese finisce qui.')}
   const gr=P.y<=0;if(gr&&keys.jump&&on)P.vy=5.4;P.vy-=15*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y==0)P.vy=Math.max(0,P.vy);}
@@ -153,12 +160,15 @@ function step(dt){
   // telecamera dietro la spalla
   if(!on)P.yaw=.456+Math.sin(performance.now()/6000)*.12;
   idle+=dt;if(on&&!D&&goal&&idle>1.6&&iz<.3){let d=P.h-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*Math.min(1,dt*1.1)}
-  const cp=Math.cos(P.pitch),dir=[-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp],sx=-Math.cos(P.yaw)*.5,sz=Math.sin(P.yaw)*.5,ty=P.y+(D?1.9:1.75);const R0=on?P.dist*(D?1.75:1)+(D?Math.abs(D.speed)*.05:0):7.5;let free=R0;
+  const cp=Math.cos(P.pitch),dir=[-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp];
+  const offset=D&&touch?0:.5;
+  const sx=-Math.cos(P.yaw)*offset,sz=Math.sin(P.yaw)*offset,ty=P.y+(D?1.9:1.75);
+  const R0=on?P.dist*(D?1.75:1)+(D?Math.abs(D.speed)*.05:0):7.5;let free=R0;
   for(let i=1;i<=14;i++){const d=R0*i/14;if(camHit(P.x+sx+dir[0]*d,ty+dir[1]*d,P.z+sz+dir[2]*d)){free=Math.max(.9,R0*(i-1)/14);break}}
   if(on)free=vegetation.clearance(P.x+sx,P.z+sz,dir,free);
   C.d+=(free-C.d)*(free<C.d?1-Math.exp(-dt*22):1-Math.exp(-dt*4));
   cam.position.set(P.x+sx+dir[0]*C.d,Math.max(.4,ty+dir[1]*C.d),P.z+sz+dir[2]*C.d);cam.lookAt(P.x+sx-dir[0]*8,ty-dir[1]*8,P.z+sz-dir[2]*8);
-  hero.visible=!D&&C.d>1.1;sky.update(cam,dt);vegetation.update(cam,P);
+  hero.visible=!D&&C.d>1.1;sky.update(cam,dt);vegetation.update(cam,P);motorPool.update(cam,dt);
   const gx=Math.round((P.x+Math.sin(P.yaw)*28)/2)*2,gz=Math.round((P.z+Math.cos(P.yaw)*28)/2)*2;sun.target.position.set(gx,0,gz);sun.position.set(gx+SUN.x,SUN.y,gz+SUN.z);
   water.position.y=Math.sin(performance.now()/900)*.04;
   stT-=dt;if(on&&stT<0){stT=.4;const nc=!D&&nearCar();$('hint').textContent=nc?(touch?'':'E: sali in auto'):'';document.body.classList.toggle('near',!!nc);$('use').textContent=D?'Scendi':'Sali';$('jump').textContent=D?'Freno':'Salta';const w=where();if(w&&w[0]!=street){street=w[0];$('via').textContent=w[0];const s=document.createElement('small');s.textContent=w[1];$('via').append(s);$('via').style.opacity=1;clearTimeout(step.t);step.t=setTimeout(()=>$('via').style.opacity=0,4200)}}
