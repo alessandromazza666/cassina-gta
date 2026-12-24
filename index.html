@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;800&display=swap">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#f0a868;font:500 18px/1.35 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
-canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+html,body{margin:0;height:100%;overflow:hidden;scrollbar-gutter:auto;background:#f0a868;font:500 18px/1.35 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
+canvas#c{background:#000;position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 #map{position:fixed;left:18px;bottom:18px;width:176px;height:176px;border-radius:50%;border:4px solid #1d2433;box-shadow:0 4px 0 #0005}
 #via{position:fixed;right:22px;bottom:22px;text-align:right;font-weight:800;font-size:34px;line-height:1;text-shadow:0 2px 0 #1d2433,0 0 12px #1d2433aa;transition:opacity .5s;opacity:0;pointer-events:none;max-width:60vw}
 #via small{display:block;font-size:19px;font-weight:600;color:#ffe08a;margin-top:6px}
@@ -26,7 +26,26 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 .b{position:fixed;right:24px;width:76px;height:76px;border-radius:50%;border:3px solid #fff8;background:#1d243388;color:#fff;font:800 18px "Barlow Condensed",sans-serif;touch-action:none}
 #hint{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);font-weight:800;font-size:24px;text-shadow:0 2px 0 #1d2433,0 0 10px #1d2433}#kmh{position:fixed;left:210px;bottom:22px;font-weight:800;font-size:38px;text-shadow:0 2px 0 #1d2433,0 0 10px #1d2433}#use{bottom:208px;display:none}body.near #use,body.car #use{display:block}body.car #run{display:none}body.t #kmh{left:14px;top:142px;bottom:auto;font-size:28px}
 #run{bottom:118px}#jump{bottom:28px}
+#punch{right:114px;bottom:73px;background:#1d2433cc;border-color:#ffd23f}
+#punch:active{color:#1d2433;background:#ffd23f}
+body.car #punch{display:none}
+@media(max-width:360px){#joy{left:12px;width:114px;height:114px}.b{right:12px;width:68px;height:68px;font-size:16px}#punch{right:90px}}
 body:not(.on) #map{display:none}body.t #touch{display:block}body.t #map{bottom:auto;top:14px;left:14px;width:120px;height:120px}body.t #via{bottom:210px;font-size:26px}
+/* In auto lascia liberi il lunotto e il pulsante Scendi. */
+body.t.car #use{bottom:118px}
+body.t.near #via,body.t.car #via,body.t.car #msg,body.t.near #msg{
+  top:32px;left:auto;right:13px;bottom:auto;max-width:calc(100vw - 164px);transform:none;
+  font-size:clamp(18px,5vw,24px);line-height:1.08;pointer-events:none
+}
+body.t.near #via small,body.t.car #via small{font-size:16px}
+body.t.near #msg,body.t.car #msg{font-size:17px}
+body.t.near #via,body.t.car #via{transition:opacity .5s,visibility 0s .3s}
+body.t.near.notice #via,body.t.car.notice #via{visibility:hidden;transition:none}
+@media (orientation:landscape) and (max-height:520px){
+  body.t.near #via,body.t.car #via,body.t.car #msg,body.t.near #msg{
+    right:112px;max-width:calc(100vw - 260px);font-size:17px
+  }
+}
 </style>
 </head>
 <body>
@@ -34,16 +53,19 @@ body:not(.on) #map{display:none}body.t #touch{display:block}body.t #map{bottom:a
 <canvas id="map" width="352" height="352" aria-label="Minimappa"></canvas>
 <div id="hint"></div><div id="kmh"></div><div id="via"></div><div id="msg"></div>
 <div id="osm"><a href="https://www.openstreetmap.org/copyright">Mappa © OpenStreetMap contributors</a></div>
-<div id="touch"><div id="joy"><i></i></div><button class="b" id="run">Corri</button><button class="b" id="jump">Salta</button><button class="b" id="use">Sali</button></div>
-<div id="start"><h1>Cassina<br>GTA</h1><p id="help">WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare, E per salire in auto, B per ballare.</p><button id="go">Entra in paese</button></div>
+<div id="touch"><div id="joy"><i></i></div><button class="b" id="run">Corri</button><button class="b" id="jump">Salta</button><button class="b" id="punch">Pugno</button><button class="b" id="use">Sali</button></div>
+<div id="start"><h1>Cassina<br>GTA</h1><p id="help">WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare. J o clic sinistro per dare un pugno, E per salire in auto, B per ballare.</p><button id="go">Entra in paese</button></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<!-- alza ?v= a ogni modifica dei .js: evita che il browser mescoli file vecchi e nuovi -->
-<script src="map.js?v=2"></script>
-<script src="world.js?v=2"></script>
-<script src="anim.js?v=2"></script>
-<script src="people.js?v=2"></script>
-<script src="cars.js?v=2"></script>
-<script src="drive.js?v=2"></script>
-<script src="game.js?v=2"></script>
+<script src="map.js"></script>
+<script src="world.js?v=auto"></script>
+<script src="anim.js"></script>
+<script src="people.js?v=pugni"></script>
+<script src="cars.js?v=auto"></script>
+<script src="fleet.js?v=auto"></script>
+<script src="drive.js?v=ballo"></script>
+<script src="combat.js?v=ballo"></script>
+<script src="sky.js"></script>
+<script src="vegetation.js?v=vento"></script>
+<script src="game.js?v=ballo"></script>
 </body>
 </html>

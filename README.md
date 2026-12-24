@@ -8,15 +8,39 @@ Nessuna compilazione. Servi la cartella e apri la pagina:
 
     python3 -m http.server 8000
 
+## Al volante
+
+Avvicinati a un’auto e premi **E** o tocca **Sali**. Usa **W** per accelerare, **A** e **D** per sterzare, **S** per frenare e poi fare retromarcia. Funzionano anche le frecce. **Spazio** aziona il freno a mano e **H** il clacson. Su telefono usa la levetta e il pulsante **Freno**. Rallenta e premi **E** o **Scendi** per tornare a piedi.
+
+Utilitarie, berline e furgoni hanno interni, targhe di fantasia, ruote sterzanti e fanali che reagiscono alla guida. La carrozzeria si inclina in curva e in frenata. Ogni ruota segue il terreno e percorre la propria traiettoria.
+
+Il browser genera tre livelli di dettaglio per ciascun modello. L’auto guidata mantiene tutti i dettagli. Vernice e vetri riflettono una vista condivisa del cielo e degli edifici circostanti, con alberi semplificati. Le riflessioni si aggiornano a intervalli e non includono passanti e altri veicoli.
+
+## Il vento nel parco
+
+Dal punto di partenza attraversa la strada verso il prato a sinistra di viale Papa Giovanni XXIII. Fermati vicino a un albero per vedere le raffiche passare sul prato, piegare i rami e spostare le ombre. Il vento segue la direzione delle nuvole.
+
+Il gioco genera erba, fiori, corteccia e foglie nel browser. Il dettaglio dell’erba diminuisce con la distanza e la densità si riduce sui dispositivi touch. Con la preferenza di sistema **Riduci movimento** attiva, vento e nuvole restano fermi.
+
+## Pugni
+
+Avvicinati a piedi a un passante e girati verso di lui. Premi **J**, fai **clic sinistro** sul gioco oppure tocca **Pugno**. Premi di nuovo verso la fine del movimento per alternare destro e sinistro.
+
+Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpito barcolla. Chi stava camminando si allontana, chi era fermo riprende a chiacchierare. Il comando è disattivato in auto e durante i salti.
+
 ## File
 
 - `index.html`: pagina, interfaccia, comandi touch
 - `map.js`: mappa in metri, generata da `node tools/build-map.js`
-- `world.js`: costruzione di edifici, strade, metro, alberi
+- `world.js` costruisce edifici, strade e metro e posiziona gli alberi
+- `vegetation.js` genera il prato e gli alberi e li anima con il vento
+- `sky.js`: cielo, sole e nuvole generati nel browser
 - `people.js`: modelli e animazione di protagonista e passanti
+- `combat.js`: portata, animazione dei pugni e reazioni dei passanti
 - `anim.js`: movimenti dei personaggi, generati da `python3 tools/retarget.py`
-- `cars.js`: carrozzerie originali di utilitaria, berlina e furgone
-- `drive.js`: guida, salita e discesa, suoni
+- `cars.js` genera i modelli 3D di utilitaria, berlina e furgone
+- `fleet.js` disegna i veicoli e gestisce materiali, riflessi, ruote e fanali
+- `drive.js` gestisce parcheggi, guida, salita e discesa, suoni
 - `game.js`: giocatore, telecamera, traffico, passanti, treni, minimappa
 
 ## Cosa è reale e cosa no
