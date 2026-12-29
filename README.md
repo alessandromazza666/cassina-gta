@@ -40,6 +40,8 @@ Lungo le vie larghe almeno 6,5 metri ci sono file di auto accostate a cavallo de
 
 Alcuni passanti attraversano di colpo, fuori dalle strisce: chi corre, chi guarda il telefono, chi sbuca tra le auto in doppia fila. Davanti al cofano qualcuno scatta, qualcuno si blocca. Il traffico frena. Una passante ogni sette spinge un passeggino camminando in carreggiata.
 
+A piedi i passanti sono solidi: chi viene urtato cede in parte e si scansa, chi trova il giocatore fermo gli gira attorno.
+
 Un urto sopra i 6-7 km/h uccide. La caduta non è un'animazione registrata: il corpo si simula contro la sagoma dell'auto, l'asfalto e i muri, e le ruote schiacciano quello su cui passano. Il passeggino ha la capottina chiusa, il bambino non è modellato e l'auto lo sposta di lato senza mai passarci sopra.
 
 Le posizioni delle auto in doppia fila sono inventate. Il sangue è una macchia piatta. I visi battono le palpebre e muovono la bocca quando parlano, ma non hanno altre espressioni.

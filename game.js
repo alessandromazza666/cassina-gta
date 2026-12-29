@@ -215,6 +215,7 @@ function step(dt){
   for(const c of cars)c.step(dt,P);
   driver.update();
   for(const p of peds)if(!p.m.recoil&&!p.dead)p.step(dt,P);
+  jostle(dt);
   impact.update(dt);damage.update(dt);
   for(const p of peds)if(p.pram)pramStep(p.pram,p,dt);
   punch.step(dt);
