@@ -11,11 +11,14 @@ const impact=(()=>{
   const APART=[[0,10,.36],[1,12,.36],[2,6,.2],[3,8,.2],[9,11,.13],[10,12,.13],[0,4,.62],[1,4,.62],[5,0,.2],[7,1,.2],[6,1,.14],[8,0,.14],[9,2,.3],[11,3,.3],[4,9,.4],[4,11,.4]];
   // segmenti che una ruota può schiacciare: estremi, giunto che porta la mesh
   const PART=[[[0,1],[2,3],0],[[4],[2,3],1],[[2],[5],2],[[5],[6],3],[[3],[7],4],[[7],[8],5],[[0],[9],6],[[9],[10],7],[[1],[11],9],[[11],[12],10]];
-  // Profilo laterale dell'auto dal muso (1) alla coda (-1): quota della lamiera
+  // Profilo laterale dell'auto dal muso (1) alla coda (-1): quota della lamiera.
+  // Ogni modello di SPEC vuole il suo; chi manca usa quello della berlina corta
   const SHAPE={hatch:[[1,.66],[.9,.84],[.42,1.0],[.05,1.42],[-.2,1.5],[-.72,1.44],[-1,.95]],
     sedan:[[1,.64],[.9,.8],[.36,.98],[.02,1.38],[-.2,1.46],[-.5,1.38],[-.72,1.05],[-1,.98]],
+    city:[[1,.72],[.9,.9],[.6,1.07],[.15,1.53],[-.2,1.58],[-.85,1.52],[-1,.98]],
+    suv:[[1,.82],[.9,.97],[.55,1.1],[.15,1.57],[-.2,1.67],[-.72,1.62],[-1,1.1]],
     van:[[1,.8],[.94,1.02],[.74,1.22],[.42,1.95],[.2,2.07],[-1,2.03]]};
-  const profile=(id,k)=>{const s=SHAPE[id];if(k>=1)return[s[0][1],0];for(let i=1;i<s.length;i++)if(k>=s[i][0]){const a=s[i],b=s[i-1],m=(b[1]-a[1])/(b[0]-a[0]);return[a[1]+m*(k-a[0]),m]}return[s.at(-1)[1],0]};
+  const profile=(id,k)=>{const s=SHAPE[id]||SHAPE.hatch;if(k>=1)return[s[0][1],0];for(let i=1;i<s.length;i++)if(k>=s[i][0]){const a=s[i],b=s[i-1],m=(b[1]-a[1])/(b[0]-a[0]);return[a[1]+m*(k-a[0]),m]}return[s.at(-1)[1],0]};
   const V=()=>new THREE.Vector3(),tmp=V(),tm2=V();
   const ground=(x,z)=>SIDEWALK.height(x,z,.125);
 
