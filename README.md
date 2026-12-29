@@ -34,6 +34,16 @@ Avvicinati a piedi a un passante e girati verso di lui. Premi **J**, fai **clic 
 
 Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpito barcolla. Chi stava camminando si allontana, chi era fermo riprende a chiacchierare. Il comando è disattivato in auto e durante i salti.
 
+## Doppia fila, pedoni e passeggini
+
+Lungo le vie larghe almeno 6,5 metri ci sono file di auto accostate a cavallo del marciapiede e, accanto, una o due in doppia fila con le quattro frecce. Il traffico le aggira invadendo l'altra corsia e prima dà strada a chi arriva. Si possono anche prendere e guidare.
+
+Alcuni passanti attraversano di colpo, fuori dalle strisce: chi corre, chi guarda il telefono, chi sbuca tra le auto in doppia fila. Davanti al cofano qualcuno scatta, qualcuno si blocca. Il traffico frena. Una passante ogni sette spinge un passeggino camminando in carreggiata.
+
+Un urto sopra i 6-7 km/h uccide. La caduta non è un'animazione registrata: il corpo si simula contro la sagoma dell'auto, l'asfalto e i muri, e le ruote schiacciano quello su cui passano. Il passeggino ha la capottina chiusa, il bambino non è modellato e l'auto lo sposta di lato senza mai passarci sopra.
+
+Le posizioni delle auto in doppia fila sono inventate. Il sangue è una macchia piatta, i visi non cambiano espressione e l'auto non si ammacca.
+
 ## File
 
 - `index.html`: pagina, interfaccia, comandi touch
@@ -54,6 +64,9 @@ Il pugno raggiunge una persona alla volta, anche nei gruppetti. Chi viene colpit
 - `cars.js` genera i modelli 3D di utilitaria, berlina e furgone
 - `fleet.js` disegna i veicoli e gestisce materiali, riflessi, ruote e fanali
 - `drive.js` gestisce parcheggi, guida, salita e discesa, suoni
+- `sosta.js`: auto in doppia fila, quattro frecce e sorpasso del traffico attorno agli ostacoli
+- `passanti.js`: attraversamenti improvvisi, reazioni all'auto e passeggini
+- `impatto.js`: fisica degli investimenti, ruote sui corpi e macchie a terra
 - `game.js`: giocatore, telecamera, traffico, passanti, treni, minimappa
 
 ## Cosa è reale e cosa no

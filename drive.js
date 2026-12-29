@@ -144,16 +144,13 @@ function toggleCar(){if(!on)return;
     if(!ok){say('Qui non riesci ad aprire la portiera.');return}
     const v=D;D=null;park(v);P.x=ok.x;P.z=ok.z;P.y=P.vy=P.v=0;P.h=v.h;document.body.classList.remove('car');sound.engine(0,false);$('kmh').textContent='';return}
   const v=nearCar();if(!v)return;
-  if(v.agent){cars.splice(cars.indexOf(v.agent),1);v.speed=v.agent.v;v.agent=null}else unpark(v);
+  if(v.agent){cars.splice(cars.indexOf(v.agent),1);v.speed=v.agent.v;v.agent=null}else{sosta.take(v);unpark(v)}
   D=v;v.lat=0;steerState=0;v.acc=0;P.y=P.vy=P.v=P.ask=0;P.dance=false;P.yaw=v.h;P.pitch=.16;keys.jump=0;document.body.classList.add('car');say(touch?'Levetta per guidare, Freno per il freno a mano.':'W e S per guidare, Spazio freno a mano, H clacson, E per scendere.')}
 function driveStep(dt,ix,iz){const thr=clampN(-iz,-1,1),st=clampN(ix,-1,1),hb=!!keys.jump,previous=D.speed,heading=D.h;
   stepDrive(D,thr,st,hb,dt);drawRig(D,thr,st,hb,dt,previous,heading);
   P.x=D.x;P.z=D.z;P.h=D.h;P.v=0;P.y=0;
   if(idle>.9){let d=D.h-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*(1-Math.exp(-dt*3.2));P.pitch+=(.16-P.pitch)*(1-Math.exp(-dt*2))}
   sound.engine(Math.abs(D.speed)/SPEC[D.id].maxSpeed,true);$('kmh').textContent=Math.round(Math.abs(D.speed)*3.6)+' km/h'}
-// i passanti si scansano dall'auto in arrivo
-function dodge(p,dt){if(!D||Math.abs(D.speed)<2)return;const s=Math.sign(D.speed),fx=Math.sin(D.h)*s,fz=Math.cos(D.h)*s,dx=p.x-D.x,dz=p.z-D.z,f=dx*fx+dz*fz,l=dx*fz-dz*fx,v=Math.abs(D.speed);if(f>-3&&f<3+v*.7&&Math.abs(l)<2.1){const k=(l<0?-1:1)*Math.max(5,v*.9)*dt;p.x+=fz*k;p.z-=fx*k;p.v=4}}
-
 /* ---- suoni sintetizzati ---- */
 const sound={ctx:null,mute:false,
   get(){if(!this.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A||!on)return null;try{const c=this.ctx=new A();this.out=c.createGain();this.out.gain.value=.5;this.out.connect(c.destination)}catch{return null}}if(this.ctx.state=='suspended')this.ctx.resume().catch(()=>{});return this.ctx},

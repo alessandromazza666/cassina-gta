@@ -22,6 +22,7 @@ const punch=(()=>{
     const fx=Math.sin(P.h),fz=Math.cos(P.h);
     let best=null, dist=range;
     for(const g of crowd){
+      if(g.dead)continue;
       const dx=g.position.x-P.x,dz=g.position.z-P.z,d=Math.hypot(dx,dz);
       if(d<.001||d>dist||dx*fx+dz*fz<cone*d||!clearPath(g))continue;
       best=g;dist=d;

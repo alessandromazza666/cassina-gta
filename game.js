@@ -28,18 +28,24 @@ for(const r of COMUNE_ROADS)if(r.t<4)joints.push(r.p[0],r.p.at(-1));
 const withJoints=r=>{if(COMUNE_ROADS.includes(r))return r.p;const out=[r.p[0]];for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i];joints.map(q=>[segNear(q[0],q[1],a,b),q]).filter(([d])=>d[0]<1&&d[3]>.001&&d[3]<.999).sort((u,v)=>u[0][3]-v[0][3]).forEach(([,q])=>out.push(q));out.push(b)}return out};
 ALL_ROADS.filter(r=>r.t<4&&!androne(r)).forEach(r=>{const p=withJoints(r);for(let i=1;i<p.length;i++){const a=node(p[i-1]),b=node(p[i]);if(a!=b){adj[a].push({b,w:r.w,bare:r.bare});adj[b].push({b:a,w:r.w,bare:r.bare})}}});
 const IN=n=>n.ok,START=([x,z])=>Math.abs(x)<285&&z>-222&&z<212;
-class Agent{constructor(m,car){this.m=m;this.car=car;this.sp=car?6.5+rnd()*2.5:1+rnd()*.45;this.v=this.sp;this.side=rnd()<.5?-1:1;let a;do a=Math.floor(rnd()*nodes.length);while(!START(nodes[a])||!adj[a].length);this.a=a;this.e=pick(adj[a]);this.t=rnd()*this.len();const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2]}
+class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;this.panic=0;this.sp=car?6.5+rnd()*2.5:1+rnd()*.45;this.v=this.sp;this.side=rnd()<.5?-1:1;let a;do a=Math.floor(rnd()*nodes.length);while(!START(nodes[a])||!adj[a].length);this.a=a;this.e=pick(adj[a]);this.t=rnd()*this.len();const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2]}
   // Chi resta lontano dal giocatore ricompare su una strada vicina, fuori dalla sua vista
   recycle(P,around){
-    const far=this.car?300:130,d=Math.hypot(this.x-P.x,this.z-P.z);if(d<far)return;
+    const far=this.car?300:this.dead?105:130,d=Math.hypot(this.x-P.x,this.z-P.z);if(d<far)return;
     for(let i=0;i<6&&around.length;i++){const a=around[Math.floor(Math.random()*around.length)],n=nodes[a],dx=n[0]-P.x,dz=n[1]-P.z,l=Math.hypot(dx,dz),front=(dx*Math.sin(P.yaw)+dz*Math.cos(P.yaw))/l>.3;
       if(l<(this.car?front?170:60:front?75:25)||l>far-20)continue;
       const e=adj[a].filter(q=>IN(nodes[q.b])&&(this.car||!q.bare));if(!e.length)continue;
-      if(this.car&&cars.some(o=>o!=this&&Math.hypot(o.x-n[0],o.z-n[1])<14))continue;
-      this.a=a;this.e=e[Math.floor(Math.random()*e.length)];this.t=Math.random()*this.len()*.8;const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2];this.v=this.sp;if(this.car)Object.assign(this.m,{x:this.x,z:this.z,h:this.h});return}
+      
+      const e1=e[Math.floor(Math.random()*e.length)],k=Math.random()*.8,m=nodes[e1.b],X=n[0]+(m[0]-n[0])*k,Z=n[1]+(m[1]-n[1])*k;
+      if(this.car&&(cars.some(o=>o!=this&&Math.hypot(o.x-X,o.z-Z)<14)||inTheWay.list.some(o=>Math.hypot(o.x-X,o.z-Z)<19)))continue;
+      this.a=a;this.e=e1;this.t=k*this.len();if(this.dead){impact.free(this.m);this.dead=false}this.cross=null;this.lurk=this.fetch=this.phone=false;this.panic=0;this.lane=LANE;if(this.pram)this.pram.loose=false;
+      const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2];this.v=this.sp;if(this.car)Object.assign(this.m,{x:this.x,z:this.z,h:this.h});return}
   }
   len(){const a=nodes[this.a],b=nodes[this.e.b];return Math.hypot(b[0]-a[0],b[1]-a[1])}
-  at(){const a=nodes[this.a],b=nodes[this.e.b],l=this.len(),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,f=o=>[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o];let o=this.car?1.55:this.side*(this.e.w/2+1.1);if(!this.car){const [x,z]=f(o);if(solids.some(s=>x>s.bb[0]-.5&&x<s.bb[2]+.5&&z>s.bb[1]-.5&&z<s.bb[3]+.5&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<.5)))o=this.side*(this.e.w/2-.5)}return[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o,Math.atan2(dx,dz)]}
+  at(){const a=nodes[this.a],b=nodes[this.e.b],l=this.len(),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,f=o=>[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o];if(this.cross){const [x,z]=f(this.cross.o),s=Math.sign(this.cross.to-this.cross.o)||1,k=this.cross.slip;return[x,z,Math.atan2(dx*k-dz*s,dz*k+dx*s)]}
+    let o=this.car?this.lane:this.side*(this.e.w/2+1.1);if(this.pram){ // in carreggiata, girando al largo delle auto ferme
+      const g=this.e.w/2-.85,s=this.side;o=g;inTheWay.ahead(this,-1.2,2.6,(f,q,w,l,b)=>{if(!b.soft&&q*s>-.2)o=Math.min(o,q*s-w-.6)});o*=s
+    }else if(!this.car){const [x,z]=f(o);if(solids.some(s=>x>s.bb[0]-.5&&x<s.bb[2]+.5&&z>s.bb[1]-.5&&z<s.bb[3]+.5&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<.5)))o=this.side*(this.e.w/2-.5)}return[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o,Math.atan2(dx,dz)]}
   flee(P){
     // Se il giocatore è davanti, inverti la tratta restando sullo stesso marciapiede.
     const a=nodes[this.a],b=nodes[this.e.b];
@@ -51,18 +57,33 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.sp=car?6.5+rnd()*2.5:1
     }
     this.v=4;
   }
-  step(dt,P){let go=this.sp;const fx=Math.sin(this.h),fz=Math.cos(this.h);
-    if(this.car){const chk=(x,z,r)=>{const dx=x-this.x,dz=z-this.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f>0&&f<r&&s<1.7)go=0};if(signals.holds(this.x,this.z,fx,fz))go=0;if(P.y<2)chk(P.x,P.z,D?10:8);for(const o of cars)if(o!=this&&Math.cos(o.h-this.h)>.3)chk(o.x,o.z,8)}
-    this.v+=(go-this.v)*Math.min(1,dt*(go?1.5:6));this.t+=this.v*dt;
+  step(dt,P){let go=this.sp,hard=1.5;const fx=Math.sin(this.h),fz=Math.cos(this.h);
+    if(!this.car){
+      this.panic=Math.max(0,this.panic-dt);
+      if(this.lurk&&this.panic<=0){this.v=0;this.up=stepUp(this.x,this.z);this.m.position.set(this.x,.12+this.up,this.z);this.m.rotation.y=this.h;return}
+      this.lurk=false;if(this.panic>0)go=this.pram?2.3:4.3;
+      if(this.pram&&this.pram.loose&&!this.cross){ // corre a riprendere il passeggino
+        const g=this.pram,dx=g.x-this.x,dz=g.z-this.z,l=Math.hypot(dx,dz);this.fetch=true;this.v+=((l>PRAM_AHEAD+.1?3.6:0)-this.v)*Math.min(1,dt*5);
+        if(l>PRAM_AHEAD+.1){this.x+=dx/l*this.v*dt;this.z+=dz/l*this.v*dt;const w=Math.atan2(dx,dz)-this.h;this.h+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*8)}
+        else if(Math.hypot(g.vx,g.vz)<.6){g.loose=this.fetch=false}
+        this.up=(this.up||0)+(stepUp(this.x,this.z)-(this.up||0))*Math.min(1,dt*12);this.m.position.set(this.x,.12+this.up,this.z);this.m.rotation.y=this.h;return}
+      if(this.cross)jaywalk.step(this,dt);
+    }
+    if(this.car){const chk=(x,z,r)=>{const dx=x-this.x,dz=z-this.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f>0&&f<r&&s<1.7)go=0};if(signals.holds(this.x,this.z,fx,fz))go=0;if(P.y<2)chk(P.x,P.z,D?10:8);for(const o of cars)if(o!=this&&Math.cos(o.h-this.h)>.3)chk(o.x,o.z,8);
+      for(const p of peds){if(p.dead||!(p.cross||p.pram))continue;const dx=p.x-this.x,dz=p.z-this.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f>0&&f<4+this.v*1.1&&s<(p.cross?2.7:1.5)){go=0;hard=5}}
+      const k=overtake(this,dt);if(k<1){go=Math.min(go,this.sp*k);if(this.v>go)hard=Math.max(hard,4)}}
+    if(!this.cross){this.v+=(go-this.v)*Math.min(1,dt*(this.car?(go>=this.v?1.5:(go?hard:6)):6));this.t+=this.v*dt}
     while(this.t>this.len()){this.t-=this.len();const from=this.a;this.a=this.e.b;let c=adj[this.a].filter(e=>e.b!=from&&IN(nodes[e.b])&&(this.car||!e.bare));if(!c.length){c=adj[this.a].filter(e=>e.b==from);this.side*=-1}this.e=pick(c)}
-    const q=this.at(),k=1-Math.exp(-dt*(this.car?3.2:2.5));this.x+=(q[0]-this.x)*k;this.z+=(q[1]-this.z)*k;let d=q[2]-this.h;d=Math.atan2(Math.sin(d),Math.cos(d));this.h+=d*k;if(!this.car){dodge(this,dt);this.up=(this.up||0)+(stepUp(this.x,this.z)-(this.up||0))*Math.min(1,dt*12);this.m.position.set(this.x,.12+this.up,this.z);this.m.rotation.y=this.h}else updateTrafficCar(this,go,dt)}}
+    const q=this.at(),k=1-Math.exp(-dt*(this.car?3.2:this.cross?14:2.5));if(this.car&&this.v>.4)q[2]-=Math.atan2(this.drift||0,Math.max(2,this.v));this.x+=(q[0]-this.x)*k;this.z+=(q[1]-this.z)*k;let d=q[2]-this.h;d=Math.atan2(Math.sin(d),Math.cos(d));this.h+=d*k;if(!this.car){dodge(this,dt);this.up=(this.up||0)+(stepUp(this.x,this.z)-(this.up||0))*Math.min(1,dt*12);this.m.position.set(this.x,.12+this.up,this.z);this.m.rotation.y=this.h}else updateTrafficCar(this,go,dt)}}
 const cars=[],peds=[],signals=makeSignals(scene);
 const SK=['#e2b08c','#c98d66','#8a5a3c','#f0c8a4'];
 const look1=()=>({skin:pick(SK),top:pick(['#3d6fa5','#b9a27c','#5c7d4f','#7a4a6b','#b5752a','#444a57','#a34f4f','#23262e']),leg:pick(['#2c3345','#4b4038','#6a6e76','#1f2430','#3b5272']),hair:pick(['#2a1b14','#5a3a22','#b98f52','#8d8d8d','#17130f']),shoe:pick(['#e9e6df','#3a2c22','#22242a']),w:.88+rnd()*.24,long:rnd()<.35,quilt:rnd()<.4,longhair:rnd()<.4,hat:rnd()<.3&&pick(['#a33b32','#2f4a6b','#3a3f49','#c9a24a']),scarf:rnd()<.3&&pick(['#c7402d','#d9c7a2','#2b5f93']),beard:rnd()<.2&&'#4a3324',bag:rnd()<.2&&pick(['#7a5a3a','#334455'])});
-for(let i=0;i<40;i++)peds.push(new Agent(person(look1()),false));
+// Una passante ogni sette è una mamma con il passeggino, che cammina in carreggiata
+for(let i=0;i<40;i++){const l=look1(),mum=i%7==3;if(mum)Object.assign(l,{longhair:true,beard:false,bag:false,w:.9,long:i%2==0});
+  const a=new Agent(person(l),false);if(mum){a.pram=makePram(['#2c3e55','#6d7a5c','#8a3f45','#4c4f57','#b08d57','#3f6470'][(i-3)/7]);a.sp=.95+i*.004}peds.push(a)}
 
 // gruppetti che chiacchierano: piazza, stazione, parco
-const chat=[];for(let [x,z] of[[70,52],[92,27],[-66,-121],[-3,-52],[31,38]]){for(let i=0,x0=x,z0=z;i<60&&!free(x,z,.9);i++){x=x0+(rnd()-.5)*(4+i*.3);z=z0+(rnd()-.5)*(4+i*.3)}if(!free(x,z,.9))continue;const a=rnd()*6.3;for(const s of[-1,1]){const g=person(look1());g.position.set(x+Math.cos(a)*s*.55,.1,z+Math.sin(a)*s*.55);g.position.y+=stepUp(g.position.x,g.position.z);g.rotation.y=Math.atan2(-Math.cos(a)*s,-Math.sin(a)*s);g.post=[g.position.x,g.position.z,.3];posts.push(g.post);chat.push(g)}}
+const chat=[];for(let [x,z] of[[70,52],[92,27],[-66,-121],[-3,-52],[31,38]]){for(let i=0,x0=x,z0=z;i<60&&!free(x,z,.9);i++){x=x0+(rnd()-.5)*(4+i*.3);z=z0+(rnd()-.5)*(4+i*.3)}if(!free(x,z,.9))continue;const a=rnd()*6.3;for(const s of[-1,1]){const g=person(look1());g.position.set(x+Math.cos(a)*s*.55,.1,z+Math.sin(a)*s*.55);g.position.y+=stepUp(g.position.x,g.position.z);g.rotation.y=Math.atan2(-Math.cos(a)*s,-Math.sin(a)*s);g.post=[g.position.x,g.position.z,.3];g.home=g.position.clone();g.home.h=g.rotation.y;posts.push(g.post);chat.push(g)}}
 const crowd=peds.map(p=>p.m).concat(chat);
 const water=makeNaviglio(scene,W,CANAL,sky,SUN,[hero,...crowd]);
 
@@ -164,10 +185,12 @@ function step(dt){
   if(blockedWater(P.x,P.z)){if(!blockedWater(P.x,oz))P.z=oz;else if(!blockedWater(ox,P.z))P.x=ox;else{P.x=ox;P.z=oz}}
   const lim=townLimit(P.x,P.z);if(lim[0]!=P.x||lim[1]!=P.z){P.x=lim[0];P.z=lim[1];say("Qui finisce il comune di Cassina de' Pecchi.")}
   const gr=P.y<=0;if(gr&&keys.jump&&on)P.vy=5.4;P.vy-=15*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y==0)P.vy=Math.max(0,P.vy);}
-  signals.update(dt);TOWN.update(P.x,P.z);
+  signals.update(dt);TOWN.update(P.x,P.z);sosta.update(dt,P.x,P.z);inTheWay.update(dt);surprise.update(dt);
   if((nearT-=dt)<0){nearT=1.2;const ring=[];nodes.forEach((n,i)=>{if(n.ok&&Math.abs(n[0]-P.x)<300&&Math.abs(n[1]-P.z)<300&&adj[i].length)ring.push(i)});for(const a of[...cars,...peds])if(!a.m.recoil)a.recycle(P,ring)}
   for(const c of cars)c.step(dt,P);
-  for(const p of peds)if(!p.m.recoil)p.step(dt,P);
+  for(const p of peds)if(!p.m.recoil&&!p.dead)p.step(dt,P);
+  impact.update(dt);
+  for(const p of peds)if(p.pram)pramStep(p.pram,p,dt);
   punch.step(dt);
   // Il cordolo si sale in pochi fotogrammi; P.y resta l'altezza del salto
   P.up=(P.up||0)+((D?0:stepUp(P.x,P.z))-(P.up||0))*(1-Math.exp(-dt*14));
@@ -175,14 +198,18 @@ function step(dt){
   pose(hero,P.v,dt,{air:P.y>.08,turn:P.turn,act:P.dance?'dance':0});
   punch.animate(hero);
   for(const p of peds){
+    if(p.dead)continue;
     if(!p.m.recoil&&Math.hypot(p.x-P.x,p.z-P.z)>=90)continue;
     pose(p.m,p.m.recoil?0:p.v,dt);
+    if(p.pram&&!p.pram.loose&&!p.m.recoil)holdPram(p.m);
+    if(p.phone){if(p.cross){p.m.J[1].rotateX(.5);p.m.J[4].rotateX(-.55);p.m.J[5].rotateX(-1.5)}else p.phone=false}
+    if(p.cross&&p.cross.hold>0){p.m.J[2].rotateX(-1.1);p.m.J[4].rotateX(-1.1);p.m.J[3].rotateX(-.9);p.m.J[5].rotateX(-.9)}
     if(p.m.recoil){
       punch.react(p.m,dt);
       if(!p.m.recoil)p.flee(P);
     }
   }
-  for(const g of chat)if(g.recoil||Math.hypot(g.position.x-P.x,g.position.z-P.z)<90){
+  for(const g of chat)if(!g.dead&&(g.recoil||Math.hypot(g.position.x-P.x,g.position.z-P.z)<90)){
     pose(g,0,dt,{act:'talk'});punch.react(g,dt);
   }
   for(const t of trains)stepTrain(t,dt);
@@ -229,7 +256,9 @@ for(let i=0;i<9;i++){const a=new Agent(null,true);a.m=addCar(pickType(),a.x,a.z,
 {const goTo={'sant-agata':[2150,250],'donatori-di-sangue':[-226,96],'camporicco':[-45,739]},h=decodeURIComponent(location.hash.slice(1)),q=goTo[h]||h.split(',').map(Number);
  if(q.length==2&&q.every(isFinite)&&h){const n=nodes.filter((n,i)=>n.ok&&adj[i].length).sort((a,b)=>Math.hypot(a[0]-q[0],a[1]-q[1])-Math.hypot(b[0]-q[0],b[1]-q[1]))[0];P.x=n[0];P.z=n[1]}
  if(riverStart)Object.assign(P,riverStart);
- TOWN.update(P.x,P.z,150);collide(P,.42)}
+ TOWN.update(P.x,P.z,150);sosta.plan();sosta.update(0,P.x,P.z,true);collide(P,.42);inTheWay.update(1);
+ // chi del traffico partirebbe dentro una fila di auto ferme parte da un'altra strada
+ for(const c of cars)for(let i=0;i<40&&inTheWay.list.some(o=>Math.hypot(o.x-c.x,o.z-c.z)<19);i++){let a;do a=Math.floor(Math.random()*nodes.length);while(!START(nodes[a])||!adj[a].length);c.a=a;c.e=adj[a][0];c.t=Math.random()*c.len()*.8;const q=c.at();c.x=c.m.x=q[0];c.z=c.m.z=q[1];c.h=c.m.h=q[2]}}
 let last=0,mt=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;step(dt);R.render(scene,cam);if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
 if(!window.NOLOOP)requestAnimationFrame(loop);
 // ripresa della posizione quando la pagina si aggiorna
