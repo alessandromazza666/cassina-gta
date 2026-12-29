@@ -251,6 +251,7 @@ function hedge(x0,x1,o,h=1.5,w=1.1){
 function lowFence(x0,x1,o,rail){
   const n=Math.round((x0-x1)/2.5);
   for(let i=0;i<n;i++){const a=romaAt(x0+(x1-x0)*i/n,o),b=romaAt(x0+(x1-x0)*(i+1)/n,o),l=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=-Math.atan2(b[1]-a[1],b[0]-a[0]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    if([a,m,b].some(q=>[...MAP.roads,...COMUNE_ROADS].some(r=>r.t<5&&lineNear(q[0],q[1],r.p)[0]<Math.min(3.5,r.w/2+.3))))continue; // varco dove sbocca una strada
     if(rail){box(a[0],.4,a[1],.12,.8,.12,ry,'#7d8488');box(m[0],.68,m[1],l,.32,.08,ry,'#b9bfc2');railing(a,b,.9);continue}
     box(a[0],.55,a[1],.13,1.1,.13,ry,'#6e5138');box(m[0],1.02,m[1],l,.11,.11,ry,'#7b5c40');railing(a,b);
     for(const [u,v]of[[a,b],[b,a]])for(const s of[1,-1]){const q=[[u[0],.15,u[1]],[v[0],.9,v[1]],[v[0],1,v[1]],[u[0],.25,u[1]]];quad('solid',...(s>0?q:q.reverse()),'#7b5c40')}}
