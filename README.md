@@ -44,6 +44,12 @@ Un urto sopra i 6-7 km/h uccide. La caduta non è un'animazione registrata: il c
 
 Le posizioni delle auto in doppia fila sono inventate. Il sangue è una macchia piatta e i visi non cambiano espressione.
 
+## Incidenti del traffico
+
+Anche le auto che non guidi hanno conseguenze. Chi guida vede pedoni e auto, frena con i tempi di una persona e uno su otto si accorge tardi: se non basta, l'investimento è simulato come quelli del giocatore. Chi investe si ferma con le quattro frecce, poi riparte. Le auto si ammaccano tra loro e contro quelle ferme; agli incroci danno la precedenza a destra. Se a piedi vieni investito cadi e ti rialzi dopo qualche secondo: non c'è una barra della vita.
+
+Gli incidenti avvengono solo entro 150 metri dal giocatore. Se due auto restano incastrate una torna indietro, e quelle bloccate a lungo ripartono altrove quando non le guardi. Tempi di reazione e frequenze sono inventati.
+
 ## Danni alle auto
 
 Ogni urto sopra i 7 km/h rovina l'auto in base alla velocità con cui la lamiera entra nell'ostacolo: a 30 km/h contro un muro toglie circa il 12% della tenuta, a 50 il 28%, a 80 il 58%. Strisciare costa poco. Contano muri, alberi, lampioni, auto ferme e traffico, e anche l'altra auto si danneggia.
@@ -74,6 +80,7 @@ Le auto del traffico distrutte restano ferme in strada e ne arrivano altre da fu
 - `drive.js` gestisce parcheggi, guida, salita e discesa, suoni
 - `danni.js`: urti, tenuta delle auto, fumo e schegge; la deformazione è in `fleet.js`
 - `sosta.js`: auto in doppia fila, quattro frecce e sorpasso del traffico attorno agli ostacoli
+- `traffico.js`: come vedono, frenano e si scontrano le auto del traffico
 - `passanti.js`: attraversamenti improvvisi, reazioni all'auto e passeggini
 - `impatto.js`: fisica degli investimenti, ruote sui corpi e macchie a terra
 - `game.js`: giocatore, telecamera, traffico, passanti, treni, minimappa

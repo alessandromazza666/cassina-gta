@@ -28,7 +28,7 @@ const damage=(()=>{
     if(v===D){sound.engine(0,false);say(touch?'Auto distrutta. Tocca Scendi e cercane un’altra.':'Auto distrutta. Premi E per scendere e cercane un’altra.')}
     else if(v.agent){ // un'auto del traffico resta dov'è e fa da ostacolo
       const i=cars.indexOf(v.agent);if(i>=0)cars.splice(i,1);
-      v.agent=null;v.loose=true;park(v);
+      v.agent=null;v.loose=v.towed=true;v.hazard=0;park(v);
     }
   }
   function repair(v){v.hp=100;v.dents=v.worn=null;v.peak=0;v.deadAt=undefined}
@@ -123,7 +123,9 @@ const damage=(()=>{
   function tidy(){
     // Auto abbandonate lontano: si tolgono, altrimenti la flotta cresce senza fine
     const loose=fleet.filter(v=>v.loose&&v!==D&&!v.agent).map(v=>[Math.hypot(v.x-P.x,v.z-P.z),v]).sort((a,b)=>b[0]-a[0]);
-    loose.forEach(([d,v],i)=>{if(d>330||d>120&&loose.length-i>24){unpark(v);fleet.splice(fleet.indexOf(v),1)}});
+    // I relitti del traffico si portano via dopo un minuto, quando nessuno guarda
+    const hidden=(d,v)=>d>170||d>60&&((v.x-P.x)*Math.sin(P.yaw)+(v.z-P.z)*Math.cos(P.yaw))/d<-.2;
+    loose.forEach(([d,v],i)=>{if(d>330||v.towed&&time-v.deadAt>60&&hidden(d,v)||d>120&&loose.length-i>24){unpark(v);fleet.splice(fleet.indexOf(v),1)}});
     // Il traffico si rimpiazza, sempre fuori vista
     if(cars.length<SPARE)for(let i=0;i<25;i++){
       const a=new Agent(null,true);

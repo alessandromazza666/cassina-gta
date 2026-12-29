@@ -87,9 +87,11 @@ const inTheWay=(()=>{
   let list=[],wait=0;
   function update(dt){
     if((wait-=dt)>0)return;wait=.2;list=[];
-    for(const v of fleet)if(v!==D&&!v.agent&&Math.abs(v.x-P.x)<330&&Math.abs(v.z-P.z)<330)list.push({x:v.x,z:v.z,h:v.h,w:SPEC[v.id].width/2,l:SPEC[v.id].length/2,gap:.38});
+    for(const v of fleet)if(v!==D&&(!v.agent||v.agent.halt>0)&&Math.abs(v.x-P.x)<330&&Math.abs(v.z-P.z)<330)list.push({x:v.x,z:v.z,h:v.h,w:SPEC[v.id].width/2,l:SPEC[v.id].length/2,gap:.38,who:v.agent});
+    // chi spinge un passeggino gira attorno anche alle auto in coda; le altre auto invece aspettano
+    for(const c of cars)if(c.still>2&&!(c.halt>0))list.push({x:c.x,z:c.z,h:c.h,w:SPEC[c.m.id].width/2,l:SPEC[c.m.id].length/2,gap:.38,who:c,queue:true});
     for(const p of peds)if(p.pram&&!p.dead)list.push({x:p.x,z:p.z,h:0,w:.4,l:.8,gap:.75,who:p,soft:true});
-    for(const b of impact.bodies)list.push({x:b.p[0],z:b.p[2],h:0,w:.75,l:.75,gap:.3,soft:true});
+    for(const b of impact.bodies)list.push({x:b.p[0],z:b.p[2],h:0,w:.75,l:.75,gap:.3,soft:true,body:true});
     for(const p of peds)if(p.pram&&p.pram.loose)list.push({x:p.pram.x,z:p.pram.z,h:0,w:.4,l:.5,gap:.6,soft:true});
   }
   // Ostacoli nel riferimento della tratta: f davanti a chi guida, o dalla mezzeria verso la sua destra
@@ -105,14 +107,17 @@ const inTheWay=(()=>{
 const LANE=1.55,HALFCAR=.95;
 // Corsia e velocità di un'auto del traffico: aggira la doppia fila, ma prima dà strada a chi arriva
 function overtake(ag,dt){
-  let lane=LANE,near=99,end=0,go=1,low=-9;
+  let lane=LANE,near=99,end=0,go=1,low=-9,cap=LANE;
   inTheWay.ahead(ag,-3,26,(f,o,w,l,s)=>{
+    if(s.queue||s.body&&ag.force>0)return; // ingorgo: si passa comunque, a passo d'uomo
+    // un corpo o un passeggino in mezzo alla strada: se a destra ci si passa, si passa a destra
+    const keep=o+w+s.gap*.5+HALFCAR;if(s.soft&&o>=-.7&&o<.5&&keep<ag.e.w/2-.25){cap=Math.max(cap,keep);low=Math.max(low,keep);if(ag.lane<keep-.15)near=Math.min(near,f-l);return}
     if(o<-.7){low=Math.max(low,o+w+s.gap*.6+HALFCAR);if(ag.lane<low)near=Math.min(near,f-l);return}
     const free=o-w-s.gap-HALFCAR;if(free>=lane&&free>=LANE)return;
     lane=Math.min(lane,free);near=Math.min(near,f-l);end=Math.max(end,f+l)});
   // Occupato anche dall'altro lato: se il varco basta si rientra solo quanto serve,
   // se no si aspetta (di solito è un passeggino che sta girando attorno alla fila)
-  const squeeze=lane<LANE-.3&&lane<low-.15;if(!squeeze&&lane<low)lane=Math.min(LANE,low);
+  const squeeze=lane<LANE-.3&&lane<low-.15;if(!squeeze&&lane<low)lane=Math.min(cap,low);
   const shut=lane<-(ag.e.w/2-.8);if(shut)lane=-(ag.e.w/2-.95);
   const fx=Math.sin(ag.h),fz=Math.cos(ag.h),passing=ag.lane<.6;ag.passing=passing;
   const other=(x,z,h,his)=>{if(Math.cos(h-ag.h)>-.6)return;const dx=x-ag.x,dz=z-ag.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f<0||s>4.5)return;

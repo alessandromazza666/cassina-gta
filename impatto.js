@@ -30,11 +30,12 @@ const impact=(()=>{
   }
 
   /* ---- auto contro corpo ---- */
-  const car={x:0,z:0,h:0,vx:0,vz:0};
+  // Tutte le auto in movimento vicine: quella del giocatore e il traffico
+  let car=null,movers=[],tick=0;
   function touch(b,i,r){
-    const {p,q}=b,k=i*3,S=Math.sin(car.h),C=Math.cos(car.h),dx=p[k]-car.x,dz=p[k+2]-car.z,s=SPEC[D.id],W=s.width/2,L=s.length/2;
+    const {p,q}=b,k=i*3,S=Math.sin(car.h),C=Math.cos(car.h),dx=p[k]-car.x,dz=p[k+2]-car.z,s=SPEC[car.id],W=s.width/2,L=s.length/2;
     const f=dx*S+dz*C,u=dx*C-dz*S;if(Math.abs(f)>L+r||Math.abs(u)>W+r)return false;
-    const y=p[k+1]-b.floor,[top,m]=profile(D.id,f/L);
+    const y=p[k+1]-b.floor,[top,m]=profile(car.id,f/L);
     if(y+r*.5<.24||y>top+r)return false;           // sotto il pianale oppure già sopra
     const slope=m/L,n=Math.hypot(slope,1),up=(top+r-y)/n,front=L+r-f,back=L+r+f,side=W+r-Math.abs(u);
     let nx,ny=0,nz,d;const min=Math.min(up,front,back,side);
@@ -48,7 +49,7 @@ const impact=(()=>{
     const lift=Math.min(d,.09);p[k]+=nx*lift;p[k+1]+=ny*lift;p[k+2]+=nz*lift;
     q[k]=p[k]-vx*H;q[k+1]=p[k+1]-vy*H;q[k+2]=p[k+2]-vz*H;return true;
   }
-  function sub(b,moving){
+  function sub(b,close){
     const {p,q}=b;
     for(let i=0;i<39;i+=3){let vx=p[i]-q[i],vy=p[i+1]-q[i+1],vz=p[i+2]-q[i+2];const v=Math.hypot(vx,vy,vz)/H,k=v>34?34/v:1;
       vx*=k*.9995;vy*=k*.9995;vz*=k*.9995;q[i]=p[i];q[i+1]=p[i+1];q[i+2]=p[i+2];p[i]+=vx;p[i+1]+=vy-G*H*H;p[i+2]+=vz}
@@ -59,10 +60,10 @@ const impact=(()=>{
       hinge(p,0,9,10,1);hinge(p,1,11,12,1);hinge(p,2,5,6,-1);hinge(p,3,7,8,-1);
     }
     for(let i=0;i<13;i++){const k=i*3,r=RAD[i]*(1-.5*b.flat[i<2||i==2||i==3?0:i==4?1:i<7?3:i<9?5:i<11?7:9]);
-      if(moving&&D&&touch(b,i,r))b.hit=true;
+      for(const m of close){car=m;if(touch(b,i,r))b.hit=true}
       const y=b.floor+r;
       if(p[k+1]<y){let vx=p[k]-q[k],vy=p[k+1]-q[k+1],vz=p[k+2]-q[k+2];
-        if(-vy/H>3.2&&i<5&&b.fall<=0){sound.thud(Math.min(8,-vy/H),false);b.fall=.25;if(i==4||b.age>.2)splat(p[k],p[k+2],.16+Math.min(.3,-vy/H*.03))}
+        if(-vy/H>3.2&&i<5&&b.fall<=0){sound.thud(Math.min(8,-vy/H),false,hush(p[k],p[k+2]));b.fall=.25;if(i==4||b.age>.2)splat(p[k],p[k+2],.16+Math.min(.3,-vy/H*.03))}
         p[k+1]=y;vy=vy<0?-vy*.12:vy;const v=Math.hypot(vx,vz),drop=.62*(G*H*H*1.6+Math.max(0,vy*2)),s=v>drop?(v-drop)/v:0;q[k]=p[k]-vx*s;q[k+1]=y-vy;q[k+2]=p[k+2]-vz*s}
     }
   }
@@ -96,18 +97,18 @@ const impact=(()=>{
 
   /* ---- ruote ---- */
   const mid=(p,l)=>{let x=0,y=0,z=0;for(const i of l){x+=p[i*3];y+=p[i*3+1];z+=p[i*3+2]}return[x/l.length,y/l.length,z/l.length]};
-  const WHEEL=[0,0,0,0].map(()=>({wet:0,run:0,on:false}));
-  function wheels(dt){
-    const v=Math.abs(D.speed);if(v<.2)return;const S=Math.sin(D.h),C=Math.cos(D.h);
-    motorPool.hubs(D.id).forEach((h,n)=>{const x=D.x+C*h.x+S*h.z,z=D.z-S*h.x+C*h.z,w=WHEEL[n];let on=false;
+  function wheels(c,dt){
+    const pace=speedOf(c),v=Math.abs(pace);if(v<.2)return;const S=Math.sin(c.h),C=Math.cos(c.h);
+    const WHEEL=c.tread||(c.tread=[0,0,0,0].map(()=>({wet:0,run:0,on:false})));
+    motorPool.hubs(c.id).forEach((h,n)=>{const x=c.x+C*h.x+S*h.z,z=c.z-S*h.x+C*h.z,w=WHEEL[n];let on=false;
       for(const b of bodies){if(Math.abs(b.p[0]-x)>2.2||Math.abs(b.p[2]-z)>2.2)continue;
         PART.forEach(([a,c],i)=>{const A=mid(b.p,a),B=mid(b.p,c);if(Math.min(A[1],B[1])-b.floor>.3)return;
           if(segNear(x,z,[A[0],A[2]],[B[0],B[2]])[0]>(i<1?.3:.2))return;
           on=true;b.asleep=false;b.still=0;if(b.goal[i]<1){b.goal[i]=1;if(i<2){w.wet=7;splat(A[0],A[2],i?.3:.42)}else w.wet=Math.max(w.wet,2.5)}
           // la gomma trascina un poco quello su cui passa
-          for(const j of[...a,...c]){b.q[j*3]-=S*D.speed*.05*H;b.q[j*3+2]-=C*D.speed*.05*H}});}
-      if(on&&!w.on){sound.thud(4+v*.2,false);D.speed*=.97}w.on=on;
-      if(w.wet>0){w.wet-=v*dt;w.run+=v*dt;if(w.run>.34){w.run=0;stain(x,z,D.h,.15*Math.min(1,.35+w.wet/6),.46,0)}}
+          for(const j of[...a,...c]){b.q[j*3]-=S*pace*.05*H;b.q[j*3+2]-=C*pace*.05*H}});}
+      if(on&&!w.on){sound.thud(4+v*.2,false,hush(x,z));slow(c,.97)}w.on=on;
+      if(w.wet>0){w.wet-=v*dt;w.run+=v*dt;if(w.run>.34){w.run=0;stain(x,z,c.h,.15*Math.min(1,.35+w.wet/6),.46,0)}}
     });
   }
   // Quanto si alza una ruota che passa sopra un corpo
@@ -127,43 +128,51 @@ const impact=(()=>{
   function place(i,s){o.position.set(s.x,s.y,s.z);o.rotation.set(0,s.h,0);o.scale.set(s.w*s.k,1,s.l*s.k);o.updateMatrix();stains.setMatrixAt(i,o.matrix);dirty=true}
   const splat=(x,z,r)=>stain(x,z,Math.random()*6.3,r,r*(.7+Math.random()*.5),0);
 
-  /* ---- contatti con il giocatore al volante ---- */
-  const before={car:null,x:0,z:0,h:0};
-  function near(g,x,z){ // davanti o dentro la sagoma?
-    const dx=x-D.x,dz=z-D.z;if(dx*dx+dz*dz>16)return false;const s=SPEC[D.id],S=Math.sin(D.h),C=Math.cos(D.h);
+  /* ---- contatti con le auto in movimento ---- */
+  const slow=(c,k)=>{if(c===D)c.speed*=k;else if(c.agent)c.agent.v*=k};
+  function near(c,x,z){ // davanti o dentro la sagoma?
+    const dx=x-c.x,dz=z-c.z;if(dx*dx+dz*dz>16)return false;const s=SPEC[c.id],S=Math.sin(c.h),C=Math.cos(c.h);
     return Math.abs(dx*C-dz*S)<s.width/2+.2&&Math.abs(dx*S+dz*C)<s.length/2+.24;
   }
-  function kill(g,agent){
-    const v=Math.abs(D.speed),b=strike(g,Math.sin(g.rotation.y)*(agent?agent.v:0),Math.cos(g.rotation.y)*(agent?agent.v:0),agent);
-    if(agent){agent.dead=true;agent.cross=null;agent.lurk=false;agent.v=0;agent.fetch=false;if(agent.pram&&!agent.pram.loose){const p=agent.pram;knock(p)}}
-    else{const i=posts.indexOf(g.post);if(i>=0)posts.splice(i,1)}
-    damage.hit(D,Math.min(6,v*.32),Math.sin(D.h)*Math.sign(D.speed),Math.cos(D.h)*Math.sign(D.speed));D.speed*=.93;D.pitch+=.012;sound.thud(3+v*.45,true);
+  function kill(g,agent,c){
+    const pace=speedOf(c),v=Math.abs(pace),b=strike(g,Math.sin(g.rotation.y)*(agent?agent.v:0),Math.cos(g.rotation.y)*(agent?agent.v:0),agent);
+    if(agent){agent.dead=true;agent.cross=null;agent.lurk=false;agent.v=0;agent.fetch=false;if(agent.pram&&!agent.pram.loose){const p=agent.pram;knock(p,c)}}
+    else if(g!==hero){const i=posts.indexOf(g.post);if(i>=0)posts.splice(i,1)}
+    damage.hit(c,Math.min(6,v*.32),Math.sin(c.h)*Math.sign(pace),Math.cos(c.h)*Math.sign(pace));slow(c,.93);c.pitch+=.012;sound.thud(3+v*.45,true,hush(c.x,c.z));
+    if(c.agent)driver.stop(c.agent,9+Math.random()*7); // chi investe si ferma
     for(const p of peds)if(!p.dead&&Math.hypot(p.x-g.position.x,p.z-g.position.z)<30){p.panic=5+Math.random()*5;if(!p.cross&&!p.lurk)p.flee({x:g.position.x,z:g.position.z})}
     return b;
   }
-  function contacts(){
-    if(!D)return;const v=Math.abs(D.speed),S=Math.sin(D.h),C=Math.cos(D.h);
-    for(const p of peds){if(p.dead||!near(p.m,p.x,p.z))continue;
-      if(v>1.8)kill(p.m,p);else{const b=trafficContact(p.x,p.z,{x:D.x,z:D.z,h:D.h,m:D});if(b){p.x+=b.x;p.z+=b.z}}}
-    for(const p of prams)if(!p.loose){const b=trafficContact(p.x,p.z,{x:D.x,z:D.z,h:D.h,m:D});if(b)knock(p)}
+  function contacts(c){
+    const pace=speedOf(c),v=Math.abs(pace),S=Math.sin(c.h),C=Math.cos(c.h),box={x:c.x,z:c.z,h:c.h,m:c};
+    if(c!==D&&!D&&!P.down&&P.y<1&&v>1.8&&near(c,P.x,P.z)){punch.cancel();hero.position.set(P.x,P.y+(P.up||0)+.12,P.z);P.down={b:kill(hero,null,c),t:0};P.down.b.hero=true;say('Ti hanno investito.')}
+    for(const p of peds){if(p.dead||Math.abs(p.x-c.x)>4||Math.abs(p.z-c.z)>4)continue;
+      if(v>1.8&&near(c,p.x,p.z))kill(p.m,p,c);else{const b=trafficContact(p.x,p.z,box);if(b){p.x+=b.x;p.z+=b.z}}}
+    for(const p of prams)if(!p.loose&&(c===D||v>.6)){const b=trafficContact(p.x,p.z,box);if(b){knock(p,c);if(c.agent)driver.stop(c.agent,4)}}
     // i gruppetti fermi sono ostacoli solidi: a velocità d'urto si toglie l'ostacolo prima che fermi l'auto
-    if(v>2)for(const g of chat){if(g.dead)continue;const dx=g.position.x-D.x,dz=g.position.z-D.z,s=Math.sign(D.speed),f=(dx*S+dz*C)*s,u=Math.abs(dx*C-dz*S);
-      if(u<SPEC[D.id].width/2+.25&&f>-1&&f<SPEC[D.id].length/2+.45+v*.05)kill(g,null)}
+    if(v>2)for(const g of chat){if(g.dead)continue;const dx=g.position.x-c.x,dz=g.position.z-c.z,s=Math.sign(pace),f=(dx*S+dz*C)*s,u=Math.abs(dx*C-dz*S);
+      if(u<SPEC[c.id].width/2+.25&&f>-1&&f<SPEC[c.id].length/2+.45+(c===D?v*.05:0))kill(g,null,c)}
   }
 
   let left=0;
   function update(dt){
-    contacts();if(D&&bodies.length)wheels(dt);
-    const same=before.car===D&&D&&Math.hypot(D.x-before.x,D.z-before.z)<4,from=same?{...before}:D?{x:D.x,z:D.z,h:D.h}:null;
+    tick++;movers.length=0;
+    for(const v of D?[D,...cars.map(a=>a.m)]:cars.map(a=>a.m)){
+      if(v!==D&&!driver.near(v))continue;
+      const p=v.pre,ok=p&&p.tick===tick-1&&Math.hypot(v.x-p.x,v.z-p.z)<4;
+      movers.push({v,id:v.id,x:v.x,z:v.z,h:v.h,vx:0,vz:0,fx:ok?p.x:v.x,fz:ok?p.z:v.z,fh:ok?p.h:v.h});
+      v.pre={x:v.x,z:v.z,h:v.h,tick};contacts(v);if(bodies.length)wheels(v,dt);
+    }
     left=Math.min(left+dt,.06);const steps=Math.floor(left/H);left-=steps*H;
-    if(D&&steps){const vx=(D.x-from.x)/(steps*H),vz=(D.z-from.z)/(steps*H);car.vx=vx;car.vz=vz}
+    if(steps)for(const m of movers){m.vx=(m.v.x-m.fx)/(steps*H);m.vz=(m.v.z-m.fz)/(steps*H);m.turn=Math.atan2(Math.sin(m.v.h-m.fh),Math.cos(m.v.h-m.fh))}
     for(const b of bodies){
       b.age+=dt;b.fall-=dt;
       let busy=false;PART.forEach((_,i)=>{if(b.flat[i]<b.goal[i]){b.flat[i]=Math.min(b.goal[i],b.flat[i]+dt*9);busy=true}});
-      const by=D&&Math.hypot(b.p[0]-D.x,b.p[2]-D.z)<5&&Math.abs(D.speed)>.3;
+      const close=movers.filter(m=>Math.abs(b.p[0]-m.v.x)<7&&Math.abs(b.p[2]-m.v.z)<7);
+      const by=close.some(m=>Math.hypot(b.p[0]-m.v.x,b.p[2]-m.v.z)<5&&Math.abs(speedOf(m.v))>.3);
       if(!b.asleep){
         b.floor=ground(b.p[0],b.p[2]);
-        for(let n=1;n<=steps;n++){if(D){const k=n/steps;car.x=from.x+(D.x-from.x)*k;car.z=from.z+(D.z-from.z)*k;car.h=from.h+Math.atan2(Math.sin(D.h-from.h),Math.cos(D.h-from.h))*k}sub(b,!!D)}
+        for(let n=1;n<=steps;n++){const k=n/steps;for(const m of close){m.x=m.fx+(m.v.x-m.fx)*k;m.z=m.fz+(m.v.z-m.fz)*k;m.h=m.fh+m.turn*k}sub(b,close)}
         // muri, alberi, auto in sosta
         for(const i of[0,1,4,10,12]){const k=i*3,c={x:b.p[k],z:b.p[k+2],y:b.p[k+1]};if(c.y-b.floor<.2&&b.age>1)continue;collide(c,RAD[i]);const X=c.x-b.p[k],Z=c.z-b.p[k+2];if(X||Z){const l=Math.min(1,.25/(Math.hypot(X,Z)||1));b.p[k]+=X*l;b.p[k+2]+=Z*l;b.q[k]=b.p[k];b.q[k+2]=b.p[k+2]}}
         let v=0;for(let i=0;i<39;i++)v=Math.max(v,Math.abs(b.p[i]-b.q[i])/H);
@@ -171,20 +180,19 @@ const impact=(()=>{
         draw(b);
       }else if(busy)draw(b);
       // la pozza si allarga da ferma, sotto busto e testa
-      if(!b.pool&&b.age>.7&&(b.still>.12||b.asleep)){const h=mid(b.p,[2,3]),t=mid(b.p,[4]);b.pool=[stain(h[0],h[2],Math.random()*6,1.05,.82,1),stain(t[0],t[2],Math.random()*6,.72,.6,1)]}
+      if(!b.pool&&!b.hero&&b.age>.7&&(b.still>.12||b.asleep)){const h=mid(b.p,[2,3]),t=mid(b.p,[4]);b.pool=[stain(h[0],h[2],Math.random()*6,1.05,.82,1),stain(t[0],t[2],Math.random()*6,.72,.6,1)]}
     }
     spots.forEach((s,i)=>{if(s.grow&&s.k<1){s.k=Math.min(1,s.k+(1.02-s.k)*dt*.16);place(i,s)}});
     if(dirty){stains.instanceMatrix.needsUpdate=true;dirty=false}
-    if(D)Object.assign(before,{car:D,x:D.x,z:D.z,h:D.h});else before.car=null;
     // i gruppetti tornano solo quando il giocatore è lontano
     for(const g of chat)if(g.dead&&Math.hypot(g.post[0]-P.x,g.post[1]-P.z)>170){free(g);g.position.copy(g.home);g.rotation.set(0,g.home.h,0);posts.push(g.post)}
   }
   // Rimette in piedi il modello, per riusarlo altrove
   function free(g){const i=bodies.findIndex(b=>b.g===g);if(i>=0)bodies.splice(i,1);g.dead=false;g.rotation.set(0,0,0);
     for(const j of g.J)for(const c of j.children)if(c.isMesh)c.scale.set(1,1,1)}
-  return{update,lift,free,bodies,before};
+  return{update,lift,free,bodies};
 })();
-sound.thud=function(v,metal){const c=this.get();if(!c||this.mute)return;const t=c.currentTime,k=Math.min(1,v/9);
-  const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(118,t);o.frequency.exponentialRampToValueAtTime(38,t+.16);g.gain.setValueAtTime(.25+.6*k,t);g.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(g).connect(this.out);o.start(t);o.stop(t+.26);
+sound.thud=function(v,metal,vol=1){if(vol<.04)return;const c=this.get();if(!c||this.mute)return;const t=c.currentTime,k=Math.min(1,v/9);
+  const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(118,t);o.frequency.exponentialRampToValueAtTime(38,t+.16);g.gain.setValueAtTime((.25+.6*k)*vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(g).connect(this.out);o.start(t);o.stop(t+.26);
   const n=Math.floor(c.sampleRate*.12),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,4);
-  const s=c.createBufferSource(),f=c.createBiquadFilter(),q=c.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=metal?1500:420;q.gain.value=(metal?.3:.5)*(.3+.7*k);s.connect(f).connect(q).connect(this.out);s.start(t)};
+  const s=c.createBufferSource(),f=c.createBiquadFilter(),q=c.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=metal?1500:420;q.gain.value=(metal?.3:.5)*(.3+.7*k)*vol;s.connect(f).connect(q).connect(this.out);s.start(t)};

@@ -35,7 +35,7 @@ const punch=(()=>{
     heading=P.h;aim=nearest(assist,cone);
   }
   function press(){
-    if(!on||D||P.y>0||keys.jump||time<duration-buffer)return;
+    if(!on||D||P.down||P.y>0||keys.jump||time<duration-buffer)return;
     if(!sound.mute)sound.get(); // sblocca l'audio durante il gesto dell'utente
     if(time>=duration)start();else queued=true;
   }
