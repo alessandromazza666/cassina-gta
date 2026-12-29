@@ -10,7 +10,7 @@ const centroid=p=>[p.reduce((s,a)=>s+a[0],0)/p.length,p.reduce((s,a)=>s+a[1],0)/
 const scene=new THREE.Scene();
 const solids=[];            // {p, h, bb}: ostacoli per giocatore e telecamera
 const posts=[];             // cerchi [x,z,r]
-const addSolid=(p,h)=>solids.push({p,h,bb:[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))]});
+const addSolid=(p,h)=>{if(h>2.4&&p.length>2)grounded(p);solids.push({p,h,bb:[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))]});};
 
 // Ringhiere e staccionate: si aggiungono ai solidi a città finita, così non spostano alberi e parcheggi
 const rails=[];
@@ -74,6 +74,17 @@ function fac(style,color){const k=style+color;if(!mats[k])mats[k]=new THREE.Mesh
 mats.solid=new THREE.MeshLambertMaterial({vertexColors:true});
 mats.ground=new THREE.MeshLambertMaterial({vertexColors:true});
 mats.roof=new THREE.MeshLambertMaterial({vertexColors:true,map:tex(4,4,g=>{g.fillStyle='#fff';g.fillRect(0,0,4,4)})});
+
+/* Ombra di contatto: una fascia scura e sfumata attorno a ogni edificio, dove il cielo arriva meno */
+mats.contact=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
+  map:tex(4,64,g=>{const d=g.createLinearGradient(0,64,0,0);[[0,.6],[.12,.42],[.35,.19],[.7,.05],[1,0]].forEach(([t,a])=>d.addColorStop(t,`rgba(9,11,18,${a})`));g.clearRect(0,0,4,64);g.fillStyle=d;g.fillRect(0,0,4,64)})});
+function grounded(p){
+  const s=area(p)<0?-1:1,n=p.length,r=1.7,y=.172;
+  const side=i=>{const a=p[i],b=p[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[(b[1]-a[1])/l*s,-(b[0]-a[0])/l*s]};
+  const out=p.map((a,i)=>{const u=side((i+n-1)%n),v=side(i),k=Math.max(.45,1+u[0]*v[0]+u[1]*v[1]);return[a[0]+(u[0]+v[0])/k*r,a[1]+(u[1]+v[1])/k*r]});
+  p.forEach((a,i)=>{const j=(i+1)%n,b=p[j],q=[[b[0],y,b[1]],[a[0],y,a[1]],[out[i][0],y,out[i][1]],[out[j][0],y,out[j][1]]],u=[[1,0],[0,0],[0,1],[1,1]];
+    if(s<0){q.reverse();u.reverse()}quad('contact',...q,'#fff',u)});
+}
 
 /* ---- edifici ---- */
 const PAL={condo:['#e0b98a','#d9c7a2','#c98f63','#e6d3b3','#b9b3a4'],villa:['#f0d08a','#eeb98a','#f3e3c3','#e59f7a','#dfe0cf'],brick:['#b4583c','#a94f38','#c06a48']};
@@ -294,7 +305,7 @@ const surfaces={};
 for(const k in buckets){
   const m=toMesh(buckets[k],mats[k]);
   if(k==='lawn'||k==='bank'||k==='ground'||k==='walk')surfaces[k]=m;
-  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&!k.startsWith('bars')&&k!=='walk'&&k!=='curb';
+  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&!k.startsWith('bars')&&k!=='walk'&&k!=='curb'&&k!=='contact';
   scene.add(m);delete buckets[k];
 }
 {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#3a2a2a',transparent:true,opacity:.45})))}

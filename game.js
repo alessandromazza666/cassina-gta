@@ -1,13 +1,23 @@
 const $=i=>document.getElementById(i),cv=$('c');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
-R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.NoToneMapping;
+R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+// Curva da pellicola: le alte luci si spengono piano invece di tagliarsi, le ombre restano leggibili.
+// Sta nei materiali, senza una passata in più. Cielo e acqua hanno già i colori finali.
+THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',`
+  vec3 CustomToneMapping(vec3 c){
+    c*=toneMappingExposure;
+    c=c*(1.+c*.16)/(1.+c*.62)*1.22;
+    float l=dot(c,vec3(.2126,.7152,.0722));
+    return clamp(mix(vec3(l),c,.93),0.,1.);
+  }`);
+R.toneMapping=THREE.CustomToneMapping;R.toneMappingExposure=1.02;
 const cam=new THREE.PerspectiveCamera(62,1,.2,900);
 const fit=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?74:60;cam.updateProjectionMatrix()};addEventListener('resize',fit);fit();
 
 /* luce di fine pomeriggio */
 scene.fog=new THREE.Fog('#f3c79a',130,430);
-scene.add(new THREE.HemisphereLight('#cfe3f5','#c79a72',1.75));
-const sun=new THREE.DirectionalLight('#ffdfae',2.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:320});sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;scene.add(sun,sun.target);
+scene.add(new THREE.HemisphereLight('#b9d2f2','#a08a6c',1.32));
+const sun=new THREE.DirectionalLight('#ffd9a0',3.7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:320});sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;scene.add(sun,sun.target);
 const SUN=new THREE.Vector3(-95,95,60);
 const sky=makeSky(SUN,scene.fog);
 scene.add(sky);
