@@ -555,43 +555,45 @@ function makeVegetation(scene,sites,surfaces,time,sun){
 
   // Indicizziamo i triangoli effettivi della città, inclusi marciapiedi,
   // parcheggi e scarpate. La quota si interpola nello stesso punto della mesh.
-  const tiles=new Map(),cell=8;
-  function indexSurface(mesh,hard=false,bank=false){
-    const p=mesh.geometry.attributes.position.array;
-    for(let i=0;i<p.length;i+=9){
-      if(hard&&p[i+1]===0)continue; // piano di fondo sotto il prato
+  // Ogni blocco di mappa (il centro, poi i riquadri che si caricano) ha la sua fonte.
+  const cell=8,sources=new Map(),tileKey=(x,z)=>Math.floor(x/cell)*4096+Math.floor(z/cell);
+  function indexSurface(tiles,mesh,kind){
+    if(!mesh)return;
+    const p=mesh.geometry.attributes.position.array,uv=mesh.geometry.attributes.uv.array;
+    for(let i=0,n=0;i<p.length;i+=9,n+=6){
+      // nel suolo la coordinata u dice il tipo: 1 è terreno, il resto è pavimentato
+      const wild=kind==='ground'&&uv[n]>.5&&uv[n]<1.5,hard=kind==='walk'||kind==='ground'&&!wild,bank=kind==='bank';
       const x=p[i],z=p[i+2],x1=p[i+3],z1=p[i+5],x2=p[i+6],z2=p[i+8];
       const det=(x1-x)*(z2-z)-(x2-x)*(z1-z);
       if(Math.abs(det)<.000001)continue;
       const a=(z2-z)/det,b=(x-x2)/det,c=(z-z1)/det,d=(x1-x)/det;
       const y=p[i+1],u=p[i+4]-y,v=p[i+7]-y;
-      const surface={x,z,a,b,c,d,y,bank,sx:a*u+c*v,sz:b*u+d*v};
+      const surface={x,z,a,b,c,d,y,bank,wild,sx:a*u+c*v,sz:b*u+d*v};
       const minX=Math.floor(Math.min(x,x1,x2)/cell),maxX=Math.floor(Math.max(x,x1,x2)/cell);
       const minZ=Math.floor(Math.min(z,z1,z2)/cell),maxZ=Math.floor(Math.max(z,z1,z2)/cell);
       for(let j=minX;j<=maxX;j++)for(let k=minZ;k<=maxZ;k++){
-        const key=j*1024+k;
-        let tile=tiles.get(key);
-        if(hard&&!tile)continue;
         const X=(j+.5)*cell,Z=(k+.5)*cell,dx=X-x,dz=Z-z;
         const f=a*dx+b*dz,g=c*dx+d*dz;
         if(f+cell*.5*(Math.abs(a)+Math.abs(b))<0||g+cell*.5*(Math.abs(c)+Math.abs(d))<0||
           f+g-cell*.5*(Math.abs(a+c)+Math.abs(b+d))>1)continue;
-        if(!tile){
-          tile={x:X,z:Z,grass:[],paving:[]};
-          tiles.set(key,tile);
-        }
+        const key=j*4096+k;let tile=tiles.get(key);
+        if(!tile)tiles.set(key,tile={grass:[],paving:[]});
         (hard?tile.paving:tile.grass).push(surface);
       }
     }
   }
-  indexSurface(surfaces.lawn);indexSurface(surfaces.bank,false,true);
-  // Anche gli alberi sul marciapiede hanno bisogno della quota del suolo.
-  const tileKey=(x,z)=>Math.floor(x/cell)*1024+Math.floor(z/cell);
-  for(const s of sites){
-    const key=tileKey(s.x,s.z);
-    if(!tiles.has(key))tiles.set(key,{grass:[],paving:[]});
+  function addTurf(name,meshes){
+    const tiles=new Map();for(const k of['lawn','bank','ground','walk'])indexSurface(tiles,meshes[k],k);
+    sources.set(name,tiles);for(const key of tiles.keys())if(patches.has(key))dropPatch(key);
   }
-  indexSurface(surfaces.ground,true);
+  function dropTurf(name){sources.delete(name)}
+  function tileAt(key){
+    const out={grass:[],paving:[]};
+    for(const t of sources.values()){const q=t.get(key);if(q){out.grass.push(...q.grass);out.paving.push(...q.paving)}}
+    return out;
+  }
+  const patches=new Map();
+  addTurf('centro',surfaces);
   const heightAt=(s,x,z)=>s?s.y+s.sx*(x-s.x)+s.sz*(z-s.z):-1;
   function topAt(x,z,list){
     let top=null;
@@ -616,7 +618,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
       polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),sites.length);
   const origin=new THREE.Object3D();
   sites.forEach(({x,z,scale,angle},i)=>{
-    const {grass,paving}=tiles.get(tileKey(x,z));
+    const {grass,paving}=tileAt(tileKey(x,z));
     const turf=heightAt(topAt(x,z,grass),x,z),street=heightAt(topAt(x,z,paving),x,z);
     origin.position.set(x,Math.max(0,turf,street)+.003,z);origin.rotation.y=angle;
     origin.scale.set(2.5,1,2.1).multiplyScalar(scale*(street>turf ? .72 : 1));
@@ -626,12 +628,12 @@ function makeVegetation(scene,sites,surfaces,time,sun){
 
   // Le celle condividono un ciuffo. Solo quelle vicine alla telecamera
   // inviano istanze alla GPU, in ordine di distanza massima decrescente.
-  const shape=tuft(),patches=[];
+  const shape=tuft();
   const compact = matchMedia('(pointer:coarse)').matches||innerWidth<700;
   const samples=cell*cell*(compact?14:23),near=7,range=33;
-  for(const [key,tile] of tiles){
-    const {x:X,z:Z,grass,paving}=tile;
-    if(!grass.length||Math.abs(X)>340||Math.abs(Z)>280)continue;
+  function buildPatch(key,X,Z){
+    const {grass,paving}=tileAt(key);
+    if(!grass.length){patches.set(key,null);return}
     const attempts=grass.some(s=>s.bank)?2*samples:samples;
     const blocks=solids.filter(({bb})=>X+cell/2>bb[0]&&X-cell/2<bb[2]&&Z+cell/2>bb[1]&&Z-cell/2<bb[3]);
     const poles=posts.filter(([x,z])=>Math.abs(X-x)<cell/2+1&&Math.abs(Z-z)<cell/2+1);
@@ -645,13 +647,15 @@ function makeVegetation(scene,sites,surfaces,time,sun){
       const x=X+cell*((i*.754877666+startX+.026*rand())%1-.5);
       const z=Z+cell*((i*.569840296+startZ+.026*rand())%1-.5);
       const face=topAt(x,z,grass);
+      // fuori dai prati curati l'erba è più rada e più bassa
       if(!face||(!face.bank&&i>=samples))continue;
       const y=heightAt(face,x,z);
       if(heightAt(topAt(x,z,paving),x,z)>=y)continue;
-      if(!face.bank&&(blocks.some(s=>inPoly(x,z,s.p))||inPoly(x,z,W)))continue;
+      if(!face.bank&&(blocks.some(s=>inPoly(x,z,s.p))||inPoly(x,z,W)||inCanal(x,z)))continue;
       if(poles.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r))continue;
       low=Math.min(low,y);high=Math.max(high,y);
       const patch=Math.sin(.69*x+.27*z+Math.sin(.81*z))*Math.sin(.57*z-.22*x);
+      if(face.wild&&rand()>.8+.25*patch)continue;
       const dry=.19*patch+.18*Math.sin(.28*x+.13*z);
       origins.push(x,y,z,rand()*TAU);
       // Vicino alle radici il prato è più basso e meno fitto.
@@ -660,11 +664,12 @@ function makeVegetation(scene,sites,surfaces,time,sun){
         const d2=(x-s.x)**2+(z-s.z)**2;
         room=Math.min(room,.22+.62*d2/(s.scale*s.scale));
       }
-      growth.push((.81+.52*rand()+.18*patch)*room,clamp(.05+.76*rand()+dry),0);
+      const rough=face.wild?.8+.2*patch:1;
+      growth.push((.81+.52*rand()+.18*patch)*room*rough,clamp((face.wild?.32:.05)+.76*rand()+dry),0);
       slopes.push(Math.round(63.5*face.sx),Math.round(63.5*face.sz));
     }
     const n=origins.length/4;
-    if(!n)continue;
+    if(!n){patches.set(key,null);return}
     for(let i=0;i<n;i++)growth[3*i+2]=near+range*Math.pow(1-i/n,4);
     const g=new THREE.InstancedBufferGeometry();
     g.setIndex(shape.index);
@@ -675,9 +680,24 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     g.boundingSphere=new THREE.Sphere(new V(X,(low+high)*.5,Z),Math.hypot(cell*.72,(high-low)*.5)+1);
     const mesh=new THREE.Mesh(g,blades);
     mesh.name='Erba';mesh.receiveShadow=true;mesh.visible=false;
-    patches.push({mesh,X,Z,n});scene.add(mesh);
+    patches.set(key,{mesh,X,Z,n});scene.add(mesh);
   }
-  tiles.clear();
+  function dropPatch(key){const p=patches.get(key);patches.delete(key);if(p){const g=p.mesh.geometry;scene.remove(p.mesh);g.index=null;for(const k in shape.attributes)g.deleteAttribute(k);g.dispose()}}
+  // I ciuffi nascono poco prima di entrare in vista e spariscono alle spalle
+  const reachCells=Math.ceil((near+range+6)/cell),ring=[];
+  for(let i=-reachCells;i<=reachCells;i++)for(let j=-reachCells;j<=reachCells;j++){const d=Math.hypot(i,j)*cell;if(d<near+range+10)ring.push([i,j,d])}
+  ring.sort((a,b)=>a[2]-b[2]);
+  let clean=0;
+  function sow(x,z){
+    const I=Math.floor(x/cell),J=Math.floor(z/cell);let made=0;
+    for(const [i,j,d]of ring){
+      const key=(I+i)*4096+J+j;if(patches.has(key))continue;
+      buildPatch(key,(I+i+.5)*cell,(J+j+.5)*cell);
+      if(patches.get(key)&&++made>=(d<14?8:2))break;
+    }
+    if(++clean%30)return;
+    for(const key of[...patches.keys()]){const k=((key%4096)+4096+2048)%4096-2048,i=(key-k)/4096;if(Math.hypot(i-I,k-J)*cell>near+range+26)dropPatch(key)}
+  }
 
   // Il braccio della telecamera si accorcia davanti al tronco. Usiamo la
   // distanza continua perché una serie di campioni può saltare un fusto sottile.
@@ -699,7 +719,9 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     updateTrees(cam);
     if(player)focus.set(player.x,player.y+1.15,player.z).applyMatrix4(cam.matrixWorldInverse);
     else focus.set(0,0,0);
-    for(const {mesh,X,Z,n} of patches){
+    sow(cam.position.x,cam.position.z);
+    for(const patch of patches.values()){
+      if(!patch)continue;const {mesh,X,Z,n}=patch;
       const x=Math.max(0,Math.abs(cam.position.x-X)-cell*.5);
       const z=Math.max(0,Math.abs(cam.position.z-Z)-cell*.5);
       const d2=x*x+z*z;
@@ -712,5 +734,5 @@ function makeVegetation(scene,sites,surfaces,time,sun){
       }
     }
   }
-  return {update,clearance};
+  return {update,clearance,addTurf,dropTurf};
 }
