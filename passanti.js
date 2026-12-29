@@ -47,7 +47,7 @@ const pramStep=(()=>{
       p.h+=p.w*dt;p.w*=Math.exp(-dt*2.4);p.vt+=(-p.tilt*60-p.vt*5)*dt;p.tilt=clampN(p.tilt+p.vt*dt,-.4,.4);
       const q={x:p.x,z:p.z,y:0};collide(q,.36);if(Math.hypot(q.x-p.x,q.z-p.z)>.001){p.vx*=.4;p.vz*=.4}p.x=q.x;p.z=q.z;
       // L'auto lo sposta sempre di lato: non può finirci sopra
-      if(D){const b=trafficContact(p.x,p.z,{x:D.x,z:D.z,h:D.h,m:D});if(b){p.x+=b.x;p.z+=b.z;knock(p)}}
+      for(const v of D?[D,...cars.map(a=>a.m)]:cars.map(a=>a.m)){if(Math.abs(v.x-p.x)>4||Math.abs(v.z-p.z)>4)continue;const b=trafficContact(p.x,p.z,{x:v.x,z:v.z,h:v.h,m:v});if(b){p.x+=b.x;p.z+=b.z;if(Math.abs(speedOf(v))>.3||v===D)knock(p,v)}}
     }
     const y=SIDEWALK.height(p.x,p.z,.125);p.y=p.y===undefined||Math.abs(p.y-y)>.5?y:p.y+(y-p.y)*Math.min(1,dt*12);
     p.g.position.set(p.x,p.y,p.z);p.g.rotation.set(0,p.h,p.tilt);p.g.updateMatrix();
@@ -55,11 +55,11 @@ const pramStep=(()=>{
     pramWheels.instanceMatrix.needsUpdate=true;
   };
 })();
-function knock(p){
-  const s=D?D.speed:0,cx=Math.sin(D.h)*s,cz=Math.cos(D.h)*s,out=Math.sign((p.x-D.x)*Math.cos(D.h)-(p.z-D.z)*Math.sin(D.h))||1;
+function knock(p,v){
+  const s=speedOf(v),cx=Math.sin(v.h)*s,cz=Math.cos(v.h)*s,out=Math.sign((p.x-v.x)*Math.cos(v.h)-(p.z-v.z)*Math.sin(v.h))||1;
   const push=1.2+Math.abs(s)*.16;
-  p.vx=cx*.75+Math.cos(D.h)*out*push;p.vz=cz*.75-Math.sin(D.h)*out*push;
-  if(!p.loose){p.loose=true;p.w=out*(1+Math.random()*1.6);p.vt=-out*2.2;sound.thud(Math.min(9,Math.abs(s)),true)}
+  p.vx=cx*.75+Math.cos(v.h)*out*push;p.vz=cz*.75-Math.sin(v.h)*out*push;
+  if(!p.loose){p.loose=true;p.w=out*(1+Math.random()*1.6);p.vt=-out*2.2;sound.thud(Math.min(9,Math.abs(s)),true,hush(p.x,p.z))}
 }
 // Mani sull'impugnatura, qualunque sia la posa del busto
 const holdPram=(()=>{const q=new THREE.Quaternion(),r=new THREE.Quaternion(),e=new THREE.Euler();
@@ -94,6 +94,7 @@ const jaywalk={
 const surprise=(()=>{
   let wait=5,calm=3;
   // La strada davanti al punto è occupata da un'auto del traffico troppo vicina?
+  // Qualcuno, di rado, non guarda: allora dipende dai riflessi di chi guida
   const traffic=p=>cars.some(c=>{const dx=p.x-c.x,dz=p.z-c.z,f=dx*Math.sin(c.h)+dz*Math.cos(c.h);return f>-3&&f<4+c.v*1.7&&Math.abs(dx*Math.cos(c.h)-dz*Math.sin(c.h))<6});
   function stock(){ // qualcuno aspetta sul marciapiede dietro la doppia fila, dove non lo si vede arrivare
     for(const s of sosta.active){
@@ -115,14 +116,14 @@ const surprise=(()=>{
         const dx=p.x-D.x,dz=p.z-D.z,f=dx*fx+dz*fz,l=Math.abs(dx*fz-dz*fx),eta=(f-2)/v;
         if(l>8||f<6||eta<1||eta>(p.lurk?1.9:2.3))continue;
         if(!p.lurk&&(calm>0||Math.random()<.45))continue;
-        if(traffic(p))continue;
+        if(traffic(p)&&(p.pram||Math.random()<.85))continue;
         // chi corre, chi guarda il telefono
         const pace=p.pram?1.5+Math.random()*.5:p.lurk||Math.random()<.65?3.1+Math.random()*1.5:1.5;
         if(jaywalk.start(p,pace,p.lurk)){p.phone=pace<2&&!p.pram;for(const q of sosta.active)if(q.lurker===p){q.used=performance.now();q.lurker=null}calm=3+Math.random()*4;return}
       }
     }else if(calm<0){ // a piedi: la gente attraversa comunque dove capita, e il traffico inchioda
       const p=peds[Math.floor(Math.random()*peds.length)];
-      if(Math.hypot(p.x-P.x,p.z-P.z)<70&&!traffic(p)&&jaywalk.start(p,p.pram?1.4:1.5+Math.random()*2.4,p.lurk)){p.phone=!p.pram&&p.cross.top<2;calm=2+Math.random()*4}
+      if(Math.hypot(p.x-P.x,p.z-P.z)<70&&(!traffic(p)||!p.pram&&Math.random()<.2)&&jaywalk.start(p,p.pram?1.4:1.5+Math.random()*2.4,p.lurk)){p.phone=!p.pram&&p.cross.top<2;calm=2+Math.random()*4}
     }
   }
   return{update};
