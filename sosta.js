@@ -128,7 +128,8 @@ function overtake(ag,dt){
   const err=lane-ag.lane;
   // chi svolta e si trova subito la fila davanti rallenta finché non è nella corsia giusta
   if(near>-1&&Math.abs(err)>.25)go=Math.min(go,clampN((near-2.6)/(Math.abs(err)/1.6+.4)/ag.sp,.2,1));
-  if((shut||squeeze&&ag.held<9)&&near<12&&near>2)go=0;
+  // un passeggino abbandonato non si sposta da solo: dopo l'attesa si passa a passo d'uomo
+  if((shut||squeeze&&ag.held<9)&&!(ag.force>0)&&near<12&&near>2)go=0;
   const rate=Math.min(1.7,ag.v*.65),move=Math.max(-rate*dt,Math.min(rate*dt,err));
   ag.lane+=move;ag.drift=move/dt;
   return go;

@@ -44,6 +44,10 @@ Un urto sopra i 6-7 km/h uccide. La caduta non è un'animazione registrata: il c
 
 Le posizioni delle auto in doppia fila sono inventate. Il sangue è una macchia piatta. I visi battono le palpebre e muovono la bocca quando parlano, ma non hanno altre espressioni.
 
+## Cosa è solido
+
+Pali, lampioni, semafori, cartelli, colonne dei balconi, ringhiere, staccionate e parapetti fermano chi cammina e chi guida, con gli stessi danni degli altri urti. In auto conta la sagoma vera della carrozzeria, spigoli compresi. Un nuovo oggetto sottile va registrato in `posts` (tondo) o con `railing` (lineare), altrimenti si attraversa. Le ringhiere si interrompono dove sbocca una strada.
+
 ## Incidenti del traffico
 
 Anche le auto che non guidi hanno conseguenze. Chi guida vede pedoni e auto, frena con i tempi di una persona e uno su otto si accorge tardi: se non basta, l'investimento è simulato come quelli del giocatore. Chi investe si ferma con le quattro frecce, poi riparte. Le auto si ammaccano tra loro e contro quelle ferme; agli incroci danno la precedenza a destra. Se a piedi vieni investito cadi e ti rialzi dopo qualche secondo: non c'è una barra della vita.
@@ -76,7 +80,7 @@ Le auto del traffico distrutte restano ferme in strada e ne arrivano altre da fu
 - `people/` e `people-data.js`: undici personaggi (forma, pesi, immagini) a tre livelli di dettaglio, generati da `python3 tools/build-people.py`; chi sono e come sono vestiti sta in `tools/people-cast.py`
 - `combat.js`: portata, animazione dei pugni e reazioni dei passanti
 - `anim.js`: movimenti dei personaggi, generati da `python3 tools/retarget.py`
-- `cars.js` genera i modelli 3D di utilitaria, berlina e furgone
+- `cars.js` genera i modelli 3D di utilitaria, citycar, SUV, berlina e furgone
 - `fleet.js` disegna i veicoli e gestisce materiali, riflessi, ruote e fanali
 - `drive.js` gestisce parcheggi, guida, salita e discesa, suoni
 - `danni.js`: urti, tenuta delle auto, fumo e schegge; la deformazione è in `fleet.js`

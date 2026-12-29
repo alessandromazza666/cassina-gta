@@ -168,9 +168,10 @@ const say=(t=>s=>{
 })();
 const townBridge=(x,z)=>COMUNE_ROADS.some(r=>lineNear(x,z,r.p)[0]<r.w/2+.6);
 function blockedWater(x,z){return inPoly(x,z,W)&&!isBridge(x,z)||inCanal(x,z)&&!townBridge(x,z)}
-function collide(o,r){for(let n=0;n<3;n++){let hit=false;
+// thin: solo muri e recinzioni, i pali li controlla chi chiama
+function collide(o,r,thin){for(let n=0;n<3;n++){let hit=false;
   for(const s of solids){if(o.x<s.bb[0]-r||o.x>s.bb[2]+r||o.z<s.bb[1]-r||o.z>s.bb[3]+r||o.y>s.h-.05)continue;const q=[...s.p,s.p[0]],d=lineNear(o.x,o.z,q),ins=inPoly(o.x,o.z,s.p);if(!ins&&d[0]>=r)continue;const l=d[0]||1e-6,k=ins?-(r+d[0]):r-d[0];o.x+=(o.x-d[1])/l*k;o.z+=(o.z-d[2])/l*k;hit=true}
-  for(const [x,z,q] of posts){const dx=o.x-x,dz=o.z-z;if(Math.abs(dx)>3||Math.abs(dz)>3)continue;const l=Math.hypot(dx,dz)||1e-6;if(l<r+q){o.x+=dx/l*(r+q-l);o.z+=dz/l*(r+q-l);hit=true}}
+  if(!thin)for(const [x,z,q] of posts){let dx=o.x-x;const dz=o.z-z;if(Math.abs(dx)>3||Math.abs(dz)>3)continue;const l=Math.hypot(dx,dz)||1e-6;if(l<r+q){if(l<1e-4)dx=l;o.x+=dx/l*(r+q-l);o.z+=dz/l*(r+q-l);hit=true}}
   if(!hit)break}}
 const camHit=(x,y,z)=>y<.25||solids.some(s=>y<s.h+.3&&x>s.bb[0]-.3&&x<s.bb[2]+.3&&z>s.bb[1]-.3&&z<s.bb[3]+.3&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<.25));
 const C={x:0,y:3,z:0,d:5};

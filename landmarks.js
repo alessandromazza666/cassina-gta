@@ -86,7 +86,7 @@ function curvyCondo(b){
         quad('rail',[a[0],y+.12,a[1]],[c[0],y+.12,c[1]],[c[0],y+1.1,c[1]],[a[0],y+1.1,a[1]],'#fff',[[0,0],[n,0],[n,1],[0,1]])}}
     slab(p,H-.15,H+.3,'#eee8dc');
     // montanti sottili a tutta altezza
-    for(const i of[1,2,p.length-2]){const [x,z]=p[i];box(x,H/2,z,.07,H,.07,0,'#efe9de')}
+    for(const i of[1,2,p.length-2]){const [x,z]=p[i];box(x,H/2,z,.07,H,.07,0,'#efe9de');posts.push([x,z,.12])}
   }
   slab(b.p,H,H+.35,'#eee8dc');
   for(const u of[9,22,34]){const [x,z]=at(u,-5);box(x,H+1.5,z,4,2.4,4,-Math.atan2(uz,ux),'#cdbb9e');box(x,H+2.8,z,4.5,.2,4.5,-Math.atan2(uz,ux),'#eee8dc')}
