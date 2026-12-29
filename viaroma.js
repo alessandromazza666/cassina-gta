@@ -40,7 +40,7 @@ function casaCell(key,draw){
   const page=Math.floor(n/CASA_N**2),sheet='casa'+page;n%=CASA_N**2;
   if(!mats[sheet])mats[sheet]=new THREE.MeshLambertMaterial({map:tex(2048,2048,g=>{casa.g[page]=g;g.fillStyle='#cbb';g.fillRect(0,0,2048,2048)})});
   if(fresh){
-    const g=casa.g[page];g.save();g.scale(8/CASA_N,8/CASA_N);g.translate(n%CASA_N*256,Math.floor(n/CASA_N)*256);g.beginPath();g.rect(0,0,256,256);g.clip();draw(g);g.restore();
+    const g=casa.g[page];g.save();g.scale(8/CASA_N,8/CASA_N);g.translate(n%CASA_N*256,Math.floor(n/CASA_N)*256);g.beginPath();g.rect(0,0,256,256);g.clip();cutOut(g,draw);g.restore();
   }
   const e=4/2048,k=1/CASA_N,u=n%CASA_N*k,v=1-Math.floor(n/CASA_N)*k;
   return Object.assign([[u+e,v-k+e],[u+k-e,v-k+e],[u+k-e,v-e],[u+e,v-e]],{sheet});

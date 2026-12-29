@@ -53,7 +53,7 @@ const along=(p,step,off,fn,start=step/2)=>{let d=start;for(let i=1;i<p.length;i+
 /* ---- texture delle facciate ---- */
 const mats={};
 function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
-const glass=(g,x,y,w,h)=>{const k=g.createLinearGradient(x,y,x+w,y+h);k.addColorStop(0,'#5d86a3');k.addColorStop(.5,'#2c4a63');k.addColorStop(1,'#1f3448');g.fillStyle=k;g.fillRect(x,y,w,h);g.fillStyle='#ffffff30';g.beginPath();g.moveTo(x+w*.15,y);g.lineTo(x+w*.4,y);g.lineTo(x+w*.1,y+h);g.lineTo(x,y+h);g.lineTo(x,y+h*.4);g.fill()};
+const glass=(g,x,y,w,h)=>{if(g.holes)g.holes.push([x,y,w,h]);const k=g.createLinearGradient(x,y,x+w,y+h);k.addColorStop(0,'#5d86a3');k.addColorStop(.5,'#2c4a63');k.addColorStop(1,'#1f3448');g.fillStyle=k;g.fillRect(x,y,w,h);g.fillStyle='#ffffff30';g.beginPath();g.moveTo(x+w*.15,y);g.lineTo(x+w*.4,y);g.lineTo(x+w*.1,y+h);g.lineTo(x,y+h);g.lineTo(x,y+h*.4);g.fill()};
 const bricks=(g,c)=>{g.fillStyle=c;g.fillRect(0,0,256,256)}; // i corsi arrivano da materials.js
 const STY={
   // finestre con tapparelle, a due campate diverse
@@ -70,7 +70,10 @@ const STY={
   greenSlits(g,c){slits(g,c,'#3f8f68')},
   glass(g,c){g.fillStyle=c;g.fillRect(0,0,256,256);glass(g,12,20,108,200);glass(g,136,20,108,200)}
 };
-function fac(style,color){const k=style+color;if(!mats[k])mats[k]=new THREE.MeshLambertMaterial({map:tex(256,256,g=>STY[style](g,color))});return k}
+// Le aperture restano segnate nell'alfa: materials.js le incassa nel muro e ci mette il riflesso
+const cutOut=(g,draw)=>{g.holes=[];draw(g);g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.5)';for(const h of g.holes)g.fillRect(...h);g.globalCompositeOperation='source-over';g.holes=null};
+const FAC=matchMedia('(pointer:coarse)').matches?256:512; // su telefono metà lato: un quarto della memoria
+function fac(style,color){const k=style+color;if(!mats[k])mats[k]=new THREE.MeshLambertMaterial({map:tex(FAC,FAC,g=>{g.scale(FAC/256,FAC/256);cutOut(g,g=>STY[style](g,color))})});return k}
 mats.solid=new THREE.MeshLambertMaterial({vertexColors:true});
 mats.ground=new THREE.MeshLambertMaterial({vertexColors:true});
 mats.roof=new THREE.MeshLambertMaterial({vertexColors:true,map:tex(4,4,g=>{g.fillStyle='#fff';g.fillRect(0,0,4,4)})});
@@ -308,4 +311,3 @@ for(const k in buckets){
   m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&!k.startsWith('bars')&&k!=='walk'&&k!=='curb'&&k!=='contact';
   scene.add(m);delete buckets[k];
 }
-{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#3a2a2a',transparent:true,opacity:.45})))}
