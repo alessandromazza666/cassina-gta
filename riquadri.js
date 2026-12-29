@@ -119,18 +119,18 @@ const TOWN=(()=>{
     u.b={...buckets};for(const k in buckets)delete buckets[k];Object.assign(buckets,kept);
     u.solids.push(...solids.slice(s0));u.edges.push(...edges.splice(e0));u.posts.push(...tilePosts);posts.push(...tilePosts);u.plates.push(...plates);
     if(u.done<u.steps.length)return;
-    const g=u.group=new THREE.Group();u.casters=[];u.shade=false;
-    for(const k in u.b){const m=toMesh(u.b[k],mats[k]);m.receiveShadow=true;if(!NOSHADOW.test(k))u.casters.push(m);g.add(m)}
+    const g=u.group=new THREE.Group(),turf={};u.casters=[];u.shade=false;
+    for(const k in u.b){const m=turf[k]=toMesh(u.b[k],mats[k]);m.receiveShadow=true;if(!NOSHADOW.test(k))u.casters.push(m);g.add(m)}
     if(u.edges.length){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(u.edges,3));g.add(new THREE.LineSegments(q,edgeMat))}
     for(const q of u.plates)g.add(q);
-    g.traverse(m=>{m.matrixAutoUpdate=false;m.updateMatrix()});scene.add(g);u.b=u.edges=u.plates=null;
+    g.traverse(m=>{m.matrixAutoUpdate=false;m.updateMatrix()});scene.add(g);u.b=u.edges=u.plates=null;vegetation.addTurf(u.key,turf);
   }
   const edgeMat=new THREE.LineBasicMaterial({color:'#3a2a2a',transparent:true,opacity:.45});
   const open=u=>Object.assign(u,{done:0,b:{},solids:[],posts:[],edges:[],plates:[],group:null});
   function close(u){
     const gone=new Set([...u.solids,...u.posts]);for(const a of[solids,posts])for(let i=a.length-1;i>=0;i--)if(gone.has(a[i]))a.splice(i,1);
     if(u.group){scene.remove(u.group);u.group.traverse(m=>m.geometry&&m.geometry.dispose())}
-    SIDEWALK.drop(u.key);if(u.laying){u.steps.splice(2,u.laying);u.laying=0}u.done=undefined;u.group=u.b=u.solids=u.posts=null;
+    SIDEWALK.drop(u.key);vegetation.dropTurf(u.key);if(u.laying){u.steps.splice(2,u.laying);u.laying=0}u.done=undefined;u.group=u.b=u.solids=u.posts=null;
   }
   const IN=340,OUT=470,SHADE=70; // metri dal giocatore: si carica, si libera, fa ombra
   // all: costruisce subito tutto quello che è entro radius (avvio e spostamenti lontani)

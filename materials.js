@@ -37,7 +37,9 @@
     'uniform sampler2D asphalt,soil,paving;',`
     vec3 d;
     if(dKind>1.5)d=grain(paving,dPos.xz,1.8,.35);
-    else if(dKind>.5)d=grain(soil,dPos.xz,2.6,.75);
+    else if(dKind>.5){ // terreno: erba a chiazze, più verde o più secca
+      d=grain(soil,dPos.xz,2.6,.75);float patchy=smoothstep(.36,.6,texture2D(soil,dPos.xz/41.).g*.6+texture2D(soil,dPos.zx/13.7).g*.4);
+      d*=mix(vec3(.62,.86,.47),vec3(.9,.92,.72),patchy);}
     else d=grain(asphalt,dPos.xz,3.6,.55);
     diffuseColor.rgb*=d;`);
   patch(mats.walk,'marciapiede',{asphalt:photo.asphalt},'uniform sampler2D asphalt;',
