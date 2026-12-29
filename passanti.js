@@ -63,7 +63,7 @@ function knock(p,v){
 }
 // Mani sull'impugnatura, qualunque sia la posa del busto
 const holdPram=(()=>{const q=new THREE.Quaternion(),r=new THREE.Quaternion(),e=new THREE.Euler();
-  return g=>{const J=g.J;q.copy(J[0].quaternion).invert();
+  return g=>{const J=g.J;g.grip=true;q.copy(J[0].quaternion).invert();
     for(const [i,s]of[[2,-1],[4,1]]){J[i].quaternion.copy(q).multiply(r.setFromEuler(e.set(-.3,0,s*.05)));J[i+1].quaternion.setFromEuler(e.set(-1.0,0,-s*.12))}}})();
 
 /* ---- attraversamenti ---- */
