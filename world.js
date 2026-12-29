@@ -12,6 +12,10 @@ const solids=[];            // {p, h, bb}: ostacoli per giocatore e telecamera
 const posts=[];             // cerchi [x,z,r]
 const addSolid=(p,h)=>solids.push({p,h,bb:[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))]});
 
+// Ringhiere e staccionate: si aggiungono ai solidi a città finita, così non spostano alberi e parcheggi
+const rails=[];
+const railing=(a,b,h=1.1,w=.08)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=(b[1]-a[1])/l*w,z=-(b[0]-a[0])/l*w;rails.push([[[a[0]+x,a[1]+z],[b[0]+x,b[1]+z],[b[0]-x,b[1]-z],[a[0]-x,a[1]-z]],h])};
+
 /* ---- geometrie unite per materiale ---- */
 const buckets={};
 const B=k=>buckets[k]||(buckets[k]={p:[],n:[],u:[],c:[]});
@@ -218,7 +222,7 @@ function bridgeDeck(r,overWater,margin) {
 }
 for(const r of MAP.roads)if(r.t===2||r.t===7)bridgeDeck(r,(x,z)=>inPoly(x,z,W),r.t===2?4.18:.1);
 for(const r of COMUNE_ROADS)if(r.t<4)bridgeDeck(r,inCanal,.1);
-MAP.roads.filter(r=>r.t==2).forEach(r=>{for(const s of[-1,1])along(r.p,1.5,s*(r.w/2+2),(x,z,ry)=>{if(inPoly(x,z,W)){box(x,.65,z,.18,1.1,1.6,ry,'#3f6b4f')}},.2)});
+MAP.roads.filter(r=>r.t==2).forEach(r=>{for(const s of[-1,1])along(r.p,1.5,s*(r.w/2+2),(x,z,ry)=>{if(inPoly(x,z,W)){box(x,.65,z,.18,1.1,1.6,ry,'#3f6b4f');const u=Math.sin(ry)*.8,v=Math.cos(ry)*.8;railing([x-u,z-v],[x+u,z+v],1.2,.1)}},.2)});
 
 /* ---- scritte ---- */
 const label=(t,w,h,bg,fg,px=120)=>new THREE.MeshLambertMaterial({map:tex(Math.round(px*w/h),px,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle=fg;g.lineWidth=px*.04;g.strokeRect(px*.05,px*.05,W-px*.1,H-px*.1);g.fillStyle=fg;let s=px*.62;do{g.font=`800 ${s}px "Barlow Condensed","Arial Narrow",sans-serif`;s*=.94}while(g.measureText(t).width>W*.9);g.textAlign='center';g.textBaseline='middle';g.fillText(t,W/2,H/2+px*.03)})});
@@ -231,7 +235,7 @@ wallSign(80,40,'MUNICIPIO',9,1.3,4.1,'#f3eee2','#7a2f22',muni);
 for(const [x,z,t,bg] of[[-44,-97,'GELATERIA','#e2688a'],[-97,-90,'PANETTERIA','#b9772d'],[88,3,'BAR','#c7402d'],[62,123,'BAR','#2b5f93'],[215,31,'PUB','#2f5d3a'],[187,46,'PIZZERIA','#c7402d'],[40,76,'MACELLERIA','#a33131'],[47,92,'PANIFICIO','#b9772d'],[59,65,'BANCA','#23557a'],[53,101,'EDICOLA','#d98a1f'],[49,152,'FRUTTA E VERDURA','#3f8b4a'],[-193,138,'POSTE','#d9b21f'],[-88,-148,'TABACCHI','#23365e']])wallSign(x,z,t,4,.75,3.35,bg,'#fff');
 // targhe delle vie
 const done={};MAP.roads.forEach(r=>{if(r.n<0||r.t>3)return;const nm=MAP.names[r.n];for(const e of[0,1]){const a=e?r.p.at(-1):r.p[0],b=e?r.p.at(-2):r.p[1];if((done[nm]||0)>=3||Math.abs(a[0])>290||Math.abs(a[1])>225)continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<14)continue;const dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,o=r.w/2+1.7;let x=a[0]+dx*9-dz*o,z=a[1]+dz*9+dx*o;if(nearRoad(x,z,.3)||solids.some(s=>inPoly(x,z,s.p)))continue;done[nm]=(done[nm]||0)+1;
-  box(x,1.45,z,.1,2.9,.1,0,'#6b7078');const w=Math.max(1.8,nm.length*.115),ry=Math.atan2(dx,dz),m=label(nm,w,.42,'#f6f3ea','#1f3f86',96);plate(x+dx*.07,2.7,z+dz*.07,ry,w,.42,m);plate(x-dx*.07,2.7,z-dz*.07,ry+Math.PI,w,.42,m)}});
+  box(x,1.45,z,.1,2.9,.1,0,'#6b7078');posts.push([x,z,.15]);const w=Math.max(1.8,nm.length*.115),ry=Math.atan2(dx,dz),m=label(nm,w,.42,'#f6f3ea','#1f3f86',96);plate(x+dx*.07,2.7,z+dz*.07,ry,w,.42,m);plate(x-dx*.07,2.7,z-dz*.07,ry+Math.PI,w,.42,m)}});
 for(const [x,y,z,ry,w,h,t]of SIGNS)plate(x,y,z,ry,w,h,label(t,w,h,'#f4f2ea','#23282d'));
 // totem e insegna della metro
 {const [x,z]=[-69,-128];box(x,2.6,z,.35,5.2,.35,0,'#40464f');box(x,4.6,z,1.7,1.7,.3,.5,'#c7402d');const m=label('METRO',1.6,1.6,'#c7402d','#fff');for(const s of[0,Math.PI])plate(x+Math.sin(.5+s)*.17,4.6,z+Math.cos(.5+s)*.17,.5+s,1.6,1.6,m);posts.push([x,z,.4]);
@@ -285,6 +289,7 @@ MAP.parking.forEach(p=>{const q=p.slice();let bi=0,bl=0;for(let i=1;i<q.length;i
 /* ---- mesh finali ---- */
 const toMesh=(b,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));return new THREE.Mesh(g,m)};
 furnishMazzini();placeSignals();furnishSigns();
+for(const [p,h]of rails){addSolid(p,h);solids.at(-1).yard=true}
 const surfaces={};
 for(const k in buckets){
   const m=toMesh(buckets[k],mats[k]);

@@ -44,6 +44,10 @@ Un urto sopra i 6-7 km/h uccide. La caduta non è un'animazione registrata: il c
 
 Le posizioni delle auto in doppia fila sono inventate. Il sangue è una macchia piatta. I visi battono le palpebre e muovono la bocca quando parlano, ma non hanno altre espressioni.
 
+## Cosa è solido
+
+Pali, lampioni, semafori, cartelli, colonne dei balconi, ringhiere, staccionate e parapetti fermano chi cammina e chi guida, con gli stessi danni degli altri urti. In auto conta la sagoma vera della carrozzeria, spigoli compresi. Un nuovo oggetto sottile va registrato in `posts` (tondo) o con `railing` (lineare), altrimenti si attraversa. Le ringhiere si interrompono dove sbocca una strada.
+
 ## Incidenti del traffico
 
 Anche le auto che non guidi hanno conseguenze. Chi guida vede pedoni e auto, frena con i tempi di una persona e uno su otto si accorge tardi: se non basta, l'investimento è simulato come quelli del giocatore. Chi investe si ferma con le quattro frecce, poi riparte. Le auto si ammaccano tra loro e contro quelle ferme; agli incroci danno la precedenza a destra. Se a piedi vieni investito cadi e ti rialzi dopo qualche secondo: non c'è una barra della vita.
