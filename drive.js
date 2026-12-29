@@ -4,7 +4,9 @@
 const SPEC={
   sedan:{id:'sedan',maxSpeed:32,maxReverse:8,accel:12,brake:24,steerRate:1.5,grip:.84,length:4.4,width:1.8,height:1.46},
   hatch:{id:'hatch',maxSpeed:26,maxReverse:8,accel:10,brake:22,steerRate:1.7,grip:.87,length:3.87,width:1.76,height:1.5},
-  van:{id:'van',maxSpeed:21,maxReverse:6,accel:7,brake:24,steerRate:1.25,grip:.93,length:4.92,width:1.96,height:2.07}};
+  van:{id:'van',maxSpeed:21,maxReverse:6,accel:7,brake:24,steerRate:1.25,grip:.93,length:4.92,width:1.96,height:2.07},
+  city:{id:'city',maxSpeed:24,maxReverse:8,accel:9,brake:22,steerRate:1.8,grip:.87,length:3.62,width:1.66,height:1.56},
+  suv:{id:'suv',maxSpeed:29,maxReverse:8,accel:10.5,brake:23,steerRate:1.45,grip:.86,length:4.32,width:1.83,height:1.65}};
 const FEEL={rolling:1.6,drag:.0016,drift:.42,steerResponse:20,hbDrift:.82,lateralDamp:7,hbDecel:16,lowSteer:.55,fullSpeed:2.5,stability:.55,subStep:.5,radius:.95,wallSlide:.35,hbYaw:1.5};
 const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
 
@@ -34,7 +36,7 @@ function updateTrafficCar(agent,goal,dt){
 const hull=(v,m=0)=>{const s=SPEC[v.id],a=s.width/2+m,b=s.length/2+m,S=Math.sin(v.h),C=Math.cos(v.h);return[[-a,-b],[a,-b],[a,b],[-a,b]].map(([p,q])=>[v.x+S*q+C*p,v.z+C*q-S*p])};
 function park(v){v.speed=v.lat=v.roll=v.pitch=v.acc=v.turn=0;v.braking=false;addSolid(hull(v),SPEC[v.id].height);v.solid=solids.at(-1)}
 const unpark=v=>{const i=solids.indexOf(v.solid);if(i>=0)solids.splice(i,1);v.solid=null};
-const pickType=()=>{const r=rnd();return r<.6?'hatch':r<.85?'sedan':'van'};
+const pickType=()=>{const r=rnd();return r<.27?'hatch':r<.52?'city':r<.76?'suv':r<.88?'sedan':'van'};
 // I posti sono disegnati prima di conoscere il modello. Se il suo ingombro
 // taglia un albero o un lampione, passa allo stallo libero più vicino nella
 // stessa fila. Nessuna nuova estrazione casuale per passanti e traffico.

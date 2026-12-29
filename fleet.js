@@ -1,4 +1,4 @@
-// Vernice, dettagli, riflessi e disegno delle auto. I tre modelli condividono
+// Vernice, dettagli, riflessi e disegno delle auto. I cinque modelli condividono
 // le stesse mappe e i materiali. Tutte le texture nascono qui nel browser.
 function makeMotorPool(scene,fleet,specs){
   const small=matchMedia('(pointer:coarse)').matches||innerWidth<700;
@@ -86,7 +86,7 @@ function makeMotorPool(scene,fleet,specs){
       torn=shock=0.;
       float kind=floor(dents.x*.5+.001),nose=dents.x-2.*kind;
       if(nose+dents.y+dents.z+dents.w<.004)return p;
-      vec2 size=kind<.5?vec2(.88,1.935):kind<1.5?vec2(.9,2.2):vec2(.98,2.46);
+      vec2 size=kind<.5?vec2(.88,1.935):kind<1.5?vec2(.9,2.2):kind<2.5?vec2(.98,2.46):kind<3.5?vec2(.83,1.81):vec2(.915,2.16);
       vec3 q=p*vec3(5.3,6.7,5.9)+seed*1.7;
       float a=sin(q.x+1.3*sin(q.y))*sin(q.y+q.z*.6),b=sin(q.x*2.7+q.z*2.1)*sin(q.y*2.9-q.z*1.7);
       float n=.62*a+.38*b,high=smoothstep(.35,1.,p.y);
@@ -248,16 +248,21 @@ function makeMotorPool(scene,fleet,specs){
           if(typeId==CAR_PAINT){
             // Metalizzato e trasparente. Il cielo illumina le superfici rivolte
             // verso l'alto, mentre la parte inferiore della portiera riflette la strada.
-            vec3 env=reflectedStreet(normal,.38);
+            // Sotto il trasparente la vernice è opaca: solo una parte del colore è metallica
+            // e riflette la strada sfocata. Il trasparente riflette poco di fronte, molto di taglio.
+            float facing=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+            float coatF=.045+.955*pow(1.-facing,5.);
+            vec3 env=reflectedStreet(normal,.2),soft=reflectedStreet(normal,3.6);
             vec3 base=diffuseColor.rgb;
             float face=clamp((vec4(normal,0.)*viewMatrix).y*.55+.54,.05,1.);
-            float low=smoothstep(.15,.82,vSurface.y);
-            float pearl=smoothstep(.5,.996,face);
-            vec3 sheen=base*(.79+.31*face)*env;
-            vec3 pigment=mix(base,base*base,.29);
-            outgoingLight=outgoingLight*(.47+.235*face)+sheen+.061*pigment;
-            outgoingLight=mix(outgoingLight,env,.101+.55*grazing+.026*pearl);
-            outgoingLight*=.5+.37*low;
+            float low=smoothstep(.12,.7,vSurface.y),pearl=smoothstep(.5,.996,face);
+            float flake=.42*(1.-.75*smoothstep(.45,.8,min(base.r,min(base.g,base.b))));
+            // polvere di strada: più chiara e opaca in basso, a chiazze
+            float dust=(1.-smoothstep(.2,.62,vSurface.y))*(.35+.65*grit(vSurface.zy*vec2(3.,7.)))*.34;
+            outgoingLight=(outgoingLight-reflectedLight.directSpecular)*(.8-.3*flake)+base*soft*(.1+flake*(.7+.5*facing));
+            outgoingLight*=.62+.38*low;
+            outgoingLight=mix(outgoingLight,vec3(.44,.4,.34)*(.35+.65*face),dust);
+            outgoingLight+=env*coatF*(1.-.8*dust)*(1.-.6*vTorn)+reflectedLight.directSpecular*(1.-dust*2.);
             // Punti metallici rari nella vernice visibili solo a distanza ravvicinata.
             float nearPaint=1.-smoothstep(.72,2.95,length(vViewPosition));
             if(nearPaint>0.){
@@ -268,7 +273,8 @@ function makeMotorPool(scene,fleet,specs){
             }
           }else if(typeId==CAR_METAL){
             vec3 env=reflectedStreet(normal,1.3);
-            outgoingLight=outgoingLight*.46+env*(.32+.34*diffuseColor.rgb+.19*grazing);
+            env=mix(env,vec3(dot(env,vec3(.3,.59,.11))),.55); // l'alluminio è neutro, non prende il giallo della strada
+            outgoingLight=outgoingLight*vec3(.3,.31,.33)+env*(.12+.42*diffuseColor.rgb+.19*grazing);
           }else if(typeId==CAR_BLACK||typeId==CAR_LENS||typeId==CAR_MIRROR){
             vec3 env=reflectedStreet(normal,-.15);
             float strength=typeId==CAR_MIRROR?.83:typeId==CAR_BLACK?.073:.18;
@@ -484,7 +490,7 @@ function makeMotorPool(scene,fleet,specs){
         parts.push(mesh);
       }
       const [body,pane,wheels]=parts;
-      const item={body,pane,wheels,parts,state,dents,kind:id==='hatch'?0:id==='sedan'?2:4,hubs:model.hubs,span:CarModels.wheelbase(id),n:0};
+      const item={body,pane,wheels,parts,state,dents,kind:2*['hatch','sedan','van','city','suv'].indexOf(id),hubs:model.hubs,span:CarModels.wheelbase(id),n:0};
       groups[id].push(item);pools.push(item);
     }
   }

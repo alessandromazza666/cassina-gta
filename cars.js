@@ -98,19 +98,26 @@ const CarModels=(()=>{
       back:.988,front:.762,cowl:.947,rearDeck:1.006,corner:.197},
     van:{axles:[-1.55,1.557],radius:.351,track:.835,tyre:.221,
       glass:[-2.332,1.644],roof:[-2.262,.846],pillar:-.065,roofWidth:.86,
-      back:1.148,front:.928,cowl:1.13,rearDeck:1.148,corner:.114}
+      back:1.148,front:.928,cowl:1.13,rearDeck:1.148,corner:.114},
+    // citycar alta e corta, e SUV compatto: stessa costruzione a due volumi della hatch
+    city:{axles:[-1.105,1.165],radius:.297,track:.713,tyre:.186,
+      glass:[-1.6,1.03],roof:[-1.43,.3],pillar:-.2,roofWidth:.655,
+      back:.975,front:.79,cowl:.957,rearDeck:.99,corner:.165},
+    suv:{axles:[-1.27,1.345],radius:.358,track:.782,tyre:.236,foot:.222,
+      glass:[-1.93,.93],roof:[-1.52,.16],pillar:-.3,roofWidth:.7,
+      back:1.08,front:.873,cowl:1.045,rearDeck:1.1,corner:.2}
   };
   function build(spec,detail){
-    const id=spec.id,van=id==='van',hatch=id==='hatch',sedan=id==='sedan';
+    const id=spec.id,van=id==='van',hatch=id==='hatch'||id==='city'||id==='suv',rugged=van||id==='suv',sedan=id==='sedan';
     const high=detail===2,mid=detail>0,N=(a,b,c=1)=>high?a:mid?b:c;
     const shape=shapes[id],{axles,radius:R,track,tyre}=shape;
     const len=spec.length/2,wide=spec.width/2,H=spec.height;
     const shell=new Panels(),windows=new Panels(),wheel=new Panels();
     const [rear,front]=shape.glass,[rearTop,frontTop]=shape.roof;
-    const end=len-shape.corner,foot=van?.211:.166,arch=R+(van?.061:.051);
+    const end=len-shape.corner,foot=shape.foot||(van?.211:.166),arch=R+(van?.061:.051);
     const rearOverhang=-axles[0]+arch;
     const floor=z=>foot+(van?.067:.073)*smooth(rearOverhang-.014,end+.02,-z);
-    const roofPaint=hatch?black:paint;
+    const roofPaint=id==='hatch'?black:paint;
     const top=z=>{
       if(z>front)return mix(shape.cowl,shape.front,pow((z-front)/(end-front),1.48));
       if(z<rear)return mix(shape.rearDeck,shape.back,pow((rear-z)/(end+rear),1.42));
@@ -180,13 +187,13 @@ const CarModels=(()=>{
         shell.grid(voids,path,1,(i,t)=>{const a=lip(i,0);a[0]=mix(a[0],s*(track-.207),t);return a});
         shell.grid(voids,path,1,(i,t)=>[s*(track-.206),mix(foot,edge[i][1],t),edge[i][0]]);
         if(mid){
-          shell.grid(van?mould:paint,path,1,(i,t)=>lip(i,t*(van?.031:.024)));
+          shell.grid(rugged?mould:paint,path,1,(i,t)=>lip(i,t*(van?.031:rugged?.052:.024)));
           shell.grid(shut,path,1,(i,t)=>{const p=lip(i,0);p[0]-=s*.016*t;p[1]-=.008*t;return p});
-          if(high)shell.tube(van?mould:paint,path.map(i=>lip(i,.022)),.005,4);
+          if(high)shell.tube(rugged?mould:paint,path.map(i=>lip(i,rugged&&!van?.05:.022)),.005,4);
         }
       }
       const a=axles[0]+arch,b=axles[1]-arch;
-      shell.grid(van?mould:black,5,1,(t,k)=>side(s,mix(a,b,t),foot+k*(van?.125:.062),.009));
+      shell.grid(rugged?mould:black,5,1,(t,k)=>side(s,mix(a,b,t),foot+k*(rugged?.125:.062),.009));
       if(mid)shell.band(sedan?alu:paint,8,(t,k)=>side(s,mix(a,b,t),foot+.038+.014*k+.018*(1-t)**3,.016));
     }
     shell.box(voids,0,foot+.027,0,2*(track-.18),.066,2*end-.054);
@@ -269,6 +276,7 @@ const CarModels=(()=>{
           patch(shell,black,quarter,t=>quarter(t)+.014,ts,1,.005);
         }
       }
+      if(high&&id==='suv')shell.tube(alu,seq(8).map(k=>{const p=onSide(mix(.12,.86,k),.985,-.03);p[1]+=.05*sin(PI*k)**.35-.005;return p}),.014,5);
       if(mid){
         const edgeC=sedan?chrome:black;
         patch(shell,edgeC,van?frontB:backEdge,frontEdge,[.024,.049],N(18,8),.009);
