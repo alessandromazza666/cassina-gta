@@ -101,6 +101,21 @@ function trafficContact(x,z,c,vehicle=null){
   }
   return {x:nx*min,z:nz*min,nx,nz};
 }
+// Pali, alberi e cartelli contro la sagoma vera dell'auto, spigoli compresi: i tre cerchi
+// usati per i muri lasciavano passare un palo negli angoli del cofano.
+function postContact(v){
+  const s=SPEC[v.id],W=s.width/2,L=s.length/2,S=Math.sin(v.h),C=Math.cos(v.h);let X=0,Z=0;
+  for(const [x,z,r]of posts){
+    const dx=x-v.x-X,dz=z-v.z-Z;if(Math.abs(dx)>4||Math.abs(dz)>4)continue;
+    const u=dx*C-dz*S,f=dx*S+dz*C,cu=clampN(u,-W,W),cf=clampN(f,-L,L);let nu=u-cu,nf=f-cf,d=Math.hypot(nu,nf),k;
+    if(d>=r)continue;
+    if(d>1e-6){k=r-d;nu/=d;nf/=d}
+    else if(W-Math.abs(u)<L-Math.abs(f)){nu=Math.sign(u)||1;nf=0;k=W-Math.abs(u)+r}
+    else{nu=0;nf=Math.sign(f)||1;k=L-Math.abs(f)+r}
+    X-=(C*nu+S*nf)*k;Z-=(C*nf-S*nu)*k;
+  }
+  return X||Z?[X,Z]:null;
+}
 let steerState=0;
 function stepDrive(v,thr,steer,hb,dt){const S=damage.spec(v),F=FEEL;let s=v.speed;
   if(thr>.01)s=s<-1e-6?Math.min(0,s+S.brake*thr*dt):s+S.accel*thr*(.25+.75*clampN(1-s/S.maxSpeed,0,1))*dt;
@@ -114,7 +129,10 @@ function stepDrive(v,thr,steer,hb,dt){const S=damage.spec(v),F=FEEL;let s=v.spee
   let lat=(-s*Math.sin(dy)+v.lat*Math.cos(dy))*(hb?F.hbDrift:F.drift)*Math.exp(-F.lateralDamp*S.grip*(hb?.3:1)*dt);
   v.speed=s;v.lat=lat;const vx=fx*s+lx*lat,vz=fz*s+lz*lat,n=Math.max(1,Math.ceil(Math.hypot(vx,vz)*dt/F.subStep)),r=S.width/2*F.radius,sp=S.length/2-r;let hit=0,crash=0,cx=0,cz=0,struck=null;
   for(let i=0;i<n;i++){const ox=v.x,oz=v.z,oh=v.h;v.x+=vx*dt/n;v.z+=vz*dt/n;let px=0,pz=0,wet=false,other=null,ov=0;
-    for(let q=0;q<2;q++)for(const d of[-sp,0,sp]){const o={x:v.x+Math.sin(v.h)*d,z:v.z+Math.cos(v.h)*d,y:0},cx=o.x,cz=o.z;collide(o,r);if(blockedWater(o.x,o.z))wet=true;const mx=o.x-cx,mz=o.z-cz;v.x+=mx;v.z+=mz;px+=mx;pz+=mz}
+    for(let q=0;q<2;q++)for(const d of[-sp,0,sp]){const o={x:v.x+Math.sin(v.h)*d,z:v.z+Math.cos(v.h)*d,y:0},cx=o.x,cz=o.z;collide(o,r,true);if(blockedWater(o.x,o.z))wet=true;const mx=o.x-cx,mz=o.z-cz;v.x+=mx;v.z+=mz;px+=mx;pz+=mz}
+    // spigoli contro muretti e recinzioni
+    for(const a of[-1,1])for(const b of[-1,1]){const U=a*(S.width/2-.15),K=b*(S.length/2-.15),o={x:v.x+Math.sin(v.h)*K+Math.cos(v.h)*U,z:v.z+Math.cos(v.h)*K-Math.sin(v.h)*U,y:0},x=o.x,z=o.z;collide(o,.13,true);const mx=o.x-x,mz=o.z-z;v.x+=mx;v.z+=mz;px+=mx;pz+=mz}
+    const pole=postContact(v);if(pole){v.x+=pole[0];v.z+=pole[1];px+=pole[0];pz+=pole[1]}
     for(const c of cars){
       const bump=trafficContact(v.x,v.z,c,v);
       if(!bump)continue;

@@ -251,8 +251,8 @@ function hedge(x0,x1,o,h=1.5,w=1.1){
 function lowFence(x0,x1,o,rail){
   const n=Math.round((x0-x1)/2.5);
   for(let i=0;i<n;i++){const a=romaAt(x0+(x1-x0)*i/n,o),b=romaAt(x0+(x1-x0)*(i+1)/n,o),l=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=-Math.atan2(b[1]-a[1],b[0]-a[0]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
-    if(rail){box(a[0],.4,a[1],.12,.8,.12,ry,'#7d8488');box(m[0],.68,m[1],l,.32,.08,ry,'#b9bfc2');continue}
-    box(a[0],.55,a[1],.13,1.1,.13,ry,'#6e5138');box(m[0],1.02,m[1],l,.11,.11,ry,'#7b5c40');
+    if(rail){box(a[0],.4,a[1],.12,.8,.12,ry,'#7d8488');box(m[0],.68,m[1],l,.32,.08,ry,'#b9bfc2');railing(a,b,.9);continue}
+    box(a[0],.55,a[1],.13,1.1,.13,ry,'#6e5138');box(m[0],1.02,m[1],l,.11,.11,ry,'#7b5c40');railing(a,b);
     for(const [u,v]of[[a,b],[b,a]])for(const s of[1,-1]){const q=[[u[0],.15,u[1]],[v[0],.9,v[1]],[v[0],1,v[1]],[u[0],.25,u[1]]];quad('solid',...(s>0?q:q.reverse()),'#7b5c40')}}
 }
 // Distributore: pensilina, pilastri, colonnine e chiosco
@@ -280,7 +280,7 @@ function romaEnds(){
   hedge(-185,-203,7.6,1.7);hedge(-226,-338,7,1.5);hedge(-356,-393,7,1.5);
   {const a=romaAt(-340,10),b=romaAt(-354,10),l=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=-Math.atan2(b[1]-a[1],b[0]-a[0]);
     box((a[0]+b[0])/2,1.6,(a[1]+b[1])/2,l,3.2,.4,ry,'#a39d92');addSolid(romaLot(-340,-354,9.7,10.3,10),3);
-    ['#2f8f57','#2b5fb0','#e8e4da','#2f8f57'].forEach((c,i)=>{const [x,z]=romaAt(-342-i*3.4,11.2);box(x,4.2,z,.1,8.4,.1,ry,'#b5483a');box(x-.55,7.6,z,1.1,.8,.04,ry,c)})}
+    ['#2f8f57','#2b5fb0','#e8e4da','#2f8f57'].forEach((c,i)=>{const [x,z]=romaAt(-342-i*3.4,11.2);box(x,4.2,z,.1,8.4,.1,ry,'#b5483a');posts.push([x,z,.15]);box(x-.55,7.6,z,1.1,.8,.04,ry,c)})}
   fuel(-400,-420,9,21,'#e8b51f');
   // --- ovest, lato sud
   hedge(-222,-296,-8.4,1.7);
@@ -291,7 +291,7 @@ function romaEnds(){
   if(!mats.net)mats.net=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,opacity:.5,map:tex(128,128,g=>{g.clearRect(0,0,128,128);g.strokeStyle='#3f5a4a';g.lineWidth=2;for(let i=0;i<=128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i,128);g.moveTo(0,i);g.lineTo(128,i);g.stroke()}})});
   for(let x=-302;x>-392;x-=10){const a=romaAt(x,-12),b=romaAt(x-10,-12);box(a[0],4.5,a[1],.12,9,.12,0,'#8b9499');posts.push([a[0],a[1],.2]);quad('net',[a[0],.1,a[1]],[b[0],.1,b[1]],[b[0],9,b[1]],[a[0],9,a[1]],'#fff',[[0,0],[5,0],[5,4.5],[0,4.5]])}
   addSolid(romaLot(-302,-392,-11.8,-12.2,-12),4);
-  for(const x of[-318,-376]){const [X,Z]=romaAt(x,-64,-12);box(X,9,Z,.35,18,.35,0,'#8b9499');box(X,18,Z,3.4,1.2,.4,.2,'#d9dde0')}
+  for(const x of[-318,-376]){const [X,Z]=romaAt(x,-64,-12);box(X,9,Z,.35,18,.35,0,'#8b9499');posts.push([X,Z,.25]);box(X,18,Z,3.4,1.2,.4,.2,'#d9dde0')}
 }
 const SIGNS=[]; // cartelli posati da world.js quando le scritte sono pronte
 
@@ -343,7 +343,7 @@ function kennedyTower(b){
     const o=row.map(q=>at(...q));
     for(let f=1;f<=FL;f++){const y=G+(f-1)*FH;slab(o,y-.12,y+(f==FL?.2:.1),'#e9e3d6');if(f==FL)break;
       for(let i=1;i<o.length-2;i++){const e=o[i-1],g=o[i],v=Math.max(.2,Math.hypot(e[0]-g[0],e[1]-g[1]));quad('rail',[e[0],y+.1,e[1]],[g[0],y+.1,g[1]],[g[0],y+1.05,g[1]],[e[0],y+1.05,e[1]],'#fff',[[0,0],[v,0],[v,1],[0,1]])}}
-    for(const i of[1,5]){const [x,z]=o[i];box(x,H/2,z,.07,H,.07,0,'#efe9de')}
+    for(const i of[1,5]){const [x,z]=o[i];box(x,H/2,z,.07,H,.07,0,'#efe9de');posts.push([x,z,.12])}
   });
   slab(p,H,H+.35,'#e6dfd1');const [x,z]=centroid(p);box(x,H+1.5,z,4,2.4,4,-.4,'#8a7468');box(x,H+2.8,z,4.5,.2,4.5,-.4,'#e6dfd1');
 }
@@ -352,7 +352,9 @@ function kennedyTower(b){
 function towpath(W){
   const fence=[[268,-168.15],[-86,-175.7]],[a,b]=fence,l=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l,ry=-Math.atan2(uz,ux),K='#2c2b2c';
   const P=(t,y)=>[a[0]+ux*t,y,a[1]+uz*t+.55];
-  for(let t=0;t<l-2;t+=2.4){const m=P(t+1.2,0);if(MAP.roads.some(r=>r.t<6&&lineNear(m[0],m[2],r.p)[0]<r.w/2+1.4))continue;
+  let from=null;const shut=t=>{if(from===null)return;const u=P(from,0),v=P(t,0);railing([u[0],u[2]],[v[0],v[2]],1.2);from=null};
+  for(let t=0;t<l-2;t+=2.4){const m=P(t+1.2,0);if(MAP.roads.some(r=>r.t<6&&lineNear(m[0],m[2],r.p)[0]<r.w/2+1.4)){shut(t);continue}
+    if(from===null)from=t;if(t+2.4>=l-2)shut(t+2.4);
     const p=P(t,0);box(p[0],.62,p[2],.1,1.25,.1,ry,K);box(m[0],1.2,m[2],2.4,.09,.12,ry,'#4a423c');box(m[0],.2,m[2],2.4,.05,.05,ry,K);
     for(const s of[0,1]){const A=P(t+(s?2.35:.05),.22),B=P(t+(s?.05:2.35),1.15),d=.03;
       for(const q of[1,-1])quad('solid',...(q>0?[[A[0],A[1]-d,A[2]],[B[0],B[1]-d,B[2]],[B[0],B[1]+d,B[2]],[A[0],A[1]+d,A[2]]]:[[A[0],A[1]+d,A[2]],[B[0],B[1]+d,B[2]],[B[0],B[1]-d,B[2]],[A[0],A[1]-d,A[2]]]),K)}
