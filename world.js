@@ -288,7 +288,7 @@ furnishMazzini();placeSignals();furnishSigns();
 const surfaces={};
 for(const k in buckets){
   const m=toMesh(buckets[k],mats[k]);
-  if(k==='lawn'||k==='bank'||k==='ground')surfaces[k]=m;
+  if(k==='lawn'||k==='bank'||k==='ground'||k==='walk')surfaces[k]=m;
   m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&!k.startsWith('bars')&&k!=='walk'&&k!=='curb';
   scene.add(m);delete buckets[k];
 }

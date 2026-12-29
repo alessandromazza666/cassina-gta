@@ -26,7 +26,7 @@ Il browser genera tre livelli di dettaglio per ciascun modello. L’auto guidata
 
 Dal punto di partenza attraversa la strada verso il prato a sinistra di viale Papa Giovanni XXIII. Fermati vicino a un albero per vedere le raffiche passare sul prato, piegare i rami e spostare le ombre. Il vento segue la direzione delle nuvole.
 
-Il gioco genera erba, fiori, corteccia e foglie nel browser. Il dettaglio dell’erba diminuisce con la distanza e la densità si riduce sui dispositivi touch. Con la preferenza di sistema **Riduci movimento** attiva, vento e nuvole restano fermi.
+Il gioco genera erba, fiori, corteccia e foglie nel browser. L’erba cresce attorno alla telecamera in tutto il comune: folta nei prati, più rada e secca sui terreni incolti. Il dettaglio diminuisce con la distanza e la densità si riduce sui dispositivi touch. Con la preferenza di sistema **Riduci movimento** attiva, vento e nuvole restano fermi.
 
 ## Pugni
 
