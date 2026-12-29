@@ -133,7 +133,8 @@ function makeMotorPool(scene,fleet,specs){
           #ifdef USE_INSTANCING_COLOR
             if(coat==CAR_PAINT)vColor*=instanceColor;
           #endif
-          vMode=vec4(coat,carState.x,carState.y,step(.5,carState.w));
+          // 2 al posto del freno: lampeggio delle quattro frecce
+          vMode=vec4(coat,carState.x>1.5?0.:carState.x,carState.y,step(.5,carState.w)+(carState.x>1.5?2.:0.));
           vDetail=uv;
           if(coat==CAR_PLATE){
             vec2 tile=vec2(mod(carState.z,8.),15.-floor(carState.z/8.));
@@ -145,6 +146,7 @@ function makeMotorPool(scene,fleet,specs){
         .replace('#include <color_fragment>',`
           #include <color_fragment>
           float typeId=floor(vMode.x+.5);
+          float blink=step(1.5,vMode.w),lampOn=vMode.w-2.*blink;
           if(typeId==CAR_PLATE)diffuseColor.rgb=texture2D(registrationMap,vDetail).rgb;
           if(typeId==CAR_TYRE)diffuseColor.rgb=texture2D(rubberMap,vDetail).rgb;
           if(typeId==CAR_MESH)diffuseColor.rgb=texture2D(grilleMap,vDetail).rgb;
@@ -197,16 +199,18 @@ function makeMotorPool(scene,fleet,specs){
           }else if(typeId==CAR_TAIL){
             vec3 env=reflectedStreet(normal,.05);
             outgoingLight=outgoingLight*vec3(.78,.32,.32)+env*vec3(.163,.035,.04);
-            outgoingLight+=vec3(.076,.0008,.0012)*(1.+2.*vMode.y+vMode.w);
+            outgoingLight+=vec3(.076,.0008,.0012)*(1.+2.*vMode.y+lampOn);
+            outgoingLight=mix(outgoingLight,vec3(1.,.36,.02),.8*blink);
           }else if(typeId==CAR_STOP || typeId==CAR_THIRD){
-            float lit=typeId==CAR_THIRD?.04:.21+.49*vMode.w;
+            float lit=typeId==CAR_THIRD?.04:.21+.49*lampOn;
             float core=1.-smoothstep(.05,.46,abs(vDetail.y-.5));
             outgoingLight=vec3(.91,.006,.008)*lit+
               vec3(1.7,.065+.067*core,.024)*vMode.y+reflectedLight.directSpecular;
           }else if(typeId==CAR_REVERSE){
             outgoingLight=outgoingLight*.34+vec3(.021,.031,.048)+vec3(1.,.982,.886)*vMode.z;
           }else if(typeId==CAR_DAYLIGHT){
-            outgoingLight=vec3(.46,.61,.85)+vec3(.59,.62,.55)*vMode.w+outgoingLight*.22;
+            outgoingLight=vec3(.46,.61,.85)+vec3(.59,.62,.55)*lampOn+outgoingLight*.22;
+            outgoingLight=mix(outgoingLight,vec3(1.,.42,.03),.92*blink);
           }else if(typeId==CAR_DRIVER || typeId==CAR_HANDS){
             outgoingLight*=.75;
           }else if(typeId==CAR_PLATE){
@@ -365,7 +369,7 @@ function makeMotorPool(scene,fleet,specs){
       }
     `
   });
-  const capacity=PARKED.length+16;
+  const capacity=PARKED.length+80;
   function batch(g,m,n,name){
     const o=new THREE.InstancedMesh(g,m,n);
     o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -407,7 +411,7 @@ function makeMotorPool(scene,fleet,specs){
     for(const pool of pools)pool.n=0;
     let shadows=0,nearest=null,closest=Infinity;
     for(const v of fleet){
-      const driven=D===v,rolling=driven||!!v.agent;
+      const driven=D===v,rolling=driven||!!v.agent||!!v.waiting;
       const dist=(cam.position.x-v.x)**2+(cam.position.z-v.z)**2;
       if(dist>302**2)continue;
       bounds.center.set(v.x,1,v.z);
@@ -426,7 +430,9 @@ function makeMotorPool(scene,fleet,specs){
         const c=Math.cos(v.h),sn=Math.sin(v.h);
         for(let j=0;j<4;j++){
           const hub=p.hubs[j];
-          contact[j]=level(v.x+c*hub.x+sn*hub.z,v.z-sn*hub.x+c*hub.z);
+          const hx=v.x+c*hub.x+sn*hub.z,hz=v.z-sn*hub.x+c*hub.z;
+          contact[j]=level(hx,hz);
+          if(driven)contact[j]+=impact.lift(hx,hz);
         }
       }else contact.fill(groundY);
       const y=(contact[0]+contact[1]+contact[2]+contact[3])*.25;
@@ -438,7 +444,7 @@ function makeMotorPool(scene,fleet,specs){
       mat.multiplyMatrices(base.matrix,local.matrix);
       p.body.setMatrixAt(k,mat);p.pane.setMatrixAt(k,mat);
       p.body.setColorAt(k,paint.set(v.color));
-      p.state.setXYZW(k,v.braking?1:0,driven&&v.speed<-.1?1:0,v.number,rolling?2+v.turn:0);
+      p.state.setXYZW(k,sosta.lit(v)?2:v.braking?1:0,driven&&v.speed<-.1?1:0,v.number,rolling?2+v.turn:0);
       const wheelState=p.wheels.geometry.attributes.carState;
       for(let j=0;j<4;j++){
         const hub=p.hubs[j],mirror=hub.x<0,sign=mirror?-1:1;
@@ -477,5 +483,5 @@ function makeMotorPool(scene,fleet,specs){
       reflections(x,z,dt,closest<24*24);
     }
   }
-  return {init,update,level};
+  return {init,update,level,hubs:id=>groups[id][2].hubs};
 }
