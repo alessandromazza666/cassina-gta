@@ -42,7 +42,7 @@ Alcuni passanti attraversano di colpo, fuori dalle strisce: chi corre, chi guard
 
 Un urto sopra i 6-7 km/h uccide. La caduta non è un'animazione registrata: il corpo si simula contro la sagoma dell'auto, l'asfalto e i muri, e le ruote schiacciano quello su cui passano. Il passeggino ha la capottina chiusa, il bambino non è modellato e l'auto lo sposta di lato senza mai passarci sopra.
 
-Le posizioni delle auto in doppia fila sono inventate. Il sangue è una macchia piatta e i visi non cambiano espressione.
+Le posizioni delle auto in doppia fila sono inventate. Il sangue è una macchia piatta. I visi battono le palpebre e muovono la bocca quando parlano, ma non hanno altre espressioni.
 
 ## Incidenti del traffico
 
@@ -72,7 +72,8 @@ Le auto del traffico distrutte restano ferme in strada e ne arrivano altre da fu
 - `vegetation.js` genera il prato e gli alberi e li anima con il vento
 - `naviglio.js` disegna argini, acqua e fondale e aggiorna i riflessi lungo il canale
 - `sky.js`: cielo, sole e nuvole generati nel browser
-- `people.js`: modelli e animazione di protagonista e passanti
+- `people.js`: scheletro, materiali e animazione di protagonista e passanti
+- `people/` e `people-data.js`: undici personaggi (forma, pesi, immagini) a tre livelli di dettaglio, generati da `python3 tools/build-people.py`; chi sono e come sono vestiti sta in `tools/people-cast.py`
 - `combat.js`: portata, animazione dei pugni e reazioni dei passanti
 - `anim.js`: movimenti dei personaggi, generati da `python3 tools/retarget.py`
 - `cars.js` genera i modelli 3D di utilitaria, berlina e furgone
@@ -100,3 +101,5 @@ Per tutto il resto, Municipio compreso, colori, facciate, balconi e quasi tutte 
 ## Crediti
 
 Dati mappa © OpenStreetMap contributors, licenza ODbL (https://www.openstreetmap.org/copyright). Grafica 3D: three.js r160 (MIT). Fisica di guida e suono del motore adattati da [mini-gta-open-city](https://github.com/mail457/mini-gta-open-city), Copyright (c) 2026 MINI GTA — OPEN CITY contributors, licenza MIT: testo in `vendor/mini-gta/LICENSE`. Riferimenti visivi per via Roma, via Kennedy e l'alzaia: foto Mapillary di adirricor, giubar e marcuscalabresus, licenza [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Materiali: Poly Haven, CC0 (https://polyhaven.com): asphalt_04, sparse_grass, concrete_pavement, plastered_wall_03, brick_wall_006, clay_roof_tiles_02. Movimenti dei personaggi: Universal Animation Library (Standard) di Quaternius, CC0 (https://quaternius.com).
+
+Personaggi: corpi, pelle, occhi, capelli e parte dei vestiti di [MakeHuman](http://www.makehumancommunity.org) e della sua comunità (CC0; maglione di Margaret Toigo, occhiali di frankyaye, dettaglio della pelle di Mindfront). Altri vestiti con licenza [CC BY](https://creativecommons.org/licenses/by/4.0/), modificati nei colori, nelle trapunte e nel numero di triangoli: maglioni, cappotto, giacca di lana, pantaloni, scarpe Oxford e berretto di Mindfront; jeans, scarpe da ginnastica, stivali e stivaletti di punkduck (CC BY 3.0 e 4.0); felpa con cappuccio, jeans dritti, coppola e acconciatura mossa di Elvaerwyn.

@@ -1,4 +1,4 @@
-// Personaggi: corpi modellati ad anelli, un solo mesh per segmento, colori nei vertici. Fronte = +z
+// Personaggi. Fronte = +z. Part modella ad anelli gli oggetti semplici (passeggini)
 function Part(){this.g=[]}
 Part.prototype.add=function(g,color){g=g.index?g.toNonIndexed():g;const p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){col.set(typeof color=='function'?color(p.getX(i),p.getY(i),p.getZ(i)):color);c.push(col.r,col.g,col.b)}this.g.push([p.array,g.attributes.normal.array,c]);return this};
 // anelli: [y, raggio x, raggio z, centro x, centro z]; q>1 squadra la sezione
@@ -11,54 +11,97 @@ const bodyMat=new THREE.MeshLambertMaterial({vertexColors:true});
 Part.prototype.mesh=function(parent){const n=this.g.reduce((s,a)=>s+a[0].length,0),P=new Float32Array(n),N=new Float32Array(n),K=new Float32Array(n);let o=0;for(const[p,m,c]of this.g){P.set(p,o);N.set(m,o);K.set(c,o);o+=p.length}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(K,3));const m=new THREE.Mesh(g,bodyMat);m.castShadow=m.receiveShadow=true;parent.add(m);return m};
 const shade=(c,k)=>'#'+new THREE.Color(c).multiplyScalar(k).getHexString();
 
-function person(o){const g=new THREE.Group(),S=o.hero?1:0,seg=S?20:10,jn=(p,x,y,z=0)=>{const j=new THREE.Group();j.position.set(x,y,z);p.add(j);return j};
-  const w=o.w||1,skin=o.skin,leg=o.leg,top=o.top,arm=o.sleeve||top,hem=o.long?-.36:-.07,sh=o.shoe||'#e9e6df';
-  const body=jn(g,0,.93);
-  const T=new Part();
-  T.loft(leg,[[-.16,.03,.03],[-.13,.12,.1],[-.06,.165*w,.118],[.03,.16*w,.112]],seg);
-  if(o.under)T.loft(o.under,[[-.085,.158*w,.118],[-.08,.172*w,.13],[-.02,.17*w,.128],[0,.15*w,.11]],seg);
-  // busto; il piumino ha le trapunte
-  const base=[[hem,.17*w+(o.long?.02:0),.128],[.08,.168*w,.126],[.2,.178*w,.13],[.34,.205*w,.138],[.46,.215*w,.132],[.54,.185*w,.112],[.595,.1,.085],[.61,.06,.06]];
-  const at=y=>{let i=1;while(i<base.length-1&&base[i][0]<y)i++;const a=base[i-1],b=base[i],t=(y-a[0])/(b[0]-a[0]);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
-  let R=[[hem-.004,.1,.08]];const N=o.quilt?36:12;for(let i=0;i<=N;i++){const y=hem+(.61-hem)*i/N,[a,b]=at(y),k=o.quilt?.016*Math.abs(Math.sin((y-hem)*Math.PI/.085)):0;R.push([y,a+k,b+k])}
-  const zip=o.zip||shade(top,.55);T.loft((x,y,z)=>o.quilt&&Math.abs(Math.sin((y-hem)*Math.PI/.085))<.25?shade(top,.72):top,R,seg,1.12);
-  T.box(zip,0,(.5+hem)/2,.136+(o.quilt?.012:0),.014,.5-hem-.04,.02);
-  if(S)for(const s of[-1,1])T.box(shade(top,.5),s*.105,.1,.137,.075,.01,.02);
-  if(o.hood)T.ell(o.hood,0,.575,-.085,.125,.075,.085).loft(o.hood,[[.52,.13,.1],[.57,.105,.095],[.615,.078,.082,0,-.004],[.62,.06,.06]],seg);
-  else T.loft(shade(top,.85),[[.56,.1,.09],[.6,.075,.075],[.63,.066,.068],[.632,.05,.05]],seg);
-  if(o.scarf)T.loft(o.scarf,[[.56,.09,.085],[.58,.1,.1],[.62,.095,.095],[.65,.07,.07]],seg).box(o.scarf,.05,.44,.15,.07,.26,.03);
-  T.loft(skin,[[.55,.055,.058],[.64,.052,.055,0,.004],[.7,.05,.055,0,.008]],10);
-  if(o.bag)T.loft(o.bag,[[.1,.05,.03,0,-.2],[.12,.13,.07,0,-.2],[.4,.135,.075,0,-.2],[.48,.09,.05,0,-.19],[.5,.02,.02,0,-.18]],12,1.5);
-  T.mesh(body);
-
-  const head=jn(body,0,.775,.012),H=new Part(),hair=o.hair,beard=o.beard;
-  H.loft((x,y,z)=>beard&&y<-.03&&z>-.03+Math.max(0,y+.07)*1.4&&!(Math.abs(x)<.03&&y>-.075&&y<-.052)&&!(y>-.05&&Math.abs(x)<.05)?beard:skin,
-   [[-.132,.004,.004,0,.045],[-.13,.03,.032,0,.048],[-.115,.05,.055,0,.036],[-.092,.062,.074,0,.024],[-.066,.069,.085,0,.014],[-.042,.073,.091,0,.009],[-.015,.076,.096,0,.004],[.015,.077,.098,0,.001],[.045,.078,.1,0,-.002],[.075,.074,.096,0,-.005],[.1,.062,.082,0,-.008],[.12,.04,.055,0,-.01],[.13,.004,.004,0,-.01]],S?26:12);
-  H.loft(shade(skin,.96),[[.022,.008,.006,0,.098],[-.012,.012,.012,0,.106],[-.03,.017,.016,0,.105],[-.036,.006,.006,0,.1]],8);
-  H.box(shade(skin,.62),0,-.062,.098,.04,.008,.008);
-  for(const s of[-1,1]){H.ell(skin,s*.079,-.005,-.006,.012,.028,.017,7,6);H.ell('#f4f1ea',s*.03,.014,.0895,.0125,.0075,.007,8,6);H.ell('#2a1c14',s*.03,.014,.0945,.006,.0065,.004,6,5);H.box(hair,s*.031,.034,.096,.034,.008,.01)}
-  if(o.hat){H.loft(o.hat,[[.03,.083,.105,0,-.006],[.045,.089,.111,0,-.006],[.075,.088,.108,0,-.007],[.12,.07,.085,0,-.01],[.15,.035,.045,0,-.012],[.158,.003,.003,0,-.012]],14).loft(shade(o.hat,.8),[[.028,.084,.106,0,-.004],[.03,.092,.114,0,-.004],[.06,.092,.114,0,-.004],[.062,.084,.105,0,-.004]],14)}
-  else H.ell(hair,0,.05,-.026,.087,.096,.1,14,10).ell(hair,0,.108,.012,.07,.036,.08,12,8);
-  if(o.longhair)H.loft(hair,[[.06,.08,.07,0,-.04],[-.05,.09,.06,0,-.05],[-.17,.085,.045,0,-.055],[-.2,.02,.02,0,-.055]],12);
-  H.mesh(head);
-
-  const A=[],L=[];for(const s of[-1,1]){
-    const a=jn(body,s*(.222*w+.012),.49);new Part().loft(arm,[[.065,.004,.004,-s*.02],[.055,.04,.045,-s*.016],[.02,.066,.07],[-.05,.066,.07],[-.17,.057,.06],[-.28,.05,.052],[-.315,.03,.03]],S?14:8).mesh(a);
-    const f=jn(a,0,-.285), sleeve=new Part().loft(arm,[[.03,.03,.03],[.01,.05,.052],[-.08,.049,.051],[-.19,.041,.043],[-.215,.045,.047],[-.235,.044,.046],[-.237,.02,.02]],S?14:8);
-    // Solo il protagonista chiude la mano. Per i passanti resta una sola mesh.
-    const hand=S?new Part():sleeve;
-    hand.loft(skin,[[-.23,.028,.024],[-.26,.03,.042,0,.004],[-.31,.026,.044,0,.01],[-.35,.02,.034,0,.016],[-.375,.006,.012,0,.02]],8).ell(skin,-s*.018,-.285,.046,.014,.034,.014,6,5);
-    sleeve.mesh(f);
-    if(S){f.hand=hand.mesh(f);f.hand.geometry.translate(0,.23,0);f.hand.position.y=-.23}
-    A.push([a,f]);
-    const l=jn(g,s*.092*w,.9);new Part().loft(leg,[[.07,.03,.03],[.04,.075,.09],[-.02,.092,.104],[-.16,.085,.094],[-.32,.068,.074],[-.43,.06,.066],[-.47,.03,.03]],S?14:8).mesh(l);
-    const k=jn(l,0,-.43);const F=new Part().loft(leg,[[.045,.03,.03],[.02,.06,.066],[-.08,.061,.07,0,-.008],[-.2,.054,.062,0,-.006],[-.33,.054,.06],[-.385,.06,.07,0,.006],[-.4,.055,.062,0,.006]],S?14:8);
-    const sg=new THREE.SphereGeometry(1,12,8);sg.scale(.05,.062,.135);sg.translate(0,0,.05);const sp=sg.attributes.position;for(let i=0;i<sp.count;i++)if(sp.getY(i)<-.025)sp.setY(i,-.025);F.mesh(k);const an=jn(k,0,-.42),Z=new Part();Z.add(sg,sh);
-    Z.loft(o.sole||'#f7f5ef',[[-.05,.02,.06,0,.05],[-.049,.05,.135,0,.05],[-.02,.053,.139,0,.05],[-.018,.02,.06,0,.05]],14,1.2).mesh(an);L.push([l,k,an])}
-  g.J=[body,head,...A[0],...A[1],...L[0],...L[1]];g.body=body;g.ph=rnd();g.t=rnd()*9;g.w={idle:1};g.ly=0;g.hips=[-.092*w,.092*w];if(!S)g.scale.setScalar(.94+rnd()*.09);scene.add(g);return g}
+/* ---- personaggi: corpi, visi e vestiti di MakeHuman, preparati da tools/build-people.py ----
+   Le 12 articolazioni J restano quelle delle animazioni; bacino, collo, clavicole, mani, dita,
+   palpebre e mandibola si ricavano da loro un attimo prima di disegnare. */
+const peopleStore=(()=>{
+  const all={},depth=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),load=new THREE.TextureLoader();
+  const small=matchMedia('(pointer:coarse)').matches;
+  function get(name){
+    if(all[name])return all[name];
+    const D=PEOPLE[name],s=all[name]={D,lod:null,wait:[],map:null,nor:null};
+    const pic=(f,c)=>{const t=load.load('people/'+f+'.webp');t.anisotropy=small?2:4;if(c)t.colorSpace=THREE.SRGBColorSpace;return t};
+    s.map=pic(name,true);s.nor=pic(name+'-n',false);
+    s.inv=D.pos.map((p,i)=>{const m=new THREE.Matrix4(),r=D.rot[i];if(r)m.set(r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,0,1);return m.setPosition(...p).invert()});
+    fetch('people/'+name+'.bin').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>{
+      s.lod=D.lods.map(([o,n,m])=>{const g=new THREE.BufferGeometry(),A=(T,k,norm)=>{const a=new T(b,o,n*k);o+=a.byteLength;return new THREE.BufferAttribute(a,k,norm)};
+        g.setAttribute('normal',A(Int8Array,4,true));g.setAttribute('uv',A(Uint16Array,2,true));g.setAttribute('skinIndex',A(Uint8Array,4));g.setAttribute('skinWeight',A(Uint8Array,4,true));
+        const q=new Int16Array(b,o,n*3),p=new Float32Array(n*3);for(let i=0;i<n*3;i++)p[i]=q[i]/8192;o+=n*6;g.setAttribute('position',new THREE.BufferAttribute(p,3));
+        const za=new Uint8Array(n*4),z=new Uint8Array(b,o,n*2);for(let i=0;i<n;i++){za[i*4]=z[i];za[i*4+1]=z[n+i]}o+=n*2;g.setAttribute('za',new THREE.BufferAttribute(za,4));
+        g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,o,m),1));return g});
+      s.wait.forEach(f=>f());s.wait=null;
+    }).catch(e=>console.error('personaggio',name,e));
+    return s;
+  }
+  // zone: 0 pelle, 1 sopra, 2 pantaloni, 3 scarpe, 4 capelli, 5 cappello, 6 occhi, 7 ciglia, 8 occhiali, 9 maglia sotto il cappotto
+  const ROUGH=[.56,.92,.94,.62,.5,.95,.12,.8,.3,.95];
+  function skinMaterial(s,tint){
+    const m=new THREE.MeshStandardMaterial({map:s.map,normalMap:s.nor,alphaTest:.3,alphaToCoverage:true,side:THREE.DoubleSide,metalness:0});
+    const T=ROUGH.map((_,i)=>new THREE.Color(tint[i]||'#fff'));
+    m.onBeforeCompile=u=>{
+      u.uniforms.tint={value:T};u.uniforms.gloss={value:ROUGH};
+      u.vertexShader='attribute vec4 za;uniform vec3 tint[10];uniform float gloss[10];varying vec3 vTint;varying vec3 vZ;\n'+u.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nint zi=int(za.x+.5);vTint=tint[zi];vZ=vec3(za.y/255.,gloss[zi],zi==0?1.:0.);');
+      u.fragmentShader='varying vec3 vTint;varying vec3 vZ;\n'+u.fragmentShader
+        .replace('#include <color_fragment>','diffuseColor.rgb*=vTint;')
+        .replace('#include <roughnessmap_fragment>','float roughnessFactor=vZ.y;')
+        // la pelle lascia passare un po' di luce rossa dove passa dal sole all'ombra
+        .replace('#include <aomap_fragment>','float occ=mix(1.,vZ.x,.85);reflectedLight.indirectDiffuse*=occ;reflectedLight.indirectSpecular*=occ;reflectedLight.directDiffuse*=mix(1.,vZ.x,.25);reflectedLight.indirectDiffuse+=vZ.z*diffuseColor.rgb*vec3(.10,.028,.016)*occ;');
+    };
+    m.customProgramCacheKey=()=>'personaggio';return m;
+  }
+  return{get,skinMaterial,depth};
+})();
+const CAST=Object.keys(PEOPLE).filter(n=>n!='hero');let castNext=0;
+const HELP=(()=>{const I=new THREE.Quaternion(),q=new THREE.Quaternion(),e=new THREE.Euler();
+  // ossa di raccordo, dalla posa corrente
+  return function(g){
+    const J=g.J,X=g.X,dead=g.dead;
+    // il bacino segue il busto a meta', il collo divide la rotazione con la testa, le spalle seguono il braccio
+    if(!dead)X[0].quaternion.copy(J[0].quaternion).invert().slerp(I,.55);
+    X[1].quaternion.slerpQuaternions(I,J[1].quaternion,.5);
+    X[2].quaternion.slerpQuaternions(I,J[2].quaternion,.16);X[3].quaternion.slerpQuaternions(I,J[4].quaternion,.16);
+    for(const s of[0,1]){const w=s?-1:1,c=g.fist;X[4+s].quaternion.setFromEuler(e.set(.04,g.grip?0:-w*.95*(1-c),0));X[6+s].quaternion.setFromEuler(e.set(g.grip?1:.3+1.15*c,0,0));X[8+s].quaternion.setFromEuler(e.set(g.grip?1.2:.42+1.25*c,0,0))}
+    // battito delle palpebre e bocca di chi parla
+    const t=g.t,b=dead?.55:Math.max(0,1-Math.abs(((t+g.blink)%g.blinkEvery)-.09)/.09);
+    const talk=dead?.5:(g.w.talk||0)*Math.max(0,.55*Math.sin(t*9+g.blink)+.45*Math.sin(t*14.3))*Math.max(0,Math.sin(t*.9+g.blink*3));
+    X[10].quaternion.setFromEuler(e.set(b*.62,0,0));X[11].quaternion.setFromEuler(e.set(talk*.16,0,0));
+    for(const x of X){x.updateMatrix();x.matrixWorld.multiplyMatrices(x.parent.matrixWorld,x.matrix)}
+  }})();
+function person(o){
+  const name=o.hero?'hero':o.model||CAST[castNext++%CAST.length]||'hero',s=peopleStore.get(name),D=s.D,g=new THREE.Group(),V=i=>new THREE.Vector3(...D.pos[i]),d=(a,b)=>V(a).distanceTo(V(b));
+  const jn=(p,x,y,z=0)=>{const j=new THREE.Group(),f=new THREE.Object3D();j.position.set(x,y,z);p.add(j);
+    // impatto.js schiaccia le parti scalando la «mesh» del giunto: qui e' il perno dell'osso
+    f.isMesh=true;f.visible=false;j.add(f);j.f=f;return j};
+  const body=jn(g,...D.pos[0]),at=i=>V(i).sub(V(0)).toArray(),head=jn(body,...at(1)),A=[],L=[];
+  for(const k of[0,1]){const a=jn(body,...at(2+2*k)),f=jn(a,0,-d(2+2*k,3+2*k));A.push(a,f);
+    const h=jn(g,...D.pos[6+3*k]),n=jn(h,0,-d(6+3*k,7+3*k)),t=jn(n,0,-d(7+3*k,8+3*k));L.push(h,n,t)}
+  const J=g.J=[body,head,...A,...L],X=g.X=[],ex=(p,x)=>{const b=new THREE.Object3D();b.position.set(...x);b.parent=p;X.push(b);return b};
+  ex(body.f,at(12));ex(body.f,at(13));ex(body.f,at(14));ex(body.f,at(15));
+  const h0=ex(J[3].f,[0,-d(3,16),0]),h1=ex(J[5].f,[0,-d(5,17),0]),f0=ex(h0,[0,-d(16,18),0]),f1=ex(h1,[0,-d(17,19),0]);ex(f0,[0,-d(18,20),0]);ex(f1,[0,-d(19,21),0]);
+  const hd=i=>V(i).sub(V(1)).toArray();ex(head.f,hd(22));ex(head.f,hd(23));
+  g.body=body;g.ph=rnd();g.t=rnd()*9;g.w={idle:1};g.hips=[D.pos[6][0],D.pos[9][0]];g.lift=D.sole-.05;g.fist=0;g.blink=castNext*1.37%5;g.blinkEvery=2.6+castNext*.77%2.4;
+  // il pugno si chiude davvero: combat.js continua a chiederlo come scala della mano
+  const fist={setScalar(){g.fist=0},set(x){g.fist=Math.min(1,(x-1)/.55)}};J[3].hand=J[5].hand={scale:fist};
+  g.scale.setScalar(D.k*(o.hero?1:.97+rnd()*.06));
+  const bones=[...J.map(j=>j.f),...X],sk=new THREE.Skeleton(bones,s.inv),up=sk.update.bind(sk);sk.update=()=>{HELP(g);up()};
+  const tint=o.tint||(D.tints?D.tints[Math.floor(castNext/CAST.length)%D.tints.length]:{});
+  const m=new THREE.SkinnedMesh(new THREE.BufferGeometry(),peopleStore.skinMaterial(s,tint));
+  m.bind(sk,new THREE.Matrix4());m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.9,0),1.35);m.customDepthMaterial=peopleStore.depth;m.castShadow=m.receiveShadow=true;m.visible=false;g.add(m);g.skin=m;g.lod=-1;
+  g.detail=k=>{if(s.lod&&k!==g.lod){g.lod=k;m.geometry=s.lod[k];m.visible=true}};
+  const ready=()=>g.detail(o.hero?0:2);s.lod?ready():s.wait.push(ready);
+  scene.add(g);return g}
+// Dettaglio secondo la distanza; il protagonista resta sempre al massimo
+const PEOPLE_NEAR=matchMedia('(pointer:coarse)').matches?[7,20]:[10,28];
+function personDetail(g){if(g===hero)return;const d=cam.position.distanceTo(g.position),h=g.lod==0?1:0;g.detail(d<PEOPLE_NEAR[0]+h?0:d<PEOPLE_NEAR[1]+(g.lod<2?2:0)?1:2)}
 
 /* ---- animazioni: miscela di clip (anim.js) ---- */
 for(const k in ANIM){const c=ANIM[k];c.n=c.f.length;c.f=c.f.map(f=>Float32Array.from(f,v=>v/1000))}
+// Chi sta fermo o chiacchiera tiene i piedi sotto il bacino e le braccia lungo i fianchi
+for(const k of['idle','talk'])for(const f of ANIM[k].f){
+  const ease=(j,x,y,z)=>{const q=j*4;f[q]*=x;f[q+1]*=y;f[q+2]*=z;const l=Math.hypot(f[q],f[q+1],f[q+2],f[q+3]);for(let i=0;i<4;i++)f[q+i]/=l};
+  for(const h of[6,9]){ease(h,.3,.3,.32);ease(h+1,.3,.3,.3);ease(h+2,.3,.6,.32)}
+  ease(0,.6,.45,.6);ease(1,.7,.5,.7);if(k=='idle')for(const a of[2,4]){ease(a,.5,.6,.5);ease(a+1,.55,.5,.5)}
+  f[49]+=(.895-f[49])*.85}
 const ACC=new Float32Array(51),LOOP={idle:1,talk:1,walk:1,jog:1,sprint:1,air:1,dance:1};
 function pose(g,v,dt,o={}){
   // pesi desiderati: tra due andature si miscela in base alla velocita', cosi' il passo resta naturale
@@ -72,5 +115,5 @@ function pose(g,v,dt,o={}){
     for(let q=0;q<48;q+=4){let s=1,h=1;if(!first&&ACC[q]*a[q]+ACC[q+1]*a[q+1]+ACC[q+2]*a[q+2]+ACC[q+3]*a[q+3]<0)s=-1;if(a[q]*b[q]+a[q+1]*b[q+1]+a[q+2]*b[q+2]+a[q+3]*b[q+3]<0)h=-1;for(let k=0;k<4;k++)ACC[q+k]+=s*w*(a[q+k]*(1-f)+h*b[q+k]*f)}
     for(let q=48;q<51;q++)ACC[q]+=w*(a[q]*(1-f)+b[q]*f);first=false}
   g.J.forEach((j,i)=>j.quaternion.set(ACC[i*4],ACC[i*4+1],ACC[i*4+2],ACC[i*4+3]).normalize());
-  const y=o.air?Math.min(ACC[49],.9):ACC[49];g.body.position.set(ACC[48],y+.03,ACC[50]);g.J[6].position.set(ACC[48]+g.hips[0],y,ACC[50]);g.J[9].position.set(ACC[48]+g.hips[1],y,ACC[50]);
+  const y=(o.air?Math.min(ACC[49],.9):ACC[49])+g.lift;personDetail(g);g.body.position.set(ACC[48],y+.03,ACC[50]);g.J[6].position.set(ACC[48]+g.hips[0],y,ACC[50]);g.J[9].position.set(ACC[48]+g.hips[1],y,ACC[50]);
   if(o.turn)g.body.rotateZ(-o.turn*.09)}

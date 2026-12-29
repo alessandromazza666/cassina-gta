@@ -92,7 +92,7 @@ const cars=[],peds=[],signals=makeSignals(scene);
 const SK=['#e2b08c','#c98d66','#8a5a3c','#f0c8a4'];
 const look1=()=>({skin:pick(SK),top:pick(['#3d6fa5','#b9a27c','#5c7d4f','#7a4a6b','#b5752a','#444a57','#a34f4f','#23262e']),leg:pick(['#2c3345','#4b4038','#6a6e76','#1f2430','#3b5272']),hair:pick(['#2a1b14','#5a3a22','#b98f52','#8d8d8d','#17130f']),shoe:pick(['#e9e6df','#3a2c22','#22242a']),w:.88+rnd()*.24,long:rnd()<.35,quilt:rnd()<.4,longhair:rnd()<.4,hat:rnd()<.3&&pick(['#a33b32','#2f4a6b','#3a3f49','#c9a24a']),scarf:rnd()<.3&&pick(['#c7402d','#d9c7a2','#2b5f93']),beard:rnd()<.2&&'#4a3324',bag:rnd()<.2&&pick(['#7a5a3a','#334455'])});
 // Una passante ogni sette è una mamma con il passeggino, che cammina in carreggiata
-for(let i=0;i<40;i++){const l=look1(),mum=i%7==3;if(mum)Object.assign(l,{longhair:true,beard:false,bag:false,w:.9,long:i%2==0});
+for(let i=0;i<40;i++){const l=look1(),mum=i%7==3;if(mum)Object.assign(l,{model:['marta','elena','sara','mei'][(i-3)/7%4],longhair:true,beard:false,bag:false,w:.9,long:i%2==0});
   const a=new Agent(person(l),false);if(mum){a.pram=makePram(['#2c3e55','#6d7a5c','#8a3f45','#4c4f57','#b08d57','#3f6470'][(i-3)/7]);a.sp=.95+i*.004}peds.push(a)}
 
 // gruppetti che chiacchierano: piazza, stazione, parco
