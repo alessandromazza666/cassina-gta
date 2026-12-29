@@ -130,7 +130,8 @@ function overtake(ag,dt){
   if(near>-1&&Math.abs(err)>.25)go=Math.min(go,clampN((near-2.6)/(Math.abs(err)/1.6+.4)/ag.sp,.2,1));
   // un passeggino abbandonato non si sposta da solo: dopo l'attesa si passa a passo d'uomo
   if((shut||squeeze&&ag.held<9)&&!(ag.force>0)&&near<12&&near>2)go=0;
-  const rate=Math.min(1.7,ag.v*.65),move=Math.max(-rate*dt,Math.min(rate*dt,err));
+  // muso contro muso accanto a un ostacolo: da fermi a lungo ci si stringe a destra manovrando piano
+  const rate=Math.min(1.7,Math.max(ag.v*.65,ag.still>12?.35:0)),move=Math.max(-rate*dt,Math.min(rate*dt,err));
   ag.lane+=move;ag.drift=move/dt;
   return go;
 }
