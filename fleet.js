@@ -335,9 +335,9 @@ function makeMotorPool(scene,fleet,specs){
       const o=mesh.clone();
       o.receiveShadow=o.castShadow=false;street.add(o);
     }
-    const skyCopy=sky.clone(),light=new THREE.DirectionalLight('#ffdfae',2.45);
+    const skyCopy=sky.clone(),light=new THREE.DirectionalLight('#ffd9a0',3.3);
     light.position.copy(sun);
-    street.add(skyCopy,light,light.target,new THREE.HemisphereLight('#cfe3f5','#c79a72',1.72));
+    street.add(skyCopy,light,light.target,new THREE.HemisphereLight('#b9d2f2','#a08a6c',1.32));
     // Volumi economici per includere nel riflesso anche il verde dietro l'auto.
     const treeGeo=new THREE.IcosahedronGeometry(1,1);
     const treeBatch=new THREE.InstancedMesh(treeGeo,new THREE.MeshLambertMaterial({color:'#437032'}),treeSites.length*3);

@@ -110,7 +110,7 @@ const TOWN=(()=>{
     units.push({key,steps,bb:[i*TILE,j*TILE,(i+1)*TILE,(j+1)*TILE]})}
   COMUNE_AREAS.forEach((a,n)=>{if(!small.includes(a))units.push({key:'area'+n,steps:[()=>areaMesh(a,n)],bb:a.bb})});
   const dist=(u,x,z)=>Math.hypot(Math.max(u.bb[0]-x,0,x-u.bb[2]),Math.max(u.bb[1]-z,0,z-u.bb[3]));
-  const NOSHADOW=/^(ground|lawn|bank|rail|iron|net|bars.*|walk|curb|acqua)$/;
+  const NOSHADOW=/^(contact|ground|lawn|bank|rail|iron|net|bars.*|walk|curb|acqua)$/;
   // Ogni passo lavora su contenitori puliti e mette da parte quello che ha prodotto
   function run(u){
     const s0=solids.length,e0=edges.length;tilePosts=[];plates=[];
