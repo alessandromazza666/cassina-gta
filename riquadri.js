@@ -121,11 +121,9 @@ const TOWN=(()=>{
     if(u.done<u.steps.length)return;
     const g=u.group=new THREE.Group(),turf={};u.casters=[];u.shade=false;
     for(const k in u.b){const m=turf[k]=toMesh(u.b[k],mats[k]);m.receiveShadow=true;if(!NOSHADOW.test(k))u.casters.push(m);g.add(m)}
-    if(u.edges.length){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(u.edges,3));g.add(new THREE.LineSegments(q,edgeMat))}
     for(const q of u.plates)g.add(q);
     g.traverse(m=>{m.matrixAutoUpdate=false;m.updateMatrix()});scene.add(g);u.b=u.edges=u.plates=null;vegetation.addTurf(u.key,turf);
   }
-  const edgeMat=new THREE.LineBasicMaterial({color:'#3a2a2a',transparent:true,opacity:.45});
   const open=u=>Object.assign(u,{done:0,b:{},solids:[],posts:[],edges:[],plates:[],group:null});
   function close(u){
     const gone=new Set([...u.solids,...u.posts]);for(const a of[solids,posts])for(let i=a.length-1;i>=0;i--)if(gone.has(a[i]))a.splice(i,1);

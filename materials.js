@@ -67,6 +67,46 @@
   patch(mats.roof,'coppi',{roof:photo.roof},'uniform sampler2D roof;',
     'diffuseColor.rgb*=grain(roof,vMapUv*2.,2.5,0.);');
 
+  // Finestre incassate. Il raggio entra nel muro fino al vetro: se prima incontra lo stipite si vede
+  // quello, altrimenti si legge l'infisso spostato. Poi l'ombra del bordo e il riflesso del cielo.
+  const REVEAL=`
+    vec3 wNor=normalize(dNor+vec3(1e-5,0.,0.));float hole=1.-smoothstep(.62,.88,texture2D(map,vMapUv).a),pane=0.;
+    if(hole>.5&&abs(wNor.y)<.3){
+      vec3 V=cameraPosition-dPos;float far=length(V);V/=far;
+      vec2 T=vec2(wNor.z,-wNor.x);vec2 m=vec2(dot(dPos.xz,T),dPos.y),mx=dFdx(m),my=dFdy(m),ux=dFdx(vMapUv),uy=dFdy(vMapUv);
+      vec2 perM=vec2(abs(mx.x)>abs(my.x)?ux.x/mx.x:uy.x/my.x,abs(mx.y)>abs(my.y)?ux.y/mx.y:uy.y/my.y);
+      float deep=.16*(1.-smoothstep(45.,80.,far)),nv=max(dot(V,wNor),.12);
+      vec2 at=vMapUv-perM*vec2(dot(V.xz,T),V.y)/nv*deep;
+      vec4 back=textureGrad(map,at,ux,uy);
+      if(back.a>.75){diffuseColor.rgb=vec3(.5,.47,.42)*(.55+.45*step(0.,vMapUv.y-at.y));hole=2.;}
+      else{
+        diffuseColor.rgb=back.rgb;
+        vec3 S=vec3(-.6456,.6456,.4077);float ns=dot(S,wNor);
+        if(ns>.05)diffuseColor.rgb*=1.-.55*smoothstep(.6,.88,textureGrad(map,at+perM*vec2(dot(S.xz,T),S.y)/ns*deep,ux,uy).a);
+        else diffuseColor.rgb*=.8;
+        pane=smoothstep(.01,.06,back.b-back.r);
+        if(pane>.0){
+          vec2 id=floor(vMapUv)+vec2(step(.5,fract(vMapUv.x))*.37,floor(wNor.x*8.+.5));
+          float h=fract(sin(dot(id,vec2(12.99,78.23)))*4375.85),h2=fract(h*57.3);
+          vec3 r=reflect(-V,normalize(wNor+vec3(h-.5,(h2-.5)*.6,.5-h2)*.035));
+          float az=atan(r.x,r.z)*3.4,block=floor(az),skyline=.1+.2*fract(sin(block*91.7)*437.5)*step(.12,fract(az));
+          vec3 sky=mix(vec3(.66,.74,.84),vec3(.1,.27,.62),smoothstep(0.,.7,r.y));
+          sky=mix(sky,vec3(.95,.92,.88),.7*smoothstep(.25,.7,sin(az*2.3+r.y*9.)*sin(r.y*17.-az)));
+          sky+=vec3(1.,.72,.4)*pow(max(dot(r,S),0.),40.)*1.6;
+          vec3 seen=mix(vec3(.2,.165,.13)*(.6+.8*fract(block*.37)),sky,smoothstep(skyline-.006,skyline+.006,r.y));
+          float fold=.75+.25*sin((m.x+h)*38.+sin(m.y*2.)*.6);
+          vec3 inside=h<.42?vec3(.34,.32,.28)*fold:vec3(.028,.03,.034)*(1.+h2);
+          float F=.17+.83*pow(1.-nv,4.);
+          diffuseColor.rgb=mix(diffuseColor.rgb,inside*(1.-F),pane);
+          // fine pomeriggio: qualche stanza e molte vetrine hanno già la luce accesa
+          float lit=step(m.y<3.6?.45:.8,h2)*(.55+.45*smoothstep(.0,3.,mod(m.y,3.1)));
+          totalEmissiveRadiance+=(seen*F+vec3(.3,.2,.1)*lit*(h<.42?.9:.5)*fold)*pane;
+        }
+      }
+    }`;
+  // Colature di pioggia: strisce verticali, da un campione stirato
+  const STREAKS='float run=texture2D(TEX,vec2(facing().x/1.9,facing().y/23.)).g*2.;diffuseColor.rgb*=mix(1.,clamp(run,.55,1.15),.45*(1.-min(hole,1.)));';
+
   // Muri: l'intonaco evita i vetri, i mattoni coprono solo il colore di fondo della facciata
   const BRICKS=[...PAL.brick,'#b2553a'];
   for(const k in mats){
@@ -74,11 +114,11 @@
     const curvy=k==='curvyLong'||k==='curvyEnd'||k.startsWith('casa');
     if(!curvy&&(!style||style==='glass'))continue;
     if(style==='brick'||style==='muni'||style==='door'&&BRICKS.includes(color))
-      patch(mats[k],'mattoni',{brick:photo.brick,base:{value:new THREE.Color(color)}},'uniform sampler2D brick;uniform vec3 base;',`
-        float wall=1.-smoothstep(.05,.16,distance(diffuseColor.rgb,base));
+      patch(mats[k],'mattoni',{brick:photo.brick,base:{value:new THREE.Color(color)}},'uniform sampler2D brick;uniform vec3 base;',REVEAL+STREAKS.replace('TEX','brick').replace('.45*','.2*')+`
+        float wall=(1.-smoothstep(.05,.16,distance(diffuseColor.rgb,base)))*step(hole,.5);
         diffuseColor.rgb*=mix(vec3(1.),grain(brick,facing(),2.6,.3),wall);`);
-    else patch(mats[k],'intonaco',{plaster:photo.plaster},'uniform sampler2D plaster;',`
-        float pane=smoothstep(.01,.06,diffuseColor.b-diffuseColor.r);
+    else patch(mats[k],'intonaco',{plaster:photo.plaster},'uniform sampler2D plaster;',REVEAL+STREAKS.replace('TEX','plaster')+`
+        if(hole<.5)pane=smoothstep(.01,.06,diffuseColor.b-diffuseColor.r);
         diffuseColor.rgb*=mix(grain(plaster,facing(),4.,.5),vec3(1.),pane);`);
   }
 })();
