@@ -42,7 +42,15 @@ Alcuni passanti attraversano di colpo, fuori dalle strisce: chi corre, chi guard
 
 Un urto sopra i 6-7 km/h uccide. La caduta non è un'animazione registrata: il corpo si simula contro la sagoma dell'auto, l'asfalto e i muri, e le ruote schiacciano quello su cui passano. Il passeggino ha la capottina chiusa, il bambino non è modellato e l'auto lo sposta di lato senza mai passarci sopra.
 
-Le posizioni delle auto in doppia fila sono inventate. Il sangue è una macchia piatta, i visi non cambiano espressione e l'auto non si ammacca.
+Le posizioni delle auto in doppia fila sono inventate. Il sangue è una macchia piatta e i visi non cambiano espressione.
+
+## Danni alle auto
+
+Ogni urto sopra i 7 km/h rovina l'auto in base alla velocità con cui la lamiera entra nell'ostacolo: a 30 km/h contro un muro toglie circa il 12% della tenuta, a 50 il 28%, a 80 il 58%. Strisciare costa poco. Contano muri, alberi, lampioni, auto ferme e traffico, e anche l'altra auto si danneggia.
+
+La carrozzeria si accartoccia dal lato colpito, i vetri si incrinano, i fari rotti si spengono e a terra restano schegge. Sotto il 70% l'auto perde potenza, sotto il 60% tira da un lato, sotto il 45% fuma, sotto il 30% perde colpi. A zero il motore è andato: restano sterzo e freni, si scende e si cerca un'altra auto. La barra accanto al tachimetro mostra quanto manca. Non ci sono riparazioni.
+
+Le auto del traffico distrutte restano ferme in strada e ne arrivano altre da fuori vista. I relitti spariscono quando ti allontani. Non c'è incendio né esplosione. Soglie e danni sono inventati, non misurati.
 
 ## File
 
@@ -64,6 +72,7 @@ Le posizioni delle auto in doppia fila sono inventate. Il sangue è una macchia 
 - `cars.js` genera i modelli 3D di utilitaria, berlina e furgone
 - `fleet.js` disegna i veicoli e gestisce materiali, riflessi, ruote e fanali
 - `drive.js` gestisce parcheggi, guida, salita e discesa, suoni
+- `danni.js`: urti, tenuta delle auto, fumo e schegge; la deformazione è in `fleet.js`
 - `sosta.js`: auto in doppia fila, quattro frecce e sorpasso del traffico attorno agli ostacoli
 - `passanti.js`: attraversamenti improvvisi, reazioni all'auto e passeggini
 - `impatto.js`: fisica degli investimenti, ruote sui corpi e macchie a terra

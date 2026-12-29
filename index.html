@@ -25,6 +25,7 @@ canvas#c{background:#000;position:fixed;inset:0;width:100%;height:100%;display:b
 #joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:#fffc}
 .b{position:fixed;right:24px;width:76px;height:76px;border-radius:50%;border:3px solid #fff8;background:#1d243388;color:#fff;font:800 18px "Barlow Condensed",sans-serif;touch-action:none}
 #hint{position:fixed;left:50%;bottom:22%;transform:translateX(-50%);font-weight:800;font-size:24px;text-shadow:0 2px 0 #1d2433,0 0 10px #1d2433}#kmh{position:fixed;left:210px;bottom:22px;font-weight:800;font-size:38px;text-shadow:0 2px 0 #1d2433,0 0 10px #1d2433}#use{bottom:208px;display:none}body.near #use,body.car #use{display:block}body.car #run{display:none}body.t #kmh{left:14px;top:142px;bottom:auto;font-size:28px}
+#dmg{display:none;position:fixed;left:212px;bottom:76px;width:130px;height:12px;border:3px solid #1d2433;border-radius:6px;background:#1d2433aa;overflow:hidden}#dmg i{display:block;height:100%;transition:width .25s}body.car #dmg{display:block}body.t.car #hint{bottom:auto;top:206px;left:14px;transform:none;font-size:20px}body.t #dmg{left:14px;top:184px;bottom:auto;width:120px}
 #run{bottom:118px}#jump{bottom:28px}
 #punch{right:114px;bottom:73px;background:#1d2433cc;border-color:#ffd23f}
 #punch:active{color:#1d2433;background:#ffd23f}
@@ -51,7 +52,7 @@ body.t.near.notice #via,body.t.car.notice #via{visibility:hidden;transition:none
 <body>
 <canvas id="c" tabindex="0" aria-label="Gioco 3D"></canvas>
 <canvas id="map" width="352" height="352" aria-label="Minimappa"></canvas>
-<div id="hint"></div><div id="kmh"></div><div id="via"></div><div id="msg"></div>
+<div id="hint"></div><div id="kmh"></div><div id="dmg" role="meter" aria-label="Stato dell’auto" aria-valuemin="0" aria-valuemax="100"><i></i></div><div id="via"></div><div id="msg"></div>
 <div id="osm"><a href="https://www.openstreetmap.org/copyright">Mappa © OpenStreetMap contributors</a></div>
 <div id="touch"><div id="joy"><i></i></div><button class="b" id="run">Corri</button><button class="b" id="jump">Salta</button><button class="b" id="punch">Pugno</button><button class="b" id="use">Sali</button></div>
 <div id="start"><h1>Cassina<br>GTA</h1><p id="help">WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare. J o clic sinistro per dare un pugno, E per salire in auto, B per ballare.</p><button id="go">Entra in paese</button></div>
@@ -69,15 +70,16 @@ body.t.near.notice #via,body.t.car.notice #via{visibility:hidden;transition:none
 <script src="anim.js"></script>
 <script src="people.js?v=pugni"></script>
 <script src="cars.js?v=auto"></script>
-<script src="fleet.js?v=sosta"></script>
-<script src="drive.js?v=sosta"></script>
-<script src="impatto.js"></script>
+<script src="fleet.js?v=danni"></script>
+<script src="drive.js?v=danni"></script>
+<script src="impatto.js?v=danni"></script>
 <script src="sosta.js"></script>
+<script src="danni.js"></script>
 <script src="combat.js?v=sosta"></script>
 <script src="sky.js"></script>
 <script src="vegetation.js?v=comune"></script>
 <script src="naviglio.js"></script>
 <script src="passanti.js"></script>
-<script src="game.js?v=sosta"></script>
+<script src="game.js?v=danni"></script>
 </body>
 </html>
