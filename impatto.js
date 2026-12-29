@@ -137,7 +137,7 @@ const impact=(()=>{
     const v=Math.abs(D.speed),b=strike(g,Math.sin(g.rotation.y)*(agent?agent.v:0),Math.cos(g.rotation.y)*(agent?agent.v:0),agent);
     if(agent){agent.dead=true;agent.cross=null;agent.lurk=false;agent.v=0;agent.fetch=false;if(agent.pram&&!agent.pram.loose){const p=agent.pram;knock(p)}}
     else{const i=posts.indexOf(g.post);if(i>=0)posts.splice(i,1)}
-    D.speed*=.93;D.pitch+=.012;sound.thud(3+v*.45,true);
+    damage.hit(D,Math.min(6,v*.32),Math.sin(D.h)*Math.sign(D.speed),Math.cos(D.h)*Math.sign(D.speed));D.speed*=.93;D.pitch+=.012;sound.thud(3+v*.45,true);
     for(const p of peds)if(!p.dead&&Math.hypot(p.x-g.position.x,p.z-g.position.z)<30){p.panic=5+Math.random()*5;if(!p.cross&&!p.lurk)p.flee({x:g.position.x,z:g.position.z})}
     return b;
   }

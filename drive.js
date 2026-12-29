@@ -102,7 +102,7 @@ function trafficContact(x,z,c,vehicle=null){
   return {x:nx*min,z:nz*min,nx,nz};
 }
 let steerState=0;
-function stepDrive(v,thr,steer,hb,dt){const S=SPEC[v.id],F=FEEL;let s=v.speed;
+function stepDrive(v,thr,steer,hb,dt){const S=damage.spec(v),F=FEEL;let s=v.speed;
   if(thr>.01)s=s<-1e-6?Math.min(0,s+S.brake*thr*dt):s+S.accel*thr*(.25+.75*clampN(1-s/S.maxSpeed,0,1))*dt;
   else if(thr<-.01)s=s>1e-6?Math.max(0,s+S.brake*thr*dt):s-S.accel*.7*-thr*(.3+.7*clampN(1+s/S.maxReverse,0,1))*dt;
   else s=Math.sign(s)*Math.max(Math.abs(s)-(F.rolling+F.drag*s*s)*dt,0);
@@ -112,17 +112,22 @@ function stepDrive(v,thr,steer,hb,dt){const S=SPEC[v.id],F=FEEL;let s=v.speed;
   const dy=-steerState*S.steerRate*low*high*(hb?F.hbYaw:1)*(s<-.3?-1:1)*(Math.abs(thr)>.05?1:.8)*(S.grip>.9?.6:1)*dt;v.h+=dy;
   const fx=Math.sin(v.h),fz=Math.cos(v.h),lx=fz,lz=-fx;
   let lat=(-s*Math.sin(dy)+v.lat*Math.cos(dy))*(hb?F.hbDrift:F.drift)*Math.exp(-F.lateralDamp*S.grip*(hb?.3:1)*dt);
-  v.speed=s;v.lat=lat;const vx=fx*s+lx*lat,vz=fz*s+lz*lat,n=Math.max(1,Math.ceil(Math.hypot(vx,vz)*dt/F.subStep)),r=S.width/2*F.radius,sp=S.length/2-r;let hit=0;
-  for(let i=0;i<n;i++){const ox=v.x,oz=v.z,oh=v.h;v.x+=vx*dt/n;v.z+=vz*dt/n;let px=0,pz=0,wet=false;
+  v.speed=s;v.lat=lat;const vx=fx*s+lx*lat,vz=fz*s+lz*lat,n=Math.max(1,Math.ceil(Math.hypot(vx,vz)*dt/F.subStep)),r=S.width/2*F.radius,sp=S.length/2-r;let hit=0,crash=0,cx=0,cz=0,struck=null;
+  for(let i=0;i<n;i++){const ox=v.x,oz=v.z,oh=v.h;v.x+=vx*dt/n;v.z+=vz*dt/n;let px=0,pz=0,wet=false,other=null,ov=0;
     for(let q=0;q<2;q++)for(const d of[-sp,0,sp]){const o={x:v.x+Math.sin(v.h)*d,z:v.z+Math.cos(v.h)*d,y:0},cx=o.x,cz=o.z;collide(o,r);if(blockedWater(o.x,o.z))wet=true;const mx=o.x-cx,mz=o.z-cz;v.x+=mx;v.z+=mz;px+=mx;pz+=mz}
     for(const c of cars){
       const bump=trafficContact(v.x,v.z,c,v);
       if(!bump)continue;
-      v.x+=bump.x;v.z+=bump.z;px+=bump.nx;pz+=bump.nz;c.v=0;
+      v.x+=bump.x;v.z+=bump.z;px+=bump.nx;pz+=bump.nz;other=c;ov=c.v;c.v=0;
     }
-    if(wet){v.x=ox;v.z=oz;v.h=oh;hit=a;break}
-    const L=Math.hypot(px,pz);if(L>1e-4){const into=-(vx*px+vz*pz)/L;if(into>.4){hit=Math.max(hit,into);const cr=fz*px-fx*pz;v.h+=Math.sign(cr)*clampN(into*dt/n*.8,0,.03);break}}}
+    if(wet){v.x=ox;v.z=oz;v.h=oh;hit=crash=a;cx=fx*Math.sign(s);cz=fz*Math.sign(s);break}
+    const L=Math.hypot(px,pz);if(L>1e-4){const into=-(vx*px+vz*pz)/L;
+      // per i danni conta anche la velocità dell'altra auto
+      const rel=into+(other?Math.max(0,(Math.sin(other.h)*px+Math.cos(other.h)*pz)/L*ov):0);
+      if(rel>.4&&rel>crash){crash=rel;cx=-px/L;cz=-pz/L;struck=other}
+      if(into>.4){hit=Math.max(hit,into);const cr=fz*px-fx*pz;v.h+=Math.sign(cr)*clampN(into*dt/n*.8,0,.03);break}}}
   if(hit){const k=clampN(hit/(a||1),0,1);v.speed*=1-k*(1-F.wallSlide);v.lat*=.5;if(hit>4)sound.crash(hit)}
+  if(crash)damage.crash(v,crash,cx,cz,struck);
   [v.x,v.z]=townLimit(v.x,v.z)}
 function drawRig(v,thr,steer,hb,dt,previous,heading){
   const moving=Math.abs(v.speed)/SPEC[v.id].maxSpeed;
@@ -137,20 +142,23 @@ function drawRig(v,thr,steer,hb,dt,previous,heading){
 }
 
 /* ---- salire e scendere ---- */
-function nearCar(){let b=null;for(const v of fleet){if(v==D)continue;const d=lineNear(P.x,P.z,(q=>[...q,q[0]])(hull(v)))[0];if(d<2.2&&(!b||d<b[0]))b=[d,v]}return b&&b[1]}
+function nearCar(wreck=false){let b=null;for(const v of fleet){if(v==D||damage.dead(v)!==wreck)continue;const d=lineNear(P.x,P.z,(q=>[...q,q[0]])(hull(v)))[0];if(d<2.2&&(!b||d<b[0]))b=[d,v]}return b&&b[1]}
 function toggleCar(){if(!on)return;
   if(D){if(Math.abs(D.speed)>6){say('Rallenta prima di scendere.');return}
-    const s=SPEC[D.id];let ok=null;for(const[a,b]of[[1,0],[-1,0],[0,-1],[0,1]]){const k=a?s.width/2+.65:s.length/2+.7,q={x:D.x+(Math.cos(D.h)*a+Math.sin(D.h)*b)*k,z:D.z+(-Math.sin(D.h)*a+Math.cos(D.h)*b)*k,y:0},t={...q};collide(t,.42);if(Math.hypot(t.x-q.x,t.z-q.z)<.05&&!blockedWater(q.x,q.z)){ok=q;break}}
+    const s=SPEC[D.id],W=s.width/2+.65,L=s.length/2+.7,doors=[[W,0],[-W,0],[0,-L],[0,L]];let ok=null;
+    // Un'auto distrutta non si sposta più: si esce da qualunque varco attorno
+    if(damage.dead(D))for(let m=0;m<2.5;m+=.6)for(const k of[.4,-.4,.8,-.8])doors.push([W+m,k*L],[-W-m,k*L],[k*W,-L-m],[k*W,L+m]);
+    for(const[a,b]of doors){const q={x:D.x+Math.cos(D.h)*a+Math.sin(D.h)*b,z:D.z-Math.sin(D.h)*a+Math.cos(D.h)*b,y:0},t={...q};collide(t,.42);if(Math.hypot(t.x-q.x,t.z-q.z)<.05&&!blockedWater(q.x,q.z)){ok=q;break}}
     if(!ok){say('Qui non riesci ad aprire la portiera.');return}
-    const v=D;D=null;park(v);P.x=ok.x;P.z=ok.z;P.y=P.vy=P.v=0;P.h=v.h;document.body.classList.remove('car');sound.engine(0,false);$('kmh').textContent='';return}
-  const v=nearCar();if(!v)return;
+    const v=D;D=null;v.loose=true;park(v);P.x=ok.x;P.z=ok.z;P.y=P.vy=P.v=0;P.h=v.h;document.body.classList.remove('car');sound.engine(0,false);$('kmh').textContent='';return}
+  const v=nearCar();if(!v){if(nearCar(true))say('Quest’auto è distrutta. Cercane un’altra.');return}
   if(v.agent){cars.splice(cars.indexOf(v.agent),1);v.speed=v.agent.v;v.agent=null}else{sosta.take(v);unpark(v)}
   D=v;v.lat=0;steerState=0;v.acc=0;P.y=P.vy=P.v=P.ask=0;P.dance=false;P.yaw=v.h;P.pitch=.16;keys.jump=0;document.body.classList.add('car');say(touch?'Levetta per guidare, Freno per il freno a mano.':'W e S per guidare, Spazio freno a mano, H clacson, E per scendere.')}
-function driveStep(dt,ix,iz){const thr=clampN(-iz,-1,1),st=clampN(ix,-1,1),hb=!!keys.jump,previous=D.speed,heading=D.h;
+function driveStep(dt,ix,iz){const thr=damage.throttle(D,clampN(-iz,-1,1)),st=damage.steer(D,clampN(ix,-1,1)),hb=!!keys.jump,previous=D.speed,heading=D.h;
   stepDrive(D,thr,st,hb,dt);drawRig(D,thr,st,hb,dt,previous,heading);
   P.x=D.x;P.z=D.z;P.h=D.h;P.v=0;P.y=0;
   if(idle>.9){let d=D.h-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*(1-Math.exp(-dt*3.2));P.pitch+=(.16-P.pitch)*(1-Math.exp(-dt*2))}
-  sound.engine(Math.abs(D.speed)/SPEC[D.id].maxSpeed,true);$('kmh').textContent=Math.round(Math.abs(D.speed)*3.6)+' km/h'}
+  sound.engine(Math.abs(D.speed)/SPEC[D.id].maxSpeed,!damage.dead(D));$('kmh').textContent=Math.round(Math.abs(D.speed)*3.6)+' km/h'}
 /* ---- suoni sintetizzati ---- */
 const sound={ctx:null,mute:false,
   get(){if(!this.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A||!on)return null;try{const c=this.ctx=new A();this.out=c.createGain();this.out.gain.value=.5;this.out.connect(c.destination)}catch{return null}}if(this.ctx.state=='suspended')this.ctx.resume().catch(()=>{});return this.ctx},

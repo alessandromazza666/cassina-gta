@@ -39,7 +39,7 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;
       const e1=e[Math.floor(Math.random()*e.length)],k=Math.random()*.8,m=nodes[e1.b],X=n[0]+(m[0]-n[0])*k,Z=n[1]+(m[1]-n[1])*k;
       if(this.car&&(cars.some(o=>o!=this&&Math.hypot(o.x-X,o.z-Z)<14)||inTheWay.list.some(o=>Math.hypot(o.x-X,o.z-Z)<19)))continue;
       this.a=a;this.e=e1;this.t=k*this.len();if(this.dead){impact.free(this.m);this.dead=false}this.cross=null;this.lurk=this.fetch=this.phone=false;this.panic=0;this.lane=LANE;if(this.pram)this.pram.loose=false;
-      const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2];this.v=this.sp;if(this.car)Object.assign(this.m,{x:this.x,z:this.z,h:this.h});return}
+      const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2];this.v=this.sp;if(this.car){Object.assign(this.m,{x:this.x,z:this.z,h:this.h});damage.repair(this.m)}return}
   }
   len(){const a=nodes[this.a],b=nodes[this.e.b];return Math.hypot(b[0]-a[0],b[1]-a[1])}
   at(){const a=nodes[this.a],b=nodes[this.e.b],l=this.len(),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,f=o=>[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o];if(this.cross){const [x,z]=f(this.cross.o),s=Math.sign(this.cross.to-this.cross.o)||1,k=this.cross.slip;return[x,z,Math.atan2(dx*k-dz*s,dz*k+dx*s)]}
@@ -189,7 +189,7 @@ function step(dt){
   if((nearT-=dt)<0){nearT=1.2;const ring=[];nodes.forEach((n,i)=>{if(n.ok&&Math.abs(n[0]-P.x)<300&&Math.abs(n[1]-P.z)<300&&adj[i].length)ring.push(i)});for(const a of[...cars,...peds])if(!a.m.recoil)a.recycle(P,ring)}
   for(const c of cars)c.step(dt,P);
   for(const p of peds)if(!p.m.recoil&&!p.dead)p.step(dt,P);
-  impact.update(dt);
+  impact.update(dt);damage.update(dt);
   for(const p of peds)if(p.pram)pramStep(p.pram,p,dt);
   punch.step(dt);
   // Il cordolo si sale in pochi fotogrammi; P.y resta l'altezza del salto
@@ -226,7 +226,7 @@ function step(dt){
   cam.position.set(P.x+sx+dir[0]*C.d,Math.max(.4,ty+dir[1]*C.d),P.z+sz+dir[2]*C.d);cam.lookAt(P.x+sx-dir[0]*8,ty-dir[1]*8,P.z+sz-dir[2]*8);
   hero.visible=!D&&C.d>1.1;sky.update(cam,dt);vegetation.update(cam,P);motorPool.update(cam,dt);
   const gx=Math.round((P.x+Math.sin(P.yaw)*28)/2)*2,gz=Math.round((P.z+Math.cos(P.yaw)*28)/2)*2;sun.target.position.set(gx,0,gz);sun.position.set(gx+SUN.x,SUN.y,gz+SUN.z);
-  stT-=dt;if(on&&stT<0){stT=.4;const nc=!D&&nearCar();$('hint').textContent=nc?(touch?'':'E: sali in auto'):'';document.body.classList.toggle('near',!!nc);$('use').textContent=D?'Scendi':'Sali';$('jump').textContent=D?'Freno':'Salta';const w=where();if(w&&w[0]!=street){street=w[0];$('via').textContent=w[0];const s=document.createElement('small');s.textContent=w[1];$('via').append(s);$('via').style.opacity=1;clearTimeout(step.t);step.t=setTimeout(()=>$('via').style.opacity=0,4200)}}
+  stT-=dt;if(on&&stT<0){stT=.4;const nc=!D&&nearCar();$('hint').textContent=nc?(touch?'':'E: sali in auto'):D?damage.dead(D)?(touch?'Auto distrutta: scendi':'E: scendi, l’auto è distrutta'):'':nearCar(true)?'Auto distrutta':'';document.body.classList.toggle('near',!!nc);$('use').textContent=D?'Scendi':'Sali';$('jump').textContent=D?'Freno':'Salta';const w=where();if(w&&w[0]!=street){street=w[0];$('via').textContent=w[0];const s=document.createElement('small');s.textContent=w[1];$('via').append(s);$('via').style.opacity=1;clearTimeout(step.t);step.t=setTimeout(()=>$('via').style.opacity=0,4200)}}
 }
 
 /* minimappa */

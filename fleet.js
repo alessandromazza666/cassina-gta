@@ -72,9 +72,39 @@ function makeMotorPool(scene,fleet,specs){
     varying vec4 vMode;
     varying vec2 vDetail;
     varying vec3 vSurface;
+    varying float vTorn,vShock;
     vec2 brakeLocal(vec2 yz){
       yz.y*=carState.z;
       return mat2(carState.x,-carState.y,carState.y,carState.x)*yz;
+    }
+  `;
+  // Lamiera accartocciata. dents: tipo di auto * 2 + muso, coda, lato +x, lato -x (0-1).
+  // La stessa funzione muove carrozzeria, vetri e ombra, che restano allineati.
+  const crumple=`
+    attribute vec4 dents;
+    vec3 crush(vec3 p,float seed,out float torn,out float shock){
+      torn=shock=0.;
+      float kind=floor(dents.x*.5+.001),nose=dents.x-2.*kind;
+      if(nose+dents.y+dents.z+dents.w<.004)return p;
+      vec2 size=kind<.5?vec2(.88,1.935):kind<1.5?vec2(.9,2.2):vec2(.98,2.46);
+      vec3 q=p*vec3(5.3,6.7,5.9)+seed*1.7;
+      float a=sin(q.x+1.3*sin(q.y))*sin(q.y+q.z*.6),b=sin(q.x*2.7+q.z*2.1)*sin(q.y*2.9-q.z*1.7);
+      float n=.62*a+.38*b,high=smoothstep(.35,1.,p.y);
+      float f=clamp((p.z-size.y+1.15)/1.15,0.,1.),r=clamp((-p.z-size.y+.95)/.95,0.,1.);
+      // un urto non è mai simmetrico: un angolo cede più dell'altro
+      float lean=1.+.35*sin(seed*2.3)*p.x/size.x;
+      float F=nose*f,B=dents.y*r;
+      p.z-=F*f*(.4+.17*n)*lean;p.z+=B*r*(.34+.15*n)*lean;
+      p.y+=high*(nose*.17*sin(f*3.1416)*(1.+.5*n)-.1*F*f)+high*.08*dents.y*sin(r*3.1416);
+      p.x+=.07*(F+B)*b;p.y+=.045*(F+B)*a;
+      float side=p.x>0.?dents.z:dents.w,s=clamp((abs(p.x)/size.x-.35)/.55,0.,1.)*side;
+      float along=exp(-p.z*p.z*.55);
+      s*=.14+.86*along;// ondulazione uguale per lamiera e rivestimento, che così non spunta fuori
+      float wave=sin(p.y*6.1+p.z*2.3+seed)*sin(p.z*4.7-p.y*2.+seed*1.3);
+      p.x-=sign(p.x)*s*(.19+.08*wave);
+      torn=clamp(max(max(F,B)*1.15,s),0.,1.);
+      shock=clamp(max(max(nose,dents.y*.8),side)*1.3-.35,0.,1.);
+      return p;
     }
   `;
   const carVertex=`
@@ -87,6 +117,14 @@ function makeMotorPool(scene,fleet,specs){
       transformed+=vec3(change.x,.936*change.y,.353*change.y);
     }
     if((coat==CAR_DRIVER || coat==CAR_HANDS) && carState.w<.5)transformed=vec3(0.,.5,0.);
+    #ifndef CAR_WHEELS
+      // i pannelli interni delle porte hanno solo i vertici alle estremità: si spostano di più
+      float lined=step(coat,.5)*step(.6,abs(transformed.x))*step(abs(transformed.x),.92)*step(abs(transformed.z),1.75);
+      float shove=sign(transformed.x)*lined*.17*(transformed.x>0.?dents.z:dents.w);
+      transformed=crush(transformed,carState.z,vTorn,vShock);transformed.x-=shove;
+    #else
+      vTorn=vShock=0.;
+    #endif
   `;
   const formula=`
     uniform samplerCube streetA,streetB;
@@ -96,6 +134,12 @@ function makeMotorPool(scene,fleet,specs){
     varying vec4 vMode;
     varying vec2 vDetail;
     varying vec3 vSurface;
+    varying float vTorn,vShock;
+    float speckle(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*4375.85);}
+    float grit(vec2 p){
+      vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);
+      return mix(mix(speckle(i),speckle(i+vec2(1.,0.)),f.x),mix(speckle(i+vec2(0.,1.)),speckle(i+1.),f.x),f.y);
+    }
     // La correzione di parallasse è massima sui muri e nulla allo zenit.
     vec3 street(vec3 ray,vec3 worldPos,float blur){
       float k=.064*(1.-abs(ray.y));
@@ -117,7 +161,7 @@ function makeMotorPool(scene,fleet,specs){
     m.customProgramCacheKey=()=>wheels?'ruote':glazed?(distant?'cristallo-lontano':'cristallo'):'smalto';
     m.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,uniforms);
-      shader.vertexShader=names+carInputs+shader.vertexShader
+      shader.vertexShader=(wheels?'#define CAR_WHEELS\n':'')+names+carInputs+(wheels?'':crumple)+shader.vertexShader
         .replace('#include <beginnormal_vertex>',`
           #include <beginnormal_vertex>
           if(coat==CAR_CALIPER)objectNormal.yz=brakeLocal(objectNormal.yz);
@@ -146,10 +190,30 @@ function makeMotorPool(scene,fleet,specs){
         .replace('#include <color_fragment>',`
           #include <color_fragment>
           float typeId=floor(vMode.x+.5);
-          float blink=step(1.5,vMode.w),lampOn=vMode.w-2.*blink;
+          float whole=1.-step(.38,vTorn); // un faro schiacciato non si accende più
+          float blink=step(1.5,vMode.w)*whole,lampOn=(vMode.w-2.*step(1.5,vMode.w))*whole;
+          float scrape=0.;
+          if(vTorn>.05){
+            // graffi lunghi e sottili a chiazze, più fitti dove la lamiera ha ceduto
+            vec2 c=vec2(vSurface.z+vSurface.x,vSurface.y+.12*vSurface.x);
+            float patchy=grit(c*vec2(2.3,5.)+7.),fine=grit(c*vec2(3.1,74.))*.6+grit(c*vec2(9.,151.))*.4;
+            scrape=smoothstep(.73,.86,fine+(patchy-.5)*.55+(vTorn-.5)*.24);
+          }
+          if(typeId==CAR_PAINT)diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.25*vTorn),vec3(.2,.195,.19),scrape*.75);
           if(typeId==CAR_PLATE)diffuseColor.rgb=texture2D(registrationMap,vDetail).rgb;
           if(typeId==CAR_TYRE)diffuseColor.rgb=texture2D(rubberMap,vDetail).rgb;
           if(typeId==CAR_MESH)diffuseColor.rgb=texture2D(grilleMap,vDetail).rgb;
+        `)
+        .replace('#include <normal_fragment_maps>',`
+          #include <normal_fragment_maps>
+          // Pieghe della lamiera: la normale segue le facce deformate
+          if(vTorn>.03){
+            vec3 fold=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+            if(dot(fold,normal)<0.)fold=-fold;
+            vec3 c=vSurface*vec3(17.,21.,19.);
+            vec3 dent=vec3(sin(c.y+2.*sin(c.z)),sin(c.z+1.7*sin(c.x)),sin(c.x+1.9*sin(c.y)));
+            normal=normalize(mix(normal,fold,min(.7,vTorn*1.4))+dent*.24*min(1.,vTorn*1.6));
+          }
         `)
         .replace('#include <lights_phong_fragment>',`
           #include <lights_phong_fragment>
@@ -166,6 +230,19 @@ function makeMotorPool(scene,fleet,specs){
           outgoingLight=vec3(.007,.017,.024)+env*vec3(.83,.934,1.)*viewFactor
             +reflectedLight.directSpecular*.7;
           diffuseColor.a=clamp(.457+.226*rear+.385*grazing+.12*smoothstep(.72,1.,vDetail.y),.0,.982);
+          if(vShock>.02){ // vetro incrinato: raggi e cerchi attorno al punto d'urto
+            vec2 w=vSurface.xy*vec2(1.,1.3)+vec2(abs(vSurface.x)>.6?vSurface.z:0.,0.);
+            vec2 e=w-vec2(.22,1.52);float d=length(e),t=atan(e.y,e.x);
+            float jag=.22*sin(d*19.)+.12*sin(d*47.+t*3.);
+            float ray=abs(fract((t+jag*.25)*2.55)-.5)*d/2.55*2.;
+            float ring=abs(fract(d*6.5+.09*sin(t*8.))-.5)/6.5;
+            float px=max(fwidth(w.x),fwidth(w.y))*.55+.0008;
+            float crack=max(1.-smoothstep(px,px*2.2,ray),.6*(1.-smoothstep(px*.6,px*1.6,ring))*step(.35,speckle(floor(vec2(t*2.55+jag*.6,d*6.5)))));
+            crack*=smoothstep(0.,.25,vShock*1.1-d*.95);
+            float frost=vShock*(1.-smoothstep(.0,.2,d))*.3;
+            outgoingLight=mix(outgoingLight,vec3(.78,.84,.86),clamp(crack*.6+frost,0.,.8));
+            diffuseColor.a=max(diffuseColor.a,clamp(crack*.85+frost,0.,.95));
+          }
         `:`
           float grazing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
           if(typeId==CAR_PAINT){
@@ -202,14 +279,14 @@ function makeMotorPool(scene,fleet,specs){
             outgoingLight+=vec3(.076,.0008,.0012)*(1.+2.*vMode.y+lampOn);
             outgoingLight=mix(outgoingLight,vec3(1.,.36,.02),.8*blink);
           }else if(typeId==CAR_STOP || typeId==CAR_THIRD){
-            float lit=typeId==CAR_THIRD?.04:.21+.49*lampOn;
+            float lit=typeId==CAR_THIRD?.04:(.21+.49*lampOn)*(.3+.7*whole);
             float core=1.-smoothstep(.05,.46,abs(vDetail.y-.5));
             outgoingLight=vec3(.91,.006,.008)*lit+
-              vec3(1.7,.065+.067*core,.024)*vMode.y+reflectedLight.directSpecular;
+              vec3(1.7,.065+.067*core,.024)*vMode.y*whole+reflectedLight.directSpecular;
           }else if(typeId==CAR_REVERSE){
             outgoingLight=outgoingLight*.34+vec3(.021,.031,.048)+vec3(1.,.982,.886)*vMode.z;
           }else if(typeId==CAR_DAYLIGHT){
-            outgoingLight=vec3(.46,.61,.85)+vec3(.59,.62,.55)*lampOn+outgoingLight*.22;
+            outgoingLight=mix(outgoingLight*.35,vec3(.46,.61,.85)+vec3(.59,.62,.55)*lampOn+outgoingLight*.22,whole);
             outgoingLight=mix(outgoingLight,vec3(1.,.42,.03),.92*blink);
           }else if(typeId==CAR_DRIVER || typeId==CAR_HANDS){
             outgoingLight*=.75;
@@ -227,6 +304,12 @@ function makeMotorPool(scene,fleet,specs){
     return m;
   }
   const opaque=material(),alloy=material(false,false,true),glass=material(true),farGlass=material(true,true);
+  const cast=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
+  cast.customProgramCacheKey=()=>'ombra-ammaccata';
+  cast.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute vec4 carState;\n'+crumple+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nfloat t0,t1;transformed=crush(transformed,carState.z,t0,t1);');
+  };
   // Solo i primi indici del modello definiscono la sagoma che proietta l'ombra.
   function shadowPass(mesh){
     const g=mesh.geometry;
@@ -384,6 +467,8 @@ function makeMotorPool(scene,fleet,specs){
       const model=CarModels.build(specs[id],detail);
       const state=new THREE.InstancedBufferAttribute(new Float32Array(4*capacity),4);
       state.setUsage(THREE.DynamicDrawUsage);
+      const dents=new THREE.InstancedBufferAttribute(new Float32Array(4*capacity),4);
+      dents.setUsage(THREE.DynamicDrawUsage);
       const parts=[];
       for(const key of ['body','glass','wheel']){
         const wheels=key==='wheel';
@@ -391,13 +476,15 @@ function makeMotorPool(scene,fleet,specs){
         const data=wheels?new THREE.InstancedBufferAttribute(new Float32Array(4*capacity*4),4):state;
         if(wheels)data.setUsage(THREE.DynamicDrawUsage);
         model[key].setAttribute('carState',data);
+        if(!wheels)model[key].setAttribute('dents',dents);
         const mesh=batch(model[key],m,capacity*(wheels?4:1),id+' '+key+' '+detail);
         mesh.castShadow=key!=='glass';mesh.receiveShadow=key!=='glass';
+        if(key==='body')mesh.customDepthMaterial=cast;
         if(mesh.castShadow)shadowPass(mesh);
         parts.push(mesh);
       }
       const [body,pane,wheels]=parts;
-      const item={body,pane,wheels,parts,state,hubs:model.hubs,span:CarModels.wheelbase(id),n:0};
+      const item={body,pane,wheels,parts,state,dents,kind:id==='hatch'?0:id==='sedan'?2:4,hubs:model.hubs,span:CarModels.wheelbase(id),n:0};
       groups[id].push(item);pools.push(item);
     }
   }
@@ -422,7 +509,7 @@ function makeMotorPool(scene,fleet,specs){
       const detail=driven||dist<(high+(v.detail===2?2:0))**2?2:
         dist<(mid+(v.detail>0?4:0))**2?1:0;
       v.detail=detail;
-      const p=groups[v.id][detail],k=p.n++,s=specs[v.id];
+      const p=groups[v.id][detail],k=p.n++,s=specs[v.id],hurt=v.dents;
       // Quattro appoggi indipendenti tengono le ruote sul terreno anche
       // quando il furgone sale a metà sul marciapiede.
       const groundY=level(v.x,v.z);
@@ -440,16 +527,18 @@ function makeMotorPool(scene,fleet,specs){
       const bank=(contact[1]+contact[3]-contact[0]-contact[2])/(4*p.hubs[1].x);
       base.position.set(v.x,y,v.z);base.rotation.set(0,v.h,0);base.updateMatrix();
       local.position.set(0,0,0);local.scale.setScalar(1);
-      local.rotation.set(v.pitch+slope,0,v.roll+bank,'XYZ');local.updateMatrix();
+      local.rotation.set(v.pitch+slope+(hurt?.022*(hurt[0]-hurt[1]):0),0,v.roll+bank+(hurt?.02*(hurt[3]-hurt[2]):0),'XYZ');local.updateMatrix();
       mat.multiplyMatrices(base.matrix,local.matrix);
       p.body.setMatrixAt(k,mat);p.pane.setMatrixAt(k,mat);
       p.body.setColorAt(k,paint.set(v.color));
       p.state.setXYZW(k,sosta.lit(v)?2:v.braking?1:0,driven&&v.speed<-.1?1:0,v.number,rolling?2+v.turn:0);
+      if(hurt)p.dents.setXYZW(k,p.kind+Math.min(.999,hurt[0]),hurt[1],hurt[2],hurt[3]);else p.dents.setXYZW(k,p.kind,0,0,0);
       const wheelState=p.wheels.geometry.attributes.carState;
       for(let j=0;j<4;j++){
         const hub=p.hubs[j],mirror=hub.x<0,sign=mirror?-1:1;
         // La ruota interna percorre meno strada e sterza di più in curva.
-        const turn=hub.front?Math.atan2(Math.sin(v.turn),Math.cos(v.turn)-Math.sin(v.turn)*hub.x/p.span):0;
+        const toe=hub.front&&hurt&&mirror===!!(v.number%2)?sign*.2*Math.max(0,hurt[0]-.4):0; // ruota storta
+        const turn=toe+(hub.front?Math.atan2(Math.sin(v.turn),Math.cos(v.turn)-Math.sin(v.turn)*hub.x/p.span):0);
         const spin=sign*(v.spin-v.differential*hub.x);
         local.position.set(hub.x,hub.y+contact[j]-y,hub.z);
         local.rotation.set(spin,(mirror?Math.PI:0)+turn,0,'YXZ');
@@ -470,7 +559,7 @@ function makeMotorPool(scene,fleet,specs){
         m.count=m===p.wheels?4*p.n:p.n;m.visible=p.n>0;
         if(p.n)m.instanceMatrix.needsUpdate=true;
       }
-      if(p.n){p.body.instanceColor.needsUpdate=true;p.state.needsUpdate=true;p.wheels.geometry.attributes.carState.needsUpdate=true}
+      if(p.n){p.body.instanceColor.needsUpdate=true;p.state.needsUpdate=p.dents.needsUpdate=true;p.wheels.geometry.attributes.carState.needsUpdate=true}
     }
     shade.visible=shadows>0;shade.count=shadows;
     if(shadows)shade.instanceMatrix.needsUpdate=true;
