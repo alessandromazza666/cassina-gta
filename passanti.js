@@ -139,3 +139,52 @@ function dodge(p,dt){
   if(p.nerve>.72){p.v=0;return}                 // resta impietrito
   const k=(l<0?-1:1)*(p.pram?1.9:3.4)*dt;p.x+=fz*k;p.z-=fx*k;p.v=p.pram?2:3.4;
 }
+// A piedi i passanti sono corpi: ci si urta e ci si scansa, non ci si attraversa.
+// Chi viene urtato cede in parte e poi riprende la sua strada; chi mi trova fermo mi gira attorno.
+const jostle=(()=>{
+  const NEAR=.58,PRAM=.66;
+  // Sposta il passante di quanto può: contro un muro o un'auto resta dov'è, e a cedere sono io
+  function shove(p,x,z){
+    const q={x:p.x+x,z:p.z+z,y:0};collide(q,.3);
+    for(const v of fleet)if(v!==D&&Math.abs(v.x-q.x)<4&&Math.abs(v.z-q.z)<4){const b=trafficContact(q.x,q.z,{x:v.x,z:v.z,h:v.h,m:v});if(b)return}
+    p.x=q.x;p.z=q.z;p.m.position.x=q.x;p.m.position.z=q.z;
+  }
+  // Mi vede arrivare, o mi trova davanti: fa un passo di lato. Se da quella parte c'è un muro prova dall'altra
+  function sidestep(p,dt){
+    const S=Math.sin(p.h),C=Math.cos(p.h),dx=P.x-p.x,dz=P.z-p.z,d=Math.hypot(dx,dz),f=dx*S+dz*C,l=dx*C-dz*S;
+    const vx=Math.sin(P.h)*P.v-S*p.v,vz=Math.cos(P.h)*P.v-C*p.v,closing=(dx*vx+dz*vz)<0;
+    if(d<1.9&&closing&&(f>0||P.v>1)&&Math.abs(dx*vz-dz*vx)<.7*Math.hypot(vx,vz)){if(!(p.aside>0))p.away=l>0?-1:1;p.aside=.5}
+    if(!(p.aside>0))return;p.aside-=dt;
+    const k=p.away*(p.pram?1.9:2.6)*dt,x=p.x,z=p.z;shove(p,C*k,-S*k);
+    if((p.x-x)*C*p.away-(p.z-z)*S*p.away<Math.abs(k)*.3)p.away*=-1;
+  }
+  return function(dt){
+    if(D||P.down)return;
+    const ox=P.x,oz=P.z,walking=P.v>.3;let touched=false;
+    // cx, cz è ciò che tocco: il busto o il passeggino; p è chi cede
+    const push=(cx,cz,r,p,share)=>{
+      let dx=P.x-cx,dz=P.z-cz,d=Math.hypot(dx,dz);if(d>=r)return;
+      // esattamente sovrapposti: si esce di lato
+      const nx=d>.01?dx/d:Math.cos(P.h),nz=d>.01?dz/d:-Math.sin(P.h),e=r-d;
+      // di fronte: un filo di lato, così ci si sfila invece di spingersi a vicenda
+      const side=.35*((P.v*Math.sin(P.h)*nz-P.v*Math.cos(P.h)*nx)<0?-1:1),x0=p?p.x:0,z0=p?p.z:0;
+      if(p&&share)shove(p,-(nx-nz*side)*e*share,-(nz+nx*side)*e*share);
+      const mx=p?p.x-x0:0,mz=p?p.z-z0:0;
+      // quello che resta tocca a me
+      dx=P.x-cx-mx;dz=P.z-cz-mz;d=Math.hypot(dx,dz);
+      if(d<r){const k=d>.01;P.x+=(k?dx/d:nx)*(r-d);P.z+=(k?dz/d:nz)*(r-d)}
+      if(walking&&-(Math.sin(P.h)*nx+Math.cos(P.h)*nz)>.5)P.v=Math.min(P.v,2.2);
+      touched=true;
+    };
+    for(const p of peds){
+      if(Math.abs(p.x-P.x)>2||Math.abs(p.z-P.z)>2)continue;
+      if(!p.dead&&!p.m.recoil&&!p.lurk)sidestep(p,dt);
+      if(!p.dead&&!p.m.recoil)push(p.x,p.z,NEAR,p,walking?.5:1);
+      const g=p.pram;if(!g)continue;
+      if(!g.loose&&!p.dead)push(p.x+Math.sin(p.h)*PRAM_AHEAD,p.z+Math.cos(p.h)*PRAM_AHEAD,PRAM,p,walking?.5:1);
+    }
+    for(const g of prams)if(g.loose&&Math.abs(g.x-P.x)<1&&Math.abs(g.z-P.z)<1)push(g.x,g.z,PRAM,null,0);
+    if(!touched)return;
+    collide(P,.42);if(blockedWater(P.x,P.z)){P.x=ox;P.z=oz}
+  };
+})();
