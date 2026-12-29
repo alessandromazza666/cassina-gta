@@ -31,15 +31,17 @@ const IN=n=>n.ok,START=([x,z])=>Math.abs(x)<285&&z>-222&&z<212;
 class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;this.panic=0;this.sp=car?6.5+rnd()*2.5:1+rnd()*.45;this.v=this.sp;this.side=rnd()<.5?-1:1;let a;do a=Math.floor(rnd()*nodes.length);while(!START(nodes[a])||!adj[a].length);this.a=a;this.e=pick(adj[a]);this.t=rnd()*this.len();const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2]}
   // Chi resta lontano dal giocatore ricompare su una strada vicina, fuori dalla sua vista
   recycle(P,around){
-    const far=this.car?300:this.dead?105:130,d=Math.hypot(this.x-P.x,this.z-P.z);if(d<far)return;
+    const d=Math.hypot(this.x-P.x,this.z-P.z),behind=((this.x-P.x)*Math.sin(P.yaw)+(this.z-P.z)*Math.cos(P.yaw))/d<-.2,
+      // un'auto bloccata da tempo riparte altrove appena il giocatore non la vede
+      far=this.car?this.still>25&&(behind&&d>60||d>170)||this.still>40&&(behind&&d>20||d>90)?d:300:this.dead?105:130;if(d<far)return;
     for(let i=0;i<6&&around.length;i++){const a=around[Math.floor(Math.random()*around.length)],n=nodes[a],dx=n[0]-P.x,dz=n[1]-P.z,l=Math.hypot(dx,dz),front=(dx*Math.sin(P.yaw)+dz*Math.cos(P.yaw))/l>.3;
-      if(l<(this.car?front?170:60:front?75:25)||l>far-20)continue;
+      if(l<(this.car?front?170:60:front?75:25)||l>(this.car?280:far-20))continue;
       const e=adj[a].filter(q=>IN(nodes[q.b])&&(this.car||!q.bare));if(!e.length)continue;
       
       const e1=e[Math.floor(Math.random()*e.length)],k=Math.random()*.8,m=nodes[e1.b],X=n[0]+(m[0]-n[0])*k,Z=n[1]+(m[1]-n[1])*k;
       if(this.car&&(cars.some(o=>o!=this&&Math.hypot(o.x-X,o.z-Z)<14)||inTheWay.list.some(o=>Math.hypot(o.x-X,o.z-Z)<19)))continue;
       this.a=a;this.e=e1;this.t=k*this.len();if(this.dead){impact.free(this.m);this.dead=false}this.cross=null;this.lurk=this.fetch=this.phone=false;this.panic=0;this.lane=LANE;if(this.pram)this.pram.loose=false;
-      const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2];this.v=this.sp;if(this.car){Object.assign(this.m,{x:this.x,z:this.z,h:this.h});damage.repair(this.m)}return}
+      const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2];this.v=this.sp;if(this.car){Object.assign(this.m,{x:this.x,z:this.z,h:this.h});damage.repair(this.m);this.halt=this.force=this.creep=this.back=this.still=this.saw=this.shaken=this.gave=0;this.m.hazard=0}return}
   }
   len(){const a=nodes[this.a],b=nodes[this.e.b];return Math.hypot(b[0]-a[0],b[1]-a[1])}
   at(){const a=nodes[this.a],b=nodes[this.e.b],l=this.len(),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,f=o=>[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o];if(this.cross){const [x,z]=f(this.cross.o),s=Math.sign(this.cross.to-this.cross.o)||1,k=this.cross.slip;return[x,z,Math.atan2(dx*k-dz*s,dz*k+dx*s)]}
@@ -69,10 +71,21 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;
         this.up=(this.up||0)+(stepUp(this.x,this.z)-(this.up||0))*Math.min(1,dt*12);this.m.position.set(this.x,.12+this.up,this.z);this.m.rotation.y=this.h;return}
       if(this.cross)jaywalk.step(this,dt);
     }
-    if(this.car){const chk=(x,z,r)=>{const dx=x-this.x,dz=z-this.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f>0&&f<r&&s<1.7)go=0};if(signals.holds(this.x,this.z,fx,fz))go=0;if(P.y<2)chk(P.x,P.z,D?10:8);for(const o of cars)if(o!=this&&Math.cos(o.h-this.h)>.3)chk(o.x,o.z,8);
-      for(const p of peds){if(p.dead||!(p.cross||p.pram))continue;const dx=p.x-this.x,dz=p.z-this.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f>0&&f<4+this.v*1.1&&s<(p.cross?2.7:1.5)){go=0;hard=5}}
-      const k=overtake(this,dt);if(k<1){go=Math.min(go,this.sp*k);if(this.v>go)hard=Math.max(hard,4)}}
-    if(!this.cross){this.v+=(go-this.v)*Math.min(1,dt*(this.car?(go>=this.v?1.5:(go?hard:6)):6));this.t+=this.v*dt}
+    if(this.car){const chk=(x,z,r)=>{const dx=x-this.x,dz=z-this.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f>0&&f<r&&s<1.7)go=0};if(signals.holds(this.x,this.z,fx,fz))go=0;if(D)chk(D.x,D.z,10);for(const o of cars)if(o!=this&&Math.cos(o.h-this.h)>(this.creep>0?.9:.3))chk(o.x,o.z,8);
+      const k=overtake(this,dt);if(k<1){go=Math.min(go,this.sp*k);if(this.v>go)hard=Math.max(hard,4)}
+      if(damage.hp(this.m)<45)go*=.65;
+      if(driver.junction(this,dt,fx,fz))go=0;
+      const danger=driver.brake(this,fx,fz);
+      if(danger===2)go=0;else if(danger)go=Math.min(go,1.1);
+      this.shaken=Math.max(0,(this.shaken||0)-dt);
+      const wait=this.halt>0;if(wait&&(this.halt-=dt)<=0)this.m.hazard=0;
+      // davanti a una persona, o dopo un urto, si frena quanto può frenare un'auto vera
+      if(driver.people(this,dt,fx,fz)||wait||danger===2||danger&&this.v>1.2){go=0;this.v=Math.max(0,this.v-driver.BRAKE*dt)+1e-9;hard=-1}
+      if(driver.giveBack(this,dt,fx,fz)){go=0;this.v=0}
+      // dopo dodici secondi fermo dietro un corpo ci passa accanto o sopra, per il tempo che serve
+      this.force=this.still>12&&!wait?9:Math.max(0,(this.force||0)-(this.v>.3?dt:0));
+      this.still=this.v<.3?(this.still||0)+dt:0}
+    if(!this.cross){this.v+=(go-this.v)*Math.min(1,dt*(this.car?(hard<0?0:go>=this.v?1.5:(go?hard:6)):6));this.t+=this.v*dt}
     while(this.t>this.len()){this.t-=this.len();const from=this.a;this.a=this.e.b;let c=adj[this.a].filter(e=>e.b!=from&&IN(nodes[e.b])&&(this.car||!e.bare));if(!c.length){c=adj[this.a].filter(e=>e.b==from);this.side*=-1}this.e=pick(c)}
     const q=this.at(),k=1-Math.exp(-dt*(this.car?3.2:this.cross?14:2.5));if(this.car&&this.v>.4)q[2]-=Math.atan2(this.drift||0,Math.max(2,this.v));this.x+=(q[0]-this.x)*k;this.z+=(q[1]-this.z)*k;let d=q[2]-this.h;d=Math.atan2(Math.sin(d),Math.cos(d));this.h+=d*k;if(!this.car){dodge(this,dt);this.up=(this.up||0)+(stepUp(this.x,this.z)-(this.up||0))*Math.min(1,dt*12);this.m.position.set(this.x,.12+this.up,this.z);this.m.rotation.y=this.h}else updateTrafficCar(this,go,dt)}}
 const cars=[],peds=[],signals=makeSignals(scene);
@@ -169,7 +182,7 @@ function where(){let b=null;if(muni&&Math.hypot(P.x-82,P.z-42)<34)return['Piazza
 
 function step(dt){
   let ix=(keys.r?1:0)-(keys.l?1:0)+joy[0],iz=(keys.d?1:0)-(keys.u?1:0)+joy[1];const m=Math.min(1,Math.hypot(ix,iz));if(!on)ix=iz=0;
-  let goal=0;if(D)driveStep(dt,ix,iz);else{
+  let goal=0;if(D)driveStep(dt,ix,iz);else if(P.down)runOver(dt);else{
   goal=on&&m>.12?(keys.run?7.6:3)*m:0;P.v+=(goal-P.v)*(1-Math.exp(-dt*9));if(P.v<.03)P.v=0;
   if(punch.striking)P.v=Math.min(P.v,1.25);
   // B premuto in movimento o in aria: il ballo parte appena il personaggio e' fermo, entro 1,5 s
@@ -179,6 +192,7 @@ function step(dt){
   const ox=P.x,oz=P.z;P.x+=Math.sin(P.h)*P.v*dt;P.z+=Math.cos(P.h)*P.v*dt;
   punch.separate();collide(P,.42);
   if(P.y<1.3)for(const c of cars){
+    if(c.v>1.8&&P.y<1)continue; // in corsa non sposta: investe (impatto.js)
     const bump=trafficContact(P.x,P.z,c);
     if(bump){P.x+=bump.x;P.z+=bump.z}
   }
@@ -188,15 +202,16 @@ function step(dt){
   signals.update(dt);TOWN.update(P.x,P.z);sosta.update(dt,P.x,P.z);inTheWay.update(dt);surprise.update(dt);
   if((nearT-=dt)<0){nearT=1.2;const ring=[];nodes.forEach((n,i)=>{if(n.ok&&Math.abs(n[0]-P.x)<300&&Math.abs(n[1]-P.z)<300&&adj[i].length)ring.push(i)});for(const a of[...cars,...peds])if(!a.m.recoil)a.recycle(P,ring)}
   for(const c of cars)c.step(dt,P);
+  driver.update();
   for(const p of peds)if(!p.m.recoil&&!p.dead)p.step(dt,P);
   impact.update(dt);damage.update(dt);
   for(const p of peds)if(p.pram)pramStep(p.pram,p,dt);
   punch.step(dt);
   // Il cordolo si sale in pochi fotogrammi; P.y resta l'altezza del salto
   P.up=(P.up||0)+((D?0:stepUp(P.x,P.z))-(P.up||0))*(1-Math.exp(-dt*14));
-  hero.position.set(P.x,P.y+P.up+.12,P.z);hero.rotation.y=P.h;
+  if(!P.down){hero.position.set(P.x,P.y+P.up+.12,P.z);hero.rotation.y=P.h;
   pose(hero,P.v,dt,{air:P.y>.08,turn:P.turn,act:P.dance?'dance':0});
-  punch.animate(hero);
+  punch.animate(hero);}
   for(const p of peds){
     if(p.dead)continue;
     if(!p.m.recoil&&Math.hypot(p.x-P.x,p.z-P.z)>=90)continue;

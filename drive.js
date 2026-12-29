@@ -143,7 +143,7 @@ function drawRig(v,thr,steer,hb,dt,previous,heading){
 
 /* ---- salire e scendere ---- */
 function nearCar(wreck=false){let b=null;for(const v of fleet){if(v==D||damage.dead(v)!==wreck)continue;const d=lineNear(P.x,P.z,(q=>[...q,q[0]])(hull(v)))[0];if(d<2.2&&(!b||d<b[0]))b=[d,v]}return b&&b[1]}
-function toggleCar(){if(!on)return;
+function toggleCar(){if(!on||P.down)return;
   if(D){if(Math.abs(D.speed)>6){say('Rallenta prima di scendere.');return}
     const s=SPEC[D.id],W=s.width/2+.65,L=s.length/2+.7,doors=[[W,0],[-W,0],[0,-L],[0,L]];let ok=null;
     // Un'auto distrutta non si sposta più: si esce da qualunque varco attorno
@@ -152,7 +152,7 @@ function toggleCar(){if(!on)return;
     if(!ok){say('Qui non riesci ad aprire la portiera.');return}
     const v=D;D=null;v.loose=true;park(v);P.x=ok.x;P.z=ok.z;P.y=P.vy=P.v=0;P.h=v.h;document.body.classList.remove('car');sound.engine(0,false);$('kmh').textContent='';return}
   const v=nearCar();if(!v){if(nearCar(true))say('Quest’auto è distrutta. Cercane un’altra.');return}
-  if(v.agent){cars.splice(cars.indexOf(v.agent),1);v.speed=v.agent.v;v.agent=null}else{sosta.take(v);unpark(v)}
+  if(v.agent){cars.splice(cars.indexOf(v.agent),1);v.speed=v.agent.v;v.agent=null;v.hazard=0}else{sosta.take(v);unpark(v)}
   D=v;v.lat=0;steerState=0;v.acc=0;P.y=P.vy=P.v=P.ask=0;P.dance=false;P.yaw=v.h;P.pitch=.16;keys.jump=0;document.body.classList.add('car');say(touch?'Levetta per guidare, Freno per il freno a mano.':'W e S per guidare, Spazio freno a mano, H clacson, E per scendere.')}
 function driveStep(dt,ix,iz){const thr=damage.throttle(D,clampN(-iz,-1,1)),st=damage.steer(D,clampN(ix,-1,1)),hb=!!keys.jump,previous=D.speed,heading=D.h;
   stepDrive(D,thr,st,hb,dt);drawRig(D,thr,st,hb,dt,previous,heading);
@@ -165,4 +165,4 @@ const sound={ctx:null,mute:false,
   engine(rpm,play){const c=play||this.g?this.get():null;if(!c)return;if(!this.g){this.g=c.createGain();this.g.gain.value=0;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=520;this.o=c.createOscillator();this.o.type='sawtooth';this.o2=c.createOscillator();this.o2.type='square';this.o.connect(f);this.o2.connect(f);f.connect(this.g).connect(this.out);this.o.start();this.o2.start()}
     const t=c.currentTime,gear=play?(rpm*4)%1*.45+rpm*.75:0,q=50+gear*150;this.g.gain.setTargetAtTime(play&&!this.mute?.06+rpm*.06:0,t,.1);this.o.frequency.setTargetAtTime(q,t,.06);this.o2.frequency.setTargetAtTime(q*.5,t,.06)},
   horn(){const c=this.get();if(!c||this.mute)return;for(const f of[392,494]){const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.07,c.currentTime);g.gain.setTargetAtTime(0,c.currentTime+.32,.03);o.connect(g).connect(this.out);o.start();o.stop(c.currentTime+.6)}},
-  crash(v){const c=this.get();if(!c||this.mute||c.currentTime<(this.last||0)+.25)return;this.last=c.currentTime;const b=c.createBuffer(1,c.sampleRate*.3,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=900;g.gain.value=Math.min(.6,v*.03);s.connect(f).connect(g).connect(this.out);s.start()}};
+  crash(v,vol=1){if(vol<.04)return;const c=this.get();if(!c||this.mute||c.currentTime<(this.last||0)+.25)return;this.last=c.currentTime;const b=c.createBuffer(1,c.sampleRate*.3,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=900;g.gain.value=Math.min(.6,v*.03)*vol;s.connect(f).connect(g).connect(this.out);s.start()}};

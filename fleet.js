@@ -519,7 +519,7 @@ function makeMotorPool(scene,fleet,specs){
           const hub=p.hubs[j];
           const hx=v.x+c*hub.x+sn*hub.z,hz=v.z-sn*hub.x+c*hub.z;
           contact[j]=level(hx,hz);
-          if(driven)contact[j]+=impact.lift(hx,hz);
+          if(driven||v.agent)contact[j]+=impact.lift(hx,hz);
         }
       }else contact.fill(groundY);
       const y=(contact[0]+contact[1]+contact[2]+contact[3])*.25;
