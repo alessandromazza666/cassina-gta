@@ -80,7 +80,7 @@ Le auto del traffico distrutte restano ferme in strada e ne arrivano altre da fu
 - `people/` e `people-data.js`: undici personaggi (forma, pesi, immagini) a tre livelli di dettaglio, generati da `python3 tools/build-people.py`; chi sono e come sono vestiti sta in `tools/people-cast.py`
 - `combat.js`: portata, animazione dei pugni e reazioni dei passanti
 - `anim.js`: movimenti dei personaggi, generati da `python3 tools/retarget.py`
-- `cars.js` genera i modelli 3D di utilitaria, berlina e furgone
+- `cars.js` genera i modelli 3D di utilitaria, citycar, SUV, berlina e furgone
 - `fleet.js` disegna i veicoli e gestisce materiali, riflessi, ruote e fanali
 - `drive.js` gestisce parcheggi, guida, salita e discesa, suoni
 - `danni.js`: urti, tenuta delle auto, fumo e schegge; la deformazione è in `fleet.js`

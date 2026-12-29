@@ -274,7 +274,7 @@ const treeSites=[...trees.map(([x,z])=>{
 })];
 MAP.roads.filter(r=>r.t<4&&!r.bare).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(x,z,ry)=>{if(Math.abs(x)>450||Math.abs(z)>262||nearRoad(x,z,.2)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p)))return;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
 for(let i=0;i<7;i++){const t=(i+.5)/7,x=-31.5+t*63+3.4,z=-114.5+t*126.5-1.6;if(free(x,z,.6)){box(x,.48,z,.5,.08,1.8,.456,'#9a6a42');box(x+.25,.8,z-.1,.07,.45,1.8,.456,'#9a6a42');posts.push([x,z,.6])}}
-const CARC=['#c7402d','#e8e4da','#2b5f93','#3a3f49','#8a939c','#d9a21f','#4d7f5b'];
+const CARC=['#a3201f','#eceeed','#27476f','#1b1d21','#8d9297','#e4e5e2','#565b61'];
 const PARKED=[],vacantBays=[]; // i modelli delle auto vengono scelti in drive.js
 MAP.parking.forEach(p=>{const q=p.slice();let bi=0,bl=0;for(let i=1;i<q.length;i++){const l=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);if(l>bl){bl=l;bi=i}}const e=[q[bi-1],q[bi]],s=area(p)>0?1:-1;
   along(e,2.9,s*3.1,(x,z,ry,dx,dz)=>{const c=[x,z],r=ry+Math.PI/2;for(const m of[-1.35,1.35])flat([[x+dx*m-dz*2.3-dx*.06,z+dz*m+dx*2.3-dz*.06],[x+dx*m-dz*2.3+dx*.06,z+dz*m+dx*2.3+dz*.06],[x+dx*m+dz*2.3+dx*.06,z+dz*m-dx*2.3+dz*.06],[x+dx*m+dz*2.3-dx*.06,z+dz*m-dx*2.3-dz*.06]],.1,'#e9e6dc');

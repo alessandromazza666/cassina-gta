@@ -28,7 +28,7 @@ const sosta=(()=>{
     // non davanti a passi carrai, ciclabili e vialetti
     return !ALL_ROADS.some(r=>r.t>=4&&lineNear(v.x,v.z,r.p)[0]<r.w/2+2.3)};
   function open(s){
-    const r=hash(s.seed+5),type=()=>{const k=r();return k<.6?'hatch':k<.84?'sedan':'van'},w=s.e.w/2,h0=Math.atan2(s.dx,s.dz)+(s.side<0?Math.PI:0);
+    const r=hash(s.seed+5),type=()=>{const k=r();return k<.27?'hatch':k<.52?'city':k<.76?'suv':k<.87?'sedan':'van'},w=s.e.w/2,h0=Math.atan2(s.dx,s.dz)+(s.side<0?Math.PI:0);
     s.cars=[];const row=[],types=Array.from({length:s.n},type),wide=Math.floor(r()*(s.n-1));
     let len=0;types.forEach((k,i)=>{len+=SPEC[k].length+(i<s.n-1?GAP+(i==wide?.5:0):0)});
     let t=s.t-len/2;
