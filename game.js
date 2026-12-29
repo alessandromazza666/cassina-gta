@@ -51,7 +51,7 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;
       const e1=e[Math.floor(Math.random()*e.length)],k=Math.random()*.8,m=nodes[e1.b],X=n[0]+(m[0]-n[0])*k,Z=n[1]+(m[1]-n[1])*k;
       if(this.car&&(cars.some(o=>o!=this&&Math.hypot(o.x-X,o.z-Z)<14)||inTheWay.list.some(o=>Math.hypot(o.x-X,o.z-Z)<19)))continue;
       this.a=a;this.e=e1;this.t=k*this.len();if(this.dead){impact.free(this.m);this.dead=false}this.cross=null;this.lurk=this.fetch=this.phone=false;this.panic=0;this.lane=LANE;if(this.pram)this.pram.loose=false;
-      const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2];this.v=this.sp;if(this.car){Object.assign(this.m,{x:this.x,z:this.z,h:this.h});damage.repair(this.m);this.halt=this.force=this.creep=this.back=this.still=this.saw=this.shaken=this.gave=0;this.m.hazard=0}return}
+      const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2];this.v=this.sp;if(this.car){Object.assign(this.m,{x:this.x,z:this.z,h:this.h});damage.repair(this.m);this.halt=this.hug=this.force=this.creep=this.back=this.still=this.saw=this.shaken=this.gave=0;this.m.hazard=0}return}
   }
   len(){const a=nodes[this.a],b=nodes[this.e.b];return Math.hypot(b[0]-a[0],b[1]-a[1])}
   at(){const a=nodes[this.a],b=nodes[this.e.b],l=this.len(),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,f=o=>[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o];if(this.cross){const [x,z]=f(this.cross.o),s=Math.sign(this.cross.to-this.cross.o)||1,k=this.cross.slip;return[x,z,Math.atan2(dx*k-dz*s,dz*k+dx*s)]}

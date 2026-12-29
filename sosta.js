@@ -125,6 +125,9 @@ function overtake(ag,dt){
     if(his&&!passing&&f<24)go=0};                                   // lui è già in mezzo: lo aspetto
   if(ag.held<9){for(const c of cars)if(c!==ag)other(c.x,c.z,c.h,c.passing);if(D)other(D.x,D.z,D.h,false)}
   ag.held=go===0?ag.held+dt:Math.max(0,ag.held-dt*.5);
+  // Muso contro muso da qualche secondo: chi può si accosta al suo bordo e ci resta finché l'altro è passato
+  if(ag.still>7&&cars.some(c=>{if(c===ag||Math.cos(c.h-ag.h)>-.6)return false;const dx=c.x-ag.x,dz=c.z-ag.z,f=dx*fx+dz*fz;return f>0&&f<7&&Math.abs(dx*fz-dz*fx)<2.1}))ag.hug=6;
+  if(ag.hug>0){lane=Math.max(lane,ag.e.w/2-.95);if(ag.v>.3)ag.hug-=dt}
   const err=lane-ag.lane;
   // chi svolta e si trova subito la fila davanti rallenta finché non è nella corsia giusta
   if(near>-1&&Math.abs(err)>.25)go=Math.min(go,clampN((near-2.6)/(Math.abs(err)/1.6+.4)/ag.sp,.2,1));
