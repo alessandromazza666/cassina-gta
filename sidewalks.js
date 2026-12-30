@@ -22,16 +22,19 @@ const SIDEWALK=(()=>{
   function build(key,x,z,size,roads,buildings,parking,crossings){
     X0=x-EDGE*STEP;Z0=z-EDGE*STEP;NX=NZ=Math.round(size/STEP)+2*EDGE+1;drops=crossings;
     const car=new Float32Array(NX*NZ).fill(99),out=new Float32Array(NX*NZ).fill(-99),wall=new Float32Array(NX*NZ).fill(99);
-    for(const r of roads){if(r.t==5)continue;
+    // Il campo si calcola a gruppi di strade e di edifici, un gruppo per fotogramma
+    const steps=[],G={X0,Z0,NX,NZ,drops},step=fn=>steps.push(()=>{({X0,Z0,NX,NZ,drops}=G);fn()});
+    const groups=(list,n,fn)=>{for(let i=0;i<list.length;i+=n)step(()=>list.slice(i,i+n).forEach(fn))};
+    groups(roads,10,r=>{if(r.t==5)return;
       for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz;if(!l2)continue;
         box2([a,b],r.w/2+8,(n,x,z)=>{
           const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l2)),ex=x-a[0]-dx*t,ez=z-a[1]-dz*t,d=Math.sqrt(ex*ex+ez*ez)-r.w/2;
           if(d<car[n])car[n]=d;
-          if(r.t<4&&!r.bare&&WIDTH-d>out[n])out[n]=WIDTH-d})}}
+          if(r.t<4&&!r.bare&&WIDTH-d>out[n])out[n]=WIDTH-d})}});
     // Dove un palazzo è vicino alla strada il marciapiede arriva fino al muro
-    for(const b of buildings){if(b.station||b.canopy||b.fl<3&&!b.shops)continue;
-      box2(b.p,7,(n,x,z)=>{if(out[n]<-7)return;const d=Math.max(0,-inside(x,z,b.p));if(d<wall[n])wall[n]=d})}
-    field=new Float32Array(NX*NZ);
+    groups(buildings,12,b=>{if(b.station||b.canopy||b.fl<3&&!b.shops)return;
+      box2(b.p,7,(n,x,z)=>{if(out[n]<-7)return;const d=Math.max(0,-inside(x,z,b.p));if(d<wall[n])wall[n]=d})});
+    step(()=>{field=new Float32Array(NX*NZ);
     for(let n=0;n<field.length;n++)field[n]=Math.min(car[n],Math.max(out[n],6-car[n]-wall[n]));
     for(const p of parking)box2(p,3,(n,x,z)=>{field[n]=Math.min(field[n],-inside(x,z,p))});
     // Chiudi i buchi di una cella dove si incontrano strada, muro e larghezza minima
@@ -39,8 +42,10 @@ const SIDEWALK=(()=>{
       for(let j=1;j<NZ-1;j++)for(let i=1;i<NX-1;i++){const n=j*NX+i;if(field[n]>0||car[n]<.6||car[n]>9)continue;
         let c=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(field[n+b*NX+a]>0)c++;if(c>5)fill.push(n)}
       for(const n of fill)field[n]=.3}
-    const f0={field,X0,Z0,NX,NZ,drops},BANDS=5,rows=NZ-1-2*EDGE;fields.set(key,f0);
-    return Array.from({length:BANDS},(_,k)=>()=>{({field,X0,Z0,NX,NZ,drops}=f0);mesh(car,EDGE+Math.round(rows*k/BANDS),EDGE+Math.round(rows*(k+1)/BANDS))});
+      G.field=field;fields.set(key,G)});
+    const BANDS=10,rows=NZ-1-2*EDGE;
+    for(let k=0;k<BANDS;k++)step(()=>{field=G.field;mesh(car,EDGE+Math.round(rows*k/BANDS),EDGE+Math.round(rows*(k+1)/BANDS))});
+    return steps;
   }
 
   const top=(x,z)=>{let h=TOP;for(let i=0;i<drops.length;i++){const u=x-drops[i][0],w=z-drops[i][1];if(u>4||u<-4||w>4||w<-4)continue;const d=Math.sqrt(u*u+w*w);if(d<4){const k=Math.max(0,Math.min(1,(d-2)/1.6));h=Math.min(h,LOW+(TOP-LOW)*k*k*(3-2*k))}}return h};
