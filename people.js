@@ -28,19 +28,48 @@ const peopleStore=(()=>{
         g.setAttribute('normal',A(Int8Array,4,true));g.setAttribute('uv',A(Uint16Array,2,true));g.setAttribute('skinIndex',A(Uint8Array,4));g.setAttribute('skinWeight',A(Uint8Array,4,true));
         const q=new Int16Array(b,o,n*3),p=new Float32Array(n*3);for(let i=0;i<n*3;i++)p[i]=q[i]/8192;o+=n*6;g.setAttribute('position',new THREE.BufferAttribute(p,3));
         const za=new Uint8Array(n*4),z=new Uint8Array(b,o,n*2);for(let i=0;i<n;i++){za[i*4]=z[i];za[i*4+1]=z[n+i]}o+=n*2;g.setAttribute('za',new THREE.BufferAttribute(za,4));
-        g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,o,m),1));return g});
+        g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,o,m),1));
+        if(!s.eye){ // centro del bulbo, attorno a cui gira lo sguardo
+          const lo=[9,9,9],hi=[-9,-9,-9];for(let i=0;i<n;i++)if(z[i]==6&&p[i*3]>0)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[i*3+k]);hi[k]=Math.max(hi[k],p[i*3+k])}
+          s.eye=hi[0]>0?lo.map((v,k)=>(v+hi[k])/2):[.03,D.pos[22][1],D.pos[22][2]]}
+        return g});
       s.wait.forEach(f=>f());s.wait=null;
     }).catch(e=>console.error('personaggio',name,e));
     return s;
   }
   // zone: 0 pelle, 1 sopra, 2 pantaloni, 3 scarpe, 4 capelli, 5 cappello, 6 occhi, 7 ciglia, 8 occhiali, 9 maglia sotto il cappotto
   const ROUGH=[.56,.92,.94,.62,.5,.95,.12,.8,.3,.95];
+  // Mimica e stoffa si muovono nel vertice, prima dello scheletro: nessun osso e nessun file in più.
+  // face: sorriso, sopracciglia su, fronte aggrottata, occhi lontani = 0; gaze: sguardo; cloth: ritardo x/z, passo, tempo
+  const LIVE=`
+    if(face.w>.5&&zi!=8&&position.y>eye.y-.16&&position.z>eye.z-.045){
+      float f=face.w,ax=abs(position.x),sx=sign(position.x),y=position.y-eye.y;
+      if(zi==6){
+        vec3 c=vec3(sx*eye.x,eye.yz),d=position-c;float a=gaze.x,b=gaze.y;
+        d.xz=vec2(d.x*cos(a)+d.z*sin(a),d.z*cos(a)-d.x*sin(a));d.yz=vec2(d.y*cos(b)+d.z*sin(b),d.z*cos(b)-d.y*sin(b));transformed=c+d;
+      }else{
+        #define SPOT(px,py,r) exp(-((ax-(px)*f)*(ax-(px)*f)+(y-(py)*f)*(y-(py)*f))/((r)*(r)*f*f))
+        float corner=SPOT(.027,-.068,.015),cheek=SPOT(.04,-.036,.02),brow=SPOT(.03,.021,.017),inner=SPOT(.012,.018,.012);
+        transformed+=f*face.x*(corner*vec3(sx*.0055,.0075,-.003)+cheek*vec3(sx*.001,.0035,.003));
+        transformed.y+=f*(face.y*brow*.0065-face.z*inner*.006);transformed.x-=f*sx*face.z*inner*.0035;
+        transformed+=f*face.z*corner*vec3(0.,-.004,0.);
+      }
+    }
+    if(cloth.w>0.&&(zi==1||zi==9||zi==2)){
+      float trunk=1.-smoothstep(.2,.3,abs(position.x)),hem=zi==2?0.:smoothstep(1.2,.5,position.y)*trunk;
+      vec2 drag=cloth.xy*hem;drag.y+=hem*.006*sin(cloth.w*1.7+position.x*9.);
+      drag-=min(dot(drag,normal.xz),0.)*normal.xz; // la stoffa si stacca dal corpo, non ci entra
+      transformed.xz+=drag;transformed+=normal*hem*.008;
+      float limb=zi==2?smoothstep(.62,.2,position.y):.55;
+      transformed+=normal*limb*cloth.z*.0035*(1.+sin(position.y*41.+position.x*23.+position.z*17.-cloth.w*11.));
+    }`;
   function skinMaterial(s,tint){
     const m=new THREE.MeshStandardMaterial({map:s.map,normalMap:s.nor,alphaTest:.3,alphaToCoverage:true,side:THREE.DoubleSide,metalness:0});
     const T=ROUGH.map((_,i)=>new THREE.Color(tint[i]||'#fff'));
+    const live=m.userData.live={face:{value:new THREE.Vector4()},gaze:{value:new THREE.Vector2()},cloth:{value:new THREE.Vector4()},eye:{value:new THREE.Vector3(.03,1.6,.12)}};
     m.onBeforeCompile=u=>{
-      u.uniforms.tint={value:T};u.uniforms.gloss={value:ROUGH};
-      u.vertexShader='attribute vec4 za;uniform vec3 tint[10];uniform float gloss[10];varying vec3 vTint;varying vec3 vZ;\n'+u.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nint zi=int(za.x+.5);vTint=tint[zi];vZ=vec3(za.y/255.,gloss[zi],zi==0?1.:0.);');
+      Object.assign(u.uniforms,live);u.uniforms.tint={value:T};u.uniforms.gloss={value:ROUGH};
+      u.vertexShader='attribute vec4 za;uniform vec4 face,cloth;uniform vec2 gaze;uniform vec3 eye;uniform vec3 tint[10];uniform float gloss[10];varying vec3 vTint;varying vec3 vZ;\n'+u.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nint zi=int(za.x+.5);vTint=tint[zi];vZ=vec3(za.y/255.,gloss[zi],zi==0?1.:0.);'+LIVE);
       u.fragmentShader='varying vec3 vTint;varying vec3 vZ;\n'+u.fragmentShader
         .replace('#include <color_fragment>','diffuseColor.rgb*=vTint;')
         .replace('#include <roughnessmap_fragment>','float roughnessFactor=vZ.y;')
@@ -51,6 +80,31 @@ const peopleStore=(()=>{
   }
   return{get,skinMaterial,depth};
 })();
+// Espressione, sguardo e inerzia dei vestiti di una persona, un attimo prima di disegnarla
+function enliven(g,dt){
+  const L=g.skin.material.userData.live,t=g.t,s=peopleStore.get(g.who),k=1-Math.exp(-dt*7),F=L.face.value,c=L.cloth.value;
+  if(s.eye)L.eye.value.fromArray(s.eye);
+  F.w=g.lod==0?1/s.D.k:0;
+  // il vestito insegue il corpo con una molla: resta indietro quando si parte, va avanti quando ci si ferma
+  const S=Math.sin(g.rotation.y),C=Math.cos(g.rotation.y),p=g.position,l=g.last||(g.last={x:p.x,z:p.z,vx:0,vz:0,lx:0,lz:0,ux:0,uz:0});
+  if(dt>.0005&&dt<.2){
+    let vx=(p.x-l.x)/dt,vz=(p.z-l.z)/dt;if(Math.hypot(vx,vz)>12)vx=vz=0;
+    const fx=vx*C-vz*S,fz=vx*S+vz*C,h=Math.min(dt,.033);
+    l.ux+=((-fx*.011-l.lx)*90-l.ux*9)*h;l.uz+=((-fz*.011-l.lz)*90-l.uz*9)*h;
+    l.lx=Math.max(-.07,Math.min(.07,l.lx+l.ux*h));l.lz=Math.max(-.08,Math.min(.05,l.lz+l.uz*h));l.v=Math.hypot(vx,vz)}
+  l.x=p.x;l.z=p.z;const calm=g.dead?0:1;c.set(l.lx*calm,l.lz*calm,Math.min(1,(l.v||0)/5)*calm,g.dead?0:t+1);
+  if(!F.w)return;
+  const talk=g.w.talk||0,mood=Math.sin(t*.31+g.blink*2.1),hurt=g.recoil||g.dead,scared=g.scared;
+  const smile=hurt||scared?0:talk?.35+.55*Math.max(0,Math.sin(t*.73+g.blink*4)):Math.max(0,mood)*.4;
+  const up=scared?1:hurt?0:talk?Math.max(0,Math.sin(t*2.1+g.blink))**3*.9:Math.max(0,Math.sin(t*.47+g.blink*5))**6*.6;
+  const knit=hurt?1:g===hero&&(l.v||0)>4.5?.55:Math.max(0,-mood-.6);
+  F.x+=(smile-F.x)*k;F.y+=(up-F.y)*k;F.z+=(knit-F.z)*k;
+  // chi ti ha davanti ti guarda; altrimenti gli occhi vagano a scatti
+  let gx=0,gy=0;const dx=P.x-p.x,dz=P.z-p.z,near=Math.hypot(dx,dz);
+  if(g!==hero&&!g.dead&&near<6&&near>.3){const a=Math.atan2(dx,dz)-g.rotation.y;gx=Math.atan2(Math.sin(a),Math.cos(a))}
+  if(g===hero||near>=6||Math.abs(gx)>1.1){const n=Math.floor(t*.8+g.blink);gx=Math.sin(n*12.7)*.28;gy=Math.sin(n*7.3)*.1}
+  const q=1-Math.exp(-dt*22),G=L.gaze.value;G.x+=(Math.max(-.5,Math.min(.5,gx))-G.x)*q;G.y+=(gy-G.y)*q;
+}
 const CAST=Object.keys(PEOPLE).filter(n=>n!='hero');let castNext=0;
 const HELP=(()=>{const I=new THREE.Quaternion(),q=new THREE.Quaternion(),e=new THREE.Euler();
   // ossa di raccordo, dalla posa corrente
@@ -89,7 +143,7 @@ function person(o){
   m.bind(sk,new THREE.Matrix4());m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.9,0),1.35);m.customDepthMaterial=peopleStore.depth;m.castShadow=m.receiveShadow=true;m.visible=false;g.add(m);g.skin=m;g.lod=-1;
   g.detail=k=>{if(s.lod&&k!==g.lod){g.lod=k;m.geometry=s.lod[k];m.visible=true}};
   const ready=()=>g.detail(o.hero?0:2);s.lod?ready():s.wait.push(ready);
-  scene.add(g);return g}
+  g.who=name;scene.add(g);return g}
 // Dettaglio secondo la distanza; il protagonista resta sempre al massimo
 const PEOPLE_NEAR=matchMedia('(pointer:coarse)').matches?[7,20]:[10,28];
 function personDetail(g){if(g===hero)return;const d=cam.position.distanceTo(g.position),h=g.lod==0?1:0;g.detail(d<PEOPLE_NEAR[0]+h?0:d<PEOPLE_NEAR[1]+(g.lod<2?2:0)?1:2)}
@@ -116,4 +170,4 @@ function pose(g,v,dt,o={}){
     for(let q=48;q<51;q++)ACC[q]+=w*(a[q]*(1-f)+b[q]*f);first=false}
   g.J.forEach((j,i)=>j.quaternion.set(ACC[i*4],ACC[i*4+1],ACC[i*4+2],ACC[i*4+3]).normalize());
   const y=(o.air?Math.min(ACC[49],.9):ACC[49])+g.lift;personDetail(g);g.body.position.set(ACC[48],y+.03,ACC[50]);g.J[6].position.set(ACC[48]+g.hips[0],y,ACC[50]);g.J[9].position.set(ACC[48]+g.hips[1],y,ACC[50]);
-  if(o.turn)g.body.rotateZ(-o.turn*.09)}
+  if(o.turn)g.body.rotateZ(-o.turn*.09);enliven(g,dt)}
