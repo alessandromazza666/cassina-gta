@@ -318,6 +318,6 @@ const pace=(()=>{
 })();
 let last=0,mt=0;function loop(t){if(window.NOLOOP)return;pace(t-last);const dt=Math.min(.05,(t-last)/1000||.016);last=t;const a=performance.now();step(dt);const b=performance.now();R.render(scene,cam);pace.js+=b-a;pace.gl+=performance.now()-b;if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
 if(!window.NOLOOP)requestAnimationFrame(loop);
-if(/[?&]prova/.test(location.search))document.head.append(Object.assign(document.createElement('script'),{src:'prova.js?v=2'}));
+if(/[?&]prova/.test(location.search))document.head.append(Object.assign(document.createElement('script'),{src:'prova.js?v=3'}));
 // ripresa della posizione quando la pagina si aggiorna
 {const h=window.claude&&window.claude.hot;if(h&&h.snapshot){h.snapshot(()=>({x:P.x,z:P.z,yaw:P.yaw,h:P.h,on}));const f=d=>{if(d&&typeof d.x=='number'){Object.assign(P,{x:d.x,z:d.z,yaw:d.yaw,h:d.h});collide(P,.42);if(d.on)begin()}};h.ready?h.ready(f):f(h.data)}}
