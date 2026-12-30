@@ -227,7 +227,7 @@ function step(dt){
   for(const p of peds){
     if(p.dead)continue;
     if(!p.m.recoil&&Math.hypot(p.x-P.x,p.z-P.z)>=90)continue;
-    pose(p.m,p.m.recoil?0:p.v,dt);
+    p.m.scared=!!p.panic;pose(p.m,p.m.recoil?0:p.v,dt);
     if(p.pram&&!p.pram.loose&&!p.m.recoil)holdPram(p.m);
     if(p.phone){if(p.cross){p.m.J[1].rotateX(.5);p.m.J[4].rotateX(-.55);p.m.J[5].rotateX(-1.5)}else p.phone=false}
     if(p.cross&&p.cross.hold>0){p.m.J[2].rotateX(-1.1);p.m.J[4].rotateX(-1.1);p.m.J[3].rotateX(-.9);p.m.J[5].rotateX(-.9)}
