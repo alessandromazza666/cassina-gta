@@ -106,28 +106,35 @@ const TOWN=(()=>{
   const units=[],xs=COMUNE_BOUND.map(a=>a[0]),zs=COMUNE_BOUND.map(a=>a[1]),FAR=430;
   for(let i=Math.floor((Math.min(...xs)-FAR)/TILE);i*TILE<Math.max(...xs)+FAR;i++)for(let j=Math.floor((Math.min(...zs)-FAR)/TILE);j*TILE<Math.max(...zs)+FAR;j++){
     const key=i+','+j,list=BUILD.get(key)||[],steps=[()=>surface(i,j,key),u=>kerbs(i,j,key,u)];
-    for(let k=0;k<list.length;k+=14)steps.push(()=>list.slice(k,k+14).forEach(building));
+    for(let k=0;k<list.length;k+=2)steps.push(()=>list.slice(k,k+2).forEach(building));
     units.push({key,steps,bb:[i*TILE,j*TILE,(i+1)*TILE,(j+1)*TILE]})}
   COMUNE_AREAS.forEach((a,n)=>{if(!small.includes(a))units.push({key:'area'+n,steps:[()=>areaMesh(a,n)],bb:a.bb})});
   const dist=(u,x,z)=>Math.hypot(Math.max(u.bb[0]-x,0,x-u.bb[2]),Math.max(u.bb[1]-z,0,z-u.bb[3]));
   const NOSHADOW=/^(contact|ground|lawn|bank|rail|iron|net|bars.*|walk|curb|acqua)$/;
   // Ogni passo lavora su contenitori puliti e mette da parte quello che ha prodotto
   function run(u){
+    if(u.part)return finish(u);
     const s0=solids.length,e0=edges.length;tilePosts=[];plates=[];
     const kept={};for(const k in buckets){kept[k]=buckets[k];delete buckets[k]}
     Object.assign(buckets,u.b);u.steps[u.done++](u);
     u.b={...buckets};for(const k in buckets)delete buckets[k];Object.assign(buckets,kept);
     u.solids.push(...solids.slice(s0));u.edges.push(...edges.splice(e0));u.posts.push(...tilePosts);posts.push(...tilePosts);u.plates.push(...plates);
     if(u.done<u.steps.length)return;
-    const g=u.group=new THREE.Group(),turf={};u.casters=[];u.shade=false;
-    for(const k in u.b){const m=turf[k]=toMesh(u.b[k],mats[k]);m.receiveShadow=true;if(!NOSHADOW.test(k))u.casters.push(m);g.add(m)}
-    for(const q of u.plates)g.add(q);
-    g.traverse(m=>{m.matrixAutoUpdate=false;m.updateMatrix()});scene.add(g);u.b=u.edges=u.plates=null;vegetation.addTurf(u.key,turf);
+    u.part=new THREE.Group();u.part.matrixAutoUpdate=false;scene.add(u.part);u.turf={};u.casters=[];u.shade=false;u.left=Object.keys(u.b);
+  }
+  // Le superfici finite entrano in scena poche per fotogramma: la scheda grafica le riceve senza scatti
+  function finish(u){
+    const g=u.part;let n=0;
+    while(u.left.length&&n<9000){const k=u.left.pop(),m=u.turf[k]=toMesh(u.b[k],mats[k]);n+=u.b[k].p.length/3;m.receiveShadow=true;if(!NOSHADOW.test(k))u.casters.push(m);m.matrixAutoUpdate=false;g.add(m)}
+    if(u.left.length)return;
+    for(const q of u.plates){q.matrixAutoUpdate=false;q.updateMatrix();g.add(q)}
+    u.group=g;vegetation.addTurf(u.key,u.turf);u.part=u.turf=u.left=u.b=u.edges=u.plates=null;
   }
   const open=u=>Object.assign(u,{done:0,b:{},solids:[],posts:[],edges:[],plates:[],group:null});
   function close(u){
     const gone=new Set([...u.solids,...u.posts]);for(const a of[solids,posts])for(let i=a.length-1;i>=0;i--)if(gone.has(a[i]))a.splice(i,1);
-    if(u.group){scene.remove(u.group);u.group.traverse(m=>m.geometry&&m.geometry.dispose())}
+    const g=u.group||u.part;u.part=u.turf=u.left=null;
+    if(g){scene.remove(g);g.traverse(m=>m.geometry&&m.geometry.dispose())}
     SIDEWALK.drop(u.key);vegetation.dropTurf(u.key);if(u.laying){u.steps.splice(2,u.laying);u.laying=0}u.done=undefined;u.group=u.b=u.solids=u.posts=null;
   }
   const IN=340,OUT=470,SHADE=70; // metri dal giocatore: si carica, si libera, fa ombra

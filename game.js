@@ -226,7 +226,10 @@ function step(dt){
   punch.animate(hero);}
   for(const p of peds){
     if(p.dead)continue;
-    if(!p.m.recoil&&Math.hypot(p.x-P.x,p.z-P.z)>=90)continue;
+    // Oltre 90 m la posa è ferma: non serve ricalcolare lo scheletro; su telefono oltre 130 m sono pochi pixel
+    const far=Math.hypot(p.x-P.x,p.z-P.z);
+    if(!p.m.recoil&&far>=90){p.m.matrixWorldAutoUpdate=p.m.visible=far<(touch?130:260);continue}
+    p.m.matrixWorldAutoUpdate=p.m.visible=true;
     p.m.scared=!!p.panic;pose(p.m,p.m.recoil?0:p.v,dt);
     if(p.pram&&!p.pram.loose&&!p.m.recoil)holdPram(p.m);
     if(p.phone){if(p.cross){p.m.J[1].rotateX(.5);p.m.J[4].rotateX(-.55);p.m.J[5].rotateX(-1.5)}else p.phone=false}
@@ -290,22 +293,26 @@ for(let i=0;i<9;i++){const a=new Agent(null,true);a.m=addCar(pickType(),a.x,a.z,
 // Aprendo il gioco con ?fps in fondo all'indirizzo si leggono fotogrammi al secondo e nitidezza in uso.
 const pace=(()=>{
   const LOW=Math.min(1,SHARP),show=/[?&]fps/.test(location.search)&&document.body.appendChild(document.createElement('div'));
-  if(show)show.style.cssText='position:fixed;left:14px;top:206px;white-space:nowrap;padding:4px 10px;background:#000a;color:#fff;font:600 15px system-ui;border-radius:6px;pointer-events:none;z-index:9';
-  let n=0,sum=0,slow=0,ratio=SHARP,calm=0,ceil=SHARP,skip=3,fine=0;
+  if(show)show.style.cssText='position:fixed;left:14px;top:206px;white-space:pre;padding:4px 10px;background:#000a;color:#fff;font:600 15px system-ui;border-radius:6px;pointer-events:none;z-index:9';
+  let n=0,sum=0,slow=0,time=0,ratio=SHARP,calm=0,ceil=SHARP,skip=3,fine=0;
   const set=r=>{ratio=r;R.setPixelRatio(r)};
-  return ms=>{
-    if(!(ms>0)||ms>400){n=sum=slow=0;return} // scheda in secondo piano o caricamento
-    n++;sum+=ms;if(ms>25)slow++;if(sum<1500)return;
-    if(skip>0){skip--;n=sum=slow=0;return} // all'avvio si caricano ancora modelli e texture
+  const tick=ms=>{
+    if(!(ms>0)||ms>400){n=sum=slow=time=tick.js=tick.gl=0;return} // scheda in secondo piano o caricamento
+    // uno scatto isolato non dipende dalla nitidezza: si conta tra i lenti ma non la abbassa
+    time+=ms;if(ms>25)slow++;if(ms<60){n++;sum+=ms}if(time<1500||!n)return;
+    if(skip>0){skip--;n=sum=slow=time=tick.js=tick.gl=0;return} // all'avvio si caricano ancora modelli e texture
     if(sum/n>=17.6)fine=0;else if(++fine>=40){fine=0;ceil=Math.min(SHARP,ceil+.15)} // dopo un minuto fluido si ritenta
-    const mean=sum/n;if(show)show.textContent=Math.round(1000/mean)+' fps, '+slow+' lenti, nitidezza '+Math.round(ratio/SHARP*100)+'%';
+    const mean=sum/n;if(show)show.textContent=Math.round(1000/mean)+' fps, '+slow+' lenti, nitidezza '+Math.round(ratio/SHARP*100)+'%\ncalcolo '+(tick.js/n).toFixed(1)+' ms, invio '+(tick.gl/n).toFixed(1)+' ms, '+R.info.render.calls+' oggetti';
     if(mean>21&&ratio>LOW){if(calm<0)ceil=ratio-.15;set(Math.max(LOW,ratio-.2));calm=0}
-    else if(mean<17.6&&ratio<ceil-.01){if(++calm>=8){set(Math.min(ceil,ratio+.15));calm=-2}}
+    else if(mean<17.6&&ratio<ceil-.01){if(++calm>=5){set(Math.min(ceil,ratio+.15));calm=-2}}
     else calm=calm<0?calm+1:0;
-    n=sum=slow=0;
+    n=sum=slow=time=tick.js=tick.gl=0;
   };
+  tick.js=tick.gl=0; // tempo del processore: calcolo del gioco e invio del disegno
+  return tick;
 })();
-let last=0,mt=0;function loop(t){pace(t-last);const dt=Math.min(.05,(t-last)/1000||.016);last=t;step(dt);R.render(scene,cam);if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
+let last=0,mt=0;function loop(t){if(window.NOLOOP)return;pace(t-last);const dt=Math.min(.05,(t-last)/1000||.016);last=t;const a=performance.now();step(dt);const b=performance.now();R.render(scene,cam);pace.js+=b-a;pace.gl+=performance.now()-b;if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
 if(!window.NOLOOP)requestAnimationFrame(loop);
+if(/[?&]prova/.test(location.search))document.head.append(Object.assign(document.createElement('script'),{src:'prova.js?v=1'}));
 // ripresa della posizione quando la pagina si aggiorna
 {const h=window.claude&&window.claude.hot;if(h&&h.snapshot){h.snapshot(()=>({x:P.x,z:P.z,yaw:P.yaw,h:P.h,on}));const f=d=>{if(d&&typeof d.x=='number'){Object.assign(P,{x:d.x,z:d.z,yaw:d.yaw,h:d.h});collide(P,.42);if(d.on)begin()}};h.ready?h.ready(f):f(h.data)}}
