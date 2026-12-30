@@ -344,7 +344,9 @@ function makeMotorPool(scene,fleet,specs){
     const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.11,.25,3.8,6),
       new THREE.MeshLambertMaterial({color:'#5c4835'}),treeSites.length);
     const tr=new THREE.Object3D();
-    treeSites.forEach((t,i)=>{
+    // Nel riflesso entrano solo gli alberi vicini, riscelti a ogni nuovo panorama
+    const plant=(x,z)=>{let i=0;for(const t of treeSites){
+      if((t.x-x)**2+(t.z-z)**2>110**2)continue;
       const r=t.scale;
       tr.position.set(t.x,1.9*r*t.height,t.z);
       tr.scale.set(t.width,t.height,t.depth).multiplyScalar(r);
@@ -356,17 +358,21 @@ function makeMotorPool(scene,fleet,specs){
         tr.rotation.set(0,t.angle,.12*k);tr.updateMatrix();
         treeBatch.setMatrixAt(i*3+k+1,tr.matrix);treeBatch.setColorAt(i*3+k+1,t.leaf);
       }
-    });
+      i++;
+    }
+    trunks.count=i;treeBatch.count=i*3;
+    for(const m of [trunks,treeBatch]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}};
+    trunks.frustumCulled=treeBatch.frustumCulled=false;
     street.add(trunks,treeBatch);
     const make=()=>new THREE.WebGLCubeRenderTarget(small?128:256,
       {generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
     let a=make(),b=make(),face=-1,ready=false,blending=false,cloudTime=0;
-    const lens=new THREE.CubeCamera(.32,650,a);
+    const lens=new THREE.CubeCamera(.32,small?260:650,a);
     const origin=uniforms.originA.value,next=uniforms.originB.value;
     const strength=uniforms.transition;
     // Un cambio di quartiere o di auto richiede subito un riflesso corretto.
     function reset(x,z){
-      origin.set(x,1.31,z);next.copy(origin);
+      origin.set(x,1.31,z);next.copy(origin);plant(x,z);
       lens.position.copy(origin);skyCopy.position.copy(origin);
       lens.renderTarget=a;lens.update(renderer,street);
       uniforms.streetA.value=uniforms.streetB.value=a.texture;
@@ -387,7 +393,7 @@ function makeMotorPool(scene,fleet,specs){
         }
       }else if(face>=0||newSky||distance2>(small?9:5)**2){
         if(face<0){
-          next.set(x,1.31,z);lens.position.copy(next);skyCopy.position.copy(next);
+          next.set(x,1.31,z);plant(x,z);lens.position.copy(next);skyCopy.position.copy(next);
           lens.updateMatrixWorld();face=0;cloudTime=time;
         }
         const target=renderer.getRenderTarget();

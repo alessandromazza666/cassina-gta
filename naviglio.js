@@ -460,9 +460,10 @@ function makeNaviglio(scene, core, outer, sky, sun, people) {
   const trees=new THREE.Group(), matrix=new THREE.Matrix4(), tint=new THREE.Color();
   const copies=[];
   for(const original of scene.children){
-    if(!original.isInstancedMesh||!['Tronco','Chioma'].includes(original.name))continue;
+    if(!original.isInstancedMesh||!/^(Tronco|Chioma)/.test(original.name))continue;
     const copy=new THREE.InstancedMesh(original.geometry,original.material,original.instanceMatrix.count);
     copy.frustumCulled=false;copy.receiveShadow=true;
+    copy.onBeforeRender=()=>original.geometry.setDrawRange(...original.geometry.light);
     trees.add(copy);copies.push([original,copy]);
   }
   trees.visible=false;

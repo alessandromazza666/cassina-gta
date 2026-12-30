@@ -145,8 +145,8 @@ function person(o){
   const ready=()=>g.detail(o.hero?0:2);s.lod?ready():s.wait.push(ready);
   g.who=name;scene.add(g);return g}
 // Dettaglio secondo la distanza; il protagonista resta sempre al massimo
-const PEOPLE_NEAR=matchMedia('(pointer:coarse)').matches?[7,20]:[10,28];
-function personDetail(g){if(g===hero)return;const d=cam.position.distanceTo(g.position),h=g.lod==0?1:0;g.detail(d<PEOPLE_NEAR[0]+h?0:d<PEOPLE_NEAR[1]+(g.lod<2?2:0)?1:2)}
+const PEOPLE_NEAR=matchMedia('(pointer:coarse)').matches?[7,20,45]:[10,28,75];
+function personDetail(g){if(g===hero)return;const d=cam.position.distanceTo(g.position),h=g.lod==0?1:0;g.detail(d<PEOPLE_NEAR[0]+h?0:d<PEOPLE_NEAR[1]+(g.lod<2?2:0)?1:2);g.skin.castShadow=d<PEOPLE_NEAR[2]}
 
 /* ---- animazioni: miscela di clip (anim.js) ---- */
 for(const k in ANIM){const c=ANIM[k];c.n=c.f.length;c.f=c.f.map(f=>Float32Array.from(f,v=>v/1000))}
