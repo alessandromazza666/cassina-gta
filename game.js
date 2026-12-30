@@ -307,7 +307,9 @@ const pace=(()=>{
     time+=ms;if(ms>25)slow++;if(ms<60){n++;sum+=ms}if(time<1500||!n)return;
     if(skip>0){skip--;n=sum=slow=time=tick.js=tick.gl=0;return} // all'avvio si caricano ancora modelli e texture
     if(sum/n>=17.6)fine=0;else if(++fine>=40){fine=0;ceil=Math.min(SHARP,ceil+.15)} // dopo un minuto fluido si ritenta
-    const mean=sum/n;if(show)show.textContent=Math.round(1000/mean)+' fps, '+slow+' lenti, nitidezza '+Math.round(ratio/SHARP*100)+'%\ncalcolo '+(tick.js/n).toFixed(1)+' ms, invio '+(tick.gl/n).toFixed(1)+' ms, '+R.info.render.calls+' oggetti';
+    const mean=sum/n;if(show)show.textContent=Math.round(1000/mean)+' fps, '+slow+' lenti, nitidezza '+Math.round(ratio/SHARP*100)+'%\ncalcolo '+(tick.js/n).toFixed(1)+' ms, invio '+(tick.gl/n).toFixed(1)+' ms, '+R.info.render.calls+' oggetti'+(LUCE.amount.x?'':', luce rimbalzata spenta');
+    // ultima risorsa, se rallenta già alla nitidezza minima: niente luce rimbalzata. Torna quando c'è di nuovo margine
+    if(mean>21&&ratio<=LOW+.01)LUCE.amount.x=0;else if(mean<17.6&&ratio>=Math.min(SHARP,LOW+.3))LUCE.amount.x=1;
     if(mean>21&&ratio>LOW){if(calm<0)ceil=ratio-.15;set(Math.max(LOW,ratio-.2));calm=0}
     else if(mean<17.6&&ratio<ceil-.01){if(++calm>=5){set(Math.min(ceil,ratio+.15));calm=-2}}
     else calm=calm<0?calm+1:0;
@@ -318,6 +320,6 @@ const pace=(()=>{
 })();
 let last=0,mt=0;function loop(t){if(window.NOLOOP)return;pace(t-last);const dt=Math.min(.05,(t-last)/1000||.016);last=t;const a=performance.now();step(dt);const b=performance.now();R.render(scene,cam);pace.js+=b-a;pace.gl+=performance.now()-b;if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
 if(!window.NOLOOP)requestAnimationFrame(loop);
-if(/[?&]prova/.test(location.search))document.head.append(Object.assign(document.createElement('script'),{src:'prova.js?v=3'}));
+if(/[?&]prova/.test(location.search))document.head.append(Object.assign(document.createElement('script'),{src:'prova.js?v=4'}));
 // ripresa della posizione quando la pagina si aggiorna
 {const h=window.claude&&window.claude.hot;if(h&&h.snapshot){h.snapshot(()=>({x:P.x,z:P.z,yaw:P.yaw,h:P.h,on}));const f=d=>{if(d&&typeof d.x=='number'){Object.assign(P,{x:d.x,z:d.z,yaw:d.yaw,h:d.h});collide(P,.42);if(d.on)begin()}};h.ready?h.ready(f):f(h.data)}}

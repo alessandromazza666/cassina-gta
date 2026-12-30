@@ -74,6 +74,7 @@ Le auto del traffico distrutte restano ferme in strada e ne arrivano altre da fu
 - `landmarks.js`: luoghi rifatti dai video reali (stazione, palazzo accanto al parcheggio, via Mazzini)
 - `sidewalks.js`: marciapiedi rialzati con cordolo, ribassati alle strisce, e quota su cui si cammina
 - `materials.js` e `textures/`: materiali fotografici di asfalto, intonaco, mattoni, coppi e terreno, preparati da `tools/build-textures.py`; incassa le finestre nel muro e calcola i riflessi dei vetri
+- `luce.js`: luce rimbalzata, calcolata una volta all'avvio dalla pianta del comune (suolo, ombre, facciate al sole) e letta dai materiali. Si spegne da sola se il gioco rallenta alla nitidezza minima.
 - `world.js` costruisce edifici, strade e metro e posiziona gli alberi
 - `vegetation.js` genera il prato e gli alberi e li anima con il vento
 - `naviglio.js` disegna argini, acqua e fondale e aggiorna i riflessi lungo il canale

@@ -708,6 +708,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     g.setAttribute('growth',new THREE.InstancedBufferAttribute(new Float32Array(growth),3));
     g.setAttribute('slope',new THREE.InstancedBufferAttribute(new Int8Array(slopes),2,true));
     g.boundingSphere=new THREE.Sphere(new V(X,(low+high)*.5,Z),Math.hypot(cell*.72,(high-low)*.5)+1);
+    blades.defines||={LUCE_VERTICI:''}; // luce rimbalzata letta per vertice (luce.js)
     const mesh=new THREE.Mesh(g,blades);
     mesh.name='Erba';mesh.receiveShadow=true;mesh.visible=false;
     patches.set(key,{mesh,X,Z,n});scene.add(mesh);

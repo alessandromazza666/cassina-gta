@@ -31,19 +31,17 @@ setTimeout(async()=>{
       js+=b-a;sent+=c-b;map+=d-c;total+=performance.now()-a;n++;requestAnimationFrame(frame)}catch(e){fail(e)}};
     requestAnimationFrame(frame)});
   const reload=()=>{for(const u of TOWN.units){const d=Math.hypot(Math.max(u.bb[0]-P.x,0,P.x-u.bb[2]),Math.max(u.bb[1]-P.z,0,P.z-u.bb[3]));if(u.done!==undefined&&d>130)TOWN.close(u)}return none};
+  // il telefono scaldandosi rallenta: ogni voce si confronta con il gioco intero misurato subito prima e subito dopo
   const tests=[
-    ['tutto',()=>none],
-    ['+ zone nuove',reload],
-    ['- riflessi',()=>{motorPool.mirror=false;return()=>{motorPool.mirror=true}}],
-    ['- ombre',()=>{R.shadowMap.autoUpdate=false;return()=>{R.shadowMap.autoUpdate=true}}],
-    ['- persone',()=>{const l=[];scene.traverse(o=>{if(o.isSkinnedMesh&&o.parent!==hero){l.push([o,o.layers.mask]);o.layers.mask=0}});return()=>{for(const [o,m]of l)o.layers.mask=m}}],
-    ['metà pixel',()=>{R.setPixelRatio(ratio*.707);return()=>R.setPixelRatio(ratio)}],
-    ['tutto, fine',()=>none]];
-  const f=(n,w=5)=>n.toFixed(1).padStart(w),real=[],out=[],total=tests.length+3;let count=0;
+    ['luce riflessa',()=>{LUCE.amount.x=0;return()=>{LUCE.amount.x=1}}],
+    ['ombre',()=>{R.shadowMap.autoUpdate=false;return()=>{R.shadowMap.autoUpdate=true}}],
+    ['persone',()=>{const l=[];scene.traverse(o=>{if(o.isSkinnedMesh&&o.parent!==hero){l.push([o,o.layers.mask]);o.layers.mask=0}});return()=>{for(const [o,m]of l)o.layers.mask=m}}],
+    ['metà pixel',()=>{R.setPixelRatio(ratio*.707);return()=>R.setPixelRatio(ratio)}]],same=()=>none;
+  const f=(n,w=5)=>n.toFixed(1).padStart(w),real=[],out=[],cost=[],total=2*tests.length+4;let count=0;
   const line=([n,r])=>`${n}${f(r.fps)} fps, in ritardo ${r.late.toFixed(0)}%, peggiore ${r.worst.toFixed(0)} ms\n  calcolo ${f(r.js,3)}  invio ${f(r.sent,3)}  mappa ${f(r.map,3)}`;
   // i risultati si vedono man mano, così anche uno screenshot a metà serve
   const show=end=>{box.textContent=(end?'PROVA FINITA, mandami lo screenshot.':`PROVA IN CORSO, giro ${count} di ${total}. Non toccare.`)+'\n'+real.map(line).join('\n')+
-    (out.length?'\nlavoro per fotogramma, ms (limite 16,7)\n'+out.map(([n,r])=>n.padEnd(14)+f(r.total)+'  calcolo'+f(r.js)+'  max'+f(r.worst,6)).join('\n'):'')+
+    (out.length?'\nlavoro per fotogramma, ms (limite 16,7)\ntutto '+out.map(f).join(' ')+'\n'+cost.map(([n,v])=>'costo '+n.padEnd(14)+f(v)).join('\n'):'')+
     (end?`\n${R.info.render.calls} oggetti, ${gl.drawingBufferWidth}×${gl.drawingBufferHeight}`:'')};
   const go=async(set,sync)=>{
     count++;show();
@@ -53,9 +51,10 @@ setTimeout(async()=>{
       try{for(let k=0;k<3;k++){step(1/60);R.render(scene,cam);await new Promise(requestAnimationFrame)}
       r=await run(SECONDS,sync)}finally{undo()}
       if(r)return r}};
-  await go(tests[0][1],false); // un giro a vuoto prepara materiali e texture
-  real.push(['zone nuove ',await go(reload,false)]);real.push(['già viste  ',await go(tests[0][1],false)]);
-  for(const [name,set]of tests)out.push([name,await go(set,true)]);
+  await go(same,false); // un giro a vuoto prepara materiali e texture
+  real.push(['zone nuove ',await go(reload,false)]);real.push(['già viste  ',await go(same,false)]);
+  out.push((await go(same,true)).total);
+  for(const [name,set]of tests){const without=(await go(set,true)).total;out.push((await go(same,true)).total);cost.push([name,(out.at(-1)+out.at(-2))/2-without])}
   R.info.autoReset=false;R.info.reset();R.render(scene,cam);show(true);
   window.PROVA=box.textContent;
   }catch(e){stop(e)}

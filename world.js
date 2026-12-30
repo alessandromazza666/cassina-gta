@@ -112,6 +112,7 @@ function raise(b,i,real){
   const fl=b.fl=real?real.fl:b.t=='M'?3:b.t=='C'?3:b.station?1:b.l||(L>70?6:A>420?4:A>230?3:2);
   const style=real?real.style:b.t=='M'?'muni':b.station?'glass':b.t=='C'?'brick':L>70?(i%2?'condo':'brick'):fl>=4?'condo':fl==3?pick(['condo','brick']):'villa';
   const color=real?real.color:b.t=='M'?'#b9654a':b.t=='C'?'#c98a62':b.station?'#8f979c':pick(PAL[style]);
+  b.tint=color;
   const shops=real?!!real.awning:!b.station&&!b.t&&(L>70||fl>=3&&A>300);b.shops=shops;
   const gh=b.station?4.2:3.8,fh=3.1,H=b.h=gh+(fl-1)*fh;addSolid(p,H);
   const up=fac(style,color),lo=b.station?up:b.t?up:fac(shops?'shop':'door',real?real.awning||color:shops?pick(['#c7402d','#2f7d5b','#2b5f93','#d98a1f']):color);
