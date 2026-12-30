@@ -1,6 +1,6 @@
 const $=i=>document.getElementById(i),cv=$('c');
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
-R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const SHARP=Math.min(devicePixelRatio,1.75);R.setPixelRatio(SHARP);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 // Curva da pellicola: le alte luci si spengono piano invece di tagliarsi, le ombre restano leggibili.
 // Sta nei materiali, senza una passata in più. Cielo e acqua hanno già i colori finali.
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',`
@@ -286,7 +286,24 @@ for(let i=0;i<9;i++){const a=new Agent(null,true);a.m=addCar(pickType(),a.x,a.z,
  TOWN.update(P.x,P.z,150);sosta.plan();sosta.update(0,P.x,P.z,true);collide(P,.42);inTheWay.update(1);
  // chi del traffico partirebbe dentro una fila di auto ferme parte da un'altra strada
  for(const c of cars)for(let i=0;i<40&&inTheWay.list.some(o=>Math.hypot(o.x-c.x,o.z-c.z)<19);i++){let a;do a=Math.floor(Math.random()*nodes.length);while(!START(nodes[a])||!adj[a].length);c.a=a;c.e=adj[a][0];c.t=Math.random()*c.len()*.8;const q=c.at();c.x=c.m.x=q[0];c.z=c.m.z=q[1];c.h=c.m.h=q[2]}}
-let last=0,mt=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||.016);last=t;step(dt);R.render(scene,cam);if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
+// Se il dispositivo non regge, si abbassa la nitidezza un gradino alla volta; se avanza margine, risale.
+// Aprendo il gioco con ?fps in fondo all'indirizzo si leggono fotogrammi al secondo e nitidezza in uso.
+const pace=(()=>{
+  const LOW=Math.min(1,SHARP),show=/[?&]fps/.test(location.search)&&document.body.appendChild(document.createElement('div'));
+  if(show)show.style.cssText='position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);padding:4px 10px;background:#000a;color:#fff;font:600 15px system-ui;border-radius:6px;pointer-events:none;z-index:9';
+  let n=0,sum=0,slow=0,ratio=SHARP,calm=0,ceil=SHARP;
+  const set=r=>{ratio=r;R.setPixelRatio(r)};
+  return ms=>{
+    if(!(ms>0)||ms>400){n=sum=slow=0;return} // scheda in secondo piano o caricamento
+    n++;sum+=ms;if(ms>34)slow++;if(sum<1500)return;
+    const mean=sum/n;if(show)show.textContent=Math.round(1000/mean)+' fps, '+slow+' lenti, nitidezza '+Math.round(ratio/SHARP*100)+'%';
+    if(mean>21&&ratio>LOW){if(calm<0)ceil=ratio-.15;set(Math.max(LOW,ratio-.2));calm=0}
+    else if(mean<17.6&&ratio<ceil-.01){if(++calm>=8){set(Math.min(ceil,ratio+.15));calm=-2}}
+    else calm=calm<0?calm+1:0;
+    n=sum=slow=0;
+  };
+})();
+let last=0,mt=0;function loop(t){pace(t-last);const dt=Math.min(.05,(t-last)/1000||.016);last=t;step(dt);R.render(scene,cam);if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
 if(!window.NOLOOP)requestAnimationFrame(loop);
 // ripresa della posizione quando la pagina si aggiorna
 {const h=window.claude&&window.claude.hot;if(h&&h.snapshot){h.snapshot(()=>({x:P.x,z:P.z,yaw:P.yaw,h:P.h,on}));const f=d=>{if(d&&typeof d.x=='number'){Object.assign(P,{x:d.x,z:d.z,yaw:d.yaw,h:d.h});collide(P,.42);if(d.on)begin()}};h.ready?h.ready(f):f(h.data)}}
