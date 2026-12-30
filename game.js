@@ -191,6 +191,7 @@ function where(){let b=null;if(muni&&Math.hypot(P.x-82,P.z-42)<34)return['Piazza
   for(const r of ALL_ROADS){if(r.n<0)continue;const d=lineNear(P.x,P.z,r.p)[0];if(d<14&&(!b||d<b[0]))b=[d,MAP.names[r.n]]}
   let place="Cassina de' Pecchi",pd=START([P.x,P.z])?0:1e9;for(const [n,x,z]of COMUNE.places){const d=Math.hypot(P.x-x,P.z-z)*(n=="Sant'Agata Martesana"?.45:1);if(d<pd&&d<420){pd=d;place=n}}return b?[b[1],place]:null}
 
+let tick=0;
 function step(dt){
   let ix=(keys.r?1:0)-(keys.l?1:0)+joy[0],iz=(keys.d?1:0)-(keys.u?1:0)+joy[1];const m=Math.min(1,Math.hypot(ix,iz));if(!on)ix=iz=0;
   let goal=0;if(D)driveStep(dt,ix,iz);else if(P.down)runOver(dt);else{
@@ -224,13 +225,17 @@ function step(dt){
   if(!P.down){hero.position.set(P.x,P.y+P.up+.12,P.z);hero.rotation.y=P.h;
   pose(hero,P.v,dt,{air:P.y>.08,turn:P.turn,act:P.dance?'dance':0});
   punch.animate(hero);}
-  for(const p of peds){
-    if(p.dead)continue;
+  tick++;
+  for(const [i,p] of peds.entries()){
+    p.m.hold=false;if(p.dead)continue;
     // Oltre 90 m la posa è ferma: non serve ricalcolare lo scheletro; su telefono oltre 130 m sono pochi pixel
     const far=Math.hypot(p.x-P.x,p.z-P.z);
-    if(!p.m.recoil&&far>=90){p.m.matrixWorldAutoUpdate=p.m.visible=far<(touch?130:260);continue}
+    if(!p.m.recoil&&far>=90){p.m.matrixWorldAutoUpdate=p.m.visible=far<(touch?130:260);p.m.hold=(tick+i)%4>0;continue}
     p.m.matrixWorldAutoUpdate=p.m.visible=true;
-    p.m.scared=!!p.panic;pose(p.m,p.m.recoil?0:p.v,dt);
+    // Oltre 30 m lo scheletro si muove a fotogrammi alterni: a quella distanza non si nota
+    p.wait=(p.wait||0)+dt;if(far>30&&!p.m.recoil&&(tick+i)%2){p.m.hold=true;continue}
+    const dt1=p.wait;p.wait=0;
+    p.m.scared=!!p.panic;pose(p.m,p.m.recoil?0:p.v,dt1);
     if(p.pram&&!p.pram.loose&&!p.m.recoil)holdPram(p.m);
     if(p.phone){if(p.cross){p.m.J[1].rotateX(.5);p.m.J[4].rotateX(-.55);p.m.J[5].rotateX(-1.5)}else p.phone=false}
     if(p.cross&&p.cross.hold>0){p.m.J[2].rotateX(-1.1);p.m.J[4].rotateX(-1.1);p.m.J[3].rotateX(-.9);p.m.J[5].rotateX(-.9)}
@@ -313,6 +318,6 @@ const pace=(()=>{
 })();
 let last=0,mt=0;function loop(t){if(window.NOLOOP)return;pace(t-last);const dt=Math.min(.05,(t-last)/1000||.016);last=t;const a=performance.now();step(dt);const b=performance.now();R.render(scene,cam);pace.js+=b-a;pace.gl+=performance.now()-b;if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
 if(!window.NOLOOP)requestAnimationFrame(loop);
-if(/[?&]prova/.test(location.search))document.head.append(Object.assign(document.createElement('script'),{src:'prova.js?v=1'}));
+if(/[?&]prova/.test(location.search))document.head.append(Object.assign(document.createElement('script'),{src:'prova.js?v=2'}));
 // ripresa della posizione quando la pagina si aggiorna
 {const h=window.claude&&window.claude.hot;if(h&&h.snapshot){h.snapshot(()=>({x:P.x,z:P.z,yaw:P.yaw,h:P.h,on}));const f=d=>{if(d&&typeof d.x=='number'){Object.assign(P,{x:d.x,z:d.z,yaw:d.yaw,h:d.h});collide(P,.42);if(d.on)begin()}};h.ready?h.ready(f):f(h.data)}}

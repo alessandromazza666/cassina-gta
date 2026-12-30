@@ -1,38 +1,52 @@
-// Prova di velocità, solo aprendo il gioco con ?prova: disegna via Mazzini togliendo una cosa alla volta
-// e misura quanto si risparmia. readPixels aspetta la scheda grafica, quindi il tempo è quello vero.
+// Prova di velocità, solo aprendo il gioco con ?prova: l'auto percorre da sola via Mazzini a 100 km/h,
+// prima com'è il gioco, poi togliendo una cosa alla volta, e si scrivono fotogrammi e tempi.
 setTimeout(async()=>{
   const box=document.body.appendChild(document.createElement('pre'));
-  box.style.cssText='position:fixed;inset:0;margin:0;padding:max(14px,env(safe-area-inset-top)) 14px;background:#111d;color:#fff;font:600 14px/1.45 ui-monospace,Menlo,monospace;z-index:99;white-space:pre-wrap';
-  box.textContent='Prova in corso, circa 30 secondi.\nLascia il telefono fermo…';
-  const pause=ms=>new Promise(r=>setTimeout(r,ms)),gl=R.getContext(),px=new Uint8Array(4);
+  const small='position:fixed;left:8px;right:8px;bottom:8px;margin:0;padding:8px;background:#000a;color:#fff;font:600 13px/1.4 ui-monospace,Menlo,monospace;z-index:99;white-space:pre-wrap;border-radius:6px';
+  box.style.cssText=small;box.textContent='Preparo la prova…';
   begin();window.NOLOOP=1;
-  const at={x:-100.9,z:-70.5,h:2.28+Math.PI};
-  Object.assign(P,{x:at.x,z:at.z});TOWN.update(P.x,P.z,300);sosta.update(0,P.x,P.z,true);
-  const v=addCar('sedan',P.x,P.z,at.h,'#c9cbc8');v.loose=true;P.x-=1.4*Math.cos(v.h);P.z+=1.4*Math.sin(v.h);toggleCar();P.yaw=P.h=v.h;P.pitch=.12;
-  for(let i=0;i<60;i++){step(1/60);if(i%4==0){R.render(scene,cam);await pause(0)}}
-  const med=a=>a.sort((x,y)=>x-y)[a.length>>1];
-  const draw=()=>{const a=performance.now();R.render(scene,cam);const b=performance.now();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return[b-a,performance.now()-a]};
-  async function measure(n=24){const cpu=[],all=[];for(let i=0;i<4;i++)draw();for(let i=0;i<n;i++){const d=draw();cpu.push(d[0]);all.push(d[1]);if(i%6==5)await pause(0)}return[med(cpu),med(all)]}
-  const hide=test=>{const list=[];scene.traverse(o=>{if(o.visible&&o!==scene&&test(o)){o.visible=false;list.push(o)}});return()=>{for(const o of list)o.visible=true}};
-  const mat=re=>{const set=new Set(Object.keys(mats).filter(k=>re.test(k)).map(k=>mats[k]));return o=>o.isMesh&&set.has(o.material)};
-  const ratio=R.getPixelRatio(),size=r=>()=>{R.setPixelRatio(r);return()=>R.setPixelRatio(ratio)};
+  const A=[-263,4],B=[-68,-97],SPEED=28,h=Math.atan2(B[0]-A[0],B[1]-A[1]),SECONDS=window.PROVA_S||4,FROM=45;
+  const at=s=>[A[0]+Math.sin(h)*s-1.6*Math.cos(h),A[1]+Math.cos(h)*s+1.6*Math.sin(h)];
+  const v=addCar('sedan',...at(FROM),h,'#c9cbc8');v.loose=true;D=v;
+  const put=s=>{const [x,z]=at(s);Object.assign(v,{x,z,h,speed:SPEED,lat:0,hp:100});P.x=x;P.z=z;P.yaw=P.h=h;P.pitch=.12};
+  const ratio=Math.min(devicePixelRatio,1.75),gl=R.getContext(),px=new Uint8Array(4),none=()=>{};
+  R.setPixelRatio(ratio);put(FROM);TOWN.update(P.x,P.z,470);sosta.update(0,P.x,P.z,true);
+  const swap=(o,k,f)=>{const old=o[k];o[k]=f;return()=>{o[k]=old}};
+  // sync: aspetta la scheda grafica a ogni fotogramma, così si legge il lavoro vero anche sotto i 16,7 ms
+  const run=(seconds,sync)=>new Promise(done=>{
+    let start=0,last=0,n=0,late=0,worst=0,js=0,sent=0,map=0,total=0;
+    const frame=t=>{
+      if(!start)start=last=t;
+      const gap=t-last;last=t;if(n>5){if(gap>20)late++;worst=Math.max(worst,gap)}
+      const s=(t-start)/1000;
+      if(s>seconds)return done({fps:(n-1)/(t-start)*1000,late:late/n*100,worst,js:js/n,sent:sent/n,map:map/n,total:total/n});
+      put(FROM+s*SPEED);const a=performance.now();step(Math.min(.05,gap/1000||.016));put(FROM+s*SPEED);
+      const b=performance.now();R.render(scene,cam);const c=performance.now();if(n%2&&!window.MINI_OFF)mini();const d=performance.now();
+      if(sync)gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+      js+=b-a;sent+=c-b;map+=d-c;total+=performance.now()-a;n++;requestAnimationFrame(frame)};
+    requestAnimationFrame(frame)});
+  const reload=()=>{for(const u of TOWN.units){const d=Math.hypot(Math.max(u.bb[0]-P.x,0,P.x-u.bb[2]),Math.max(u.bb[1]-P.z,0,P.z-u.bb[3]));if(u.done!==undefined&&d>130)TOWN.close(u)}return none};
   const tests=[
-    ['senza ombre',()=>{R.shadowMap.autoUpdate=false;return()=>{R.shadowMap.autoUpdate=true}}],
-    ['senza persone',()=>hide(o=>o.isSkinnedMesh)],
-    ['senza auto',()=>hide(o=>o.isInstancedMesh&&/ (body|wheel|glass|trim|lamp)|^Ombra auto/.test(o.name))],
-    ['senza alberi',()=>hide(o=>/^(Tronco|Chioma)/.test(o.name))],
-    ['senza erba',()=>hide(o=>o.name==='Erba')],
-    ['senza facciate',()=>hide(mat(/^(villa|condo|brick|door|shop|muni|shed|cascina|chiesa|casa)/))],
-    ['senza dettagli',()=>hide(mat(/^(solid|iron|roof|curb|bars|net)/))],
-    ['senza cielo',()=>hide(o=>o===sky)],
-    ['metà pixel',size(ratio*.707)],
-    ['pochi pixel',size(ratio*.1)]];
-  const steps=[];for(let i=0;i<40;i++){const a=performance.now();step(1/60);steps.push(performance.now()-a)}
-  R.info.autoReset=false;R.info.reset();R.render(scene,cam);const {calls,triangles}=R.info.render;
-  const base=await measure(40),out=[];
-  for(const [name,go]of tests){const undo=go();await pause(50);const m=await measure();undo();out.push([name,m]);box.textContent=`Prova in corso: ${out.length} di ${tests.length}`}
-  const again=await measure(40),f=n=>n.toFixed(1).padStart(5);
-  box.textContent=`PROVA VIA MAZZINI\nMandami lo screenshot di questa pagina.\n\ncalcolo  ${f(med(steps))} ms\ndisegno  ${f(base[1])} ms (invio ${f(base[0])})\nalla fine${f(again[1])} ms\n${calls} oggetti, ${(triangles/1e6).toFixed(2)} M triangoli\n${gl.drawingBufferWidth}×${gl.drawingBufferHeight}\n\nquanto si risparmia\n`+
-    out.map(([n,m])=>n.padEnd(15)+f((base[1]+again[1])/2-m[1])+' ms (invio'+f((base[0]+again[0])/2-m[0])+')').join('\n');
+    ['tutto',()=>none],
+    ['+ zone nuove',reload],
+    ['- riflessi',()=>{motorPool.mirror=false;return()=>{motorPool.mirror=true}}],
+    ['- ombre',()=>{R.shadowMap.autoUpdate=false;return()=>{R.shadowMap.autoUpdate=true}}],
+    ['- persone',()=>{const l=[];scene.traverse(o=>{if(o.isSkinnedMesh&&o.parent!==hero){l.push([o,o.layers.mask]);o.layers.mask=0}});return()=>{for(const [o,m]of l)o.layers.mask=m}}],
+    ['- erba nuova',()=>swap(vegetation,'update',none)],
+    ['- minimappa',()=>swap(window,'MINI_OFF',true)],
+    ['metà pixel',()=>{R.setPixelRatio(ratio*.707);return()=>R.setPixelRatio(ratio)}],
+    ['tutto, fine',()=>none]];
+  const f=(n,w=5)=>n.toFixed(1).padStart(w),go=async(name,set,sync,i)=>{
+    put(FROM);const undo=set();box.textContent=`Prova ${i} di ${tests.length+2}: l'auto guida da sola, non toccare`;
+    for(let k=0;k<3;k++){step(1/60);R.render(scene,cam);await new Promise(requestAnimationFrame)}
+    const r=await run(SECONDS,sync);undo();return r};
+  await go('',tests[0][1],false,0); // un giro a vuoto prepara materiali e texture
+  const real=await go('',reload,false,1),still=await go('',tests[0][1],false,2),out=[];
+  for(const [name,set]of tests)out.push([name,await go(name,set,true,out.length+3)]);
+  const line=(n,r)=>`${n}${f(r.fps)} fps, in ritardo ${r.late.toFixed(0)}%, peggiore ${r.worst.toFixed(0)} ms\n  calcolo ${f(r.js,3)}  invio ${f(r.sent,3)}  mappa ${f(r.map,3)}`;
+  R.info.autoReset=false;R.info.reset();R.render(scene,cam);
+  box.style.cssText=small+';top:0;left:0;right:0;bottom:0;border-radius:0;background:#111e;padding:max(14px,env(safe-area-inset-top)) 12px';
+  box.textContent=`PROVA IN MOVIMENTO, VIA MAZZINI A 100 KM/H\nMandami lo screenshot di questa pagina.\n\n${line('zone nuove ',real)}\n${line('gia viste  ',still)}\n${R.info.render.calls} oggetti, ${gl.drawingBufferWidth}×${gl.drawingBufferHeight}\n\nlavoro per fotogramma, ms (limite 16,7)\n`+
+    out.map(([n,r])=>n.padEnd(14)+f(r.total)+'  calcolo'+f(r.js)+'  max'+f(r.worst,6)).join('\n');
   window.PROVA=box.textContent;
 },2500);

@@ -137,7 +137,7 @@ function person(o){
   // il pugno si chiude davvero: combat.js continua a chiederlo come scala della mano
   const fist={setScalar(){g.fist=0},set(x){g.fist=Math.min(1,(x-1)/.55)}};J[3].hand=J[5].hand={scale:fist};
   g.scale.setScalar(D.k*(o.hero?1:.97+rnd()*.06));
-  const bones=[...J.map(j=>j.f),...X],sk=new THREE.Skeleton(bones,s.inv),up=sk.update.bind(sk);sk.update=()=>{HELP(g);up()};
+  const bones=[...J.map(j=>j.f),...X],sk=new THREE.Skeleton(bones,s.inv),up=sk.update.bind(sk);sk.update=()=>{if(g.hold)return;HELP(g);up()};
   const tint=o.tint||(D.tints?D.tints[Math.floor(castNext/CAST.length)%D.tints.length]:{});
   const m=new THREE.SkinnedMesh(new THREE.BufferGeometry(),peopleStore.skinMaterial(s,tint));
   m.bind(sk,new THREE.Matrix4());m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.9,0),1.35);m.customDepthMaterial=peopleStore.depth;m.castShadow=m.receiveShadow=true;m.visible=false;g.add(m);g.skin=m;g.lod=-1;

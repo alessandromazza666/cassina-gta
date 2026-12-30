@@ -389,6 +389,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     const pair=(suffix,range,far)=>{
       const trunks=new THREE.InstancedMesh(branch,wood,batch.length);
       const crowns=new THREE.InstancedMesh(crown,canopy,batch.length);
+      crowns.instanceMatrix=trunks.instanceMatrix; // stesse piante, un invio solo
       trunks.name='Tronco'+suffix;crowns.name='Chioma'+suffix;
       trunks.customDepthMaterial=trunkDepth;crowns.customDepthMaterial=leafDepth;
       for(const mesh of [trunks,crowns]){
@@ -434,15 +435,16 @@ function makeVegetation(scene,sites,surfaces,time,sun){
         let count=0,casting=0;
         for(const want of far?[2,3]:[1]){
           for(const s of items)if(s.state===want){
-            trunks.setMatrixAt(count,s.matrix);crowns.setMatrixAt(count,s.matrix);
+            trunks.setMatrixAt(count,s.matrix);
             trunks.setColorAt(count,s.wood);crowns.setColorAt(count++,s.leaf);
           }
           if(want<3)casting=count;
         }
+        if(count){trunks.instanceMatrix.addUpdateRange(0,16*count);trunks.instanceMatrix.needsUpdate=true}
         for(const m of [trunks,crowns]){
           m.visible=count>0;m.count=count;m.casting=casting;m.castShadow=casting>0;
-          m.instanceMatrix.needsUpdate=true;
-          if(count)m.instanceColor.needsUpdate=true;
+          if(!count)continue;
+          m.instanceColor.addUpdateRange(0,3*count);m.instanceColor.needsUpdate=true;
         }
       }
     }
