@@ -290,12 +290,14 @@ for(let i=0;i<9;i++){const a=new Agent(null,true);a.m=addCar(pickType(),a.x,a.z,
 // Aprendo il gioco con ?fps in fondo all'indirizzo si leggono fotogrammi al secondo e nitidezza in uso.
 const pace=(()=>{
   const LOW=Math.min(1,SHARP),show=/[?&]fps/.test(location.search)&&document.body.appendChild(document.createElement('div'));
-  if(show)show.style.cssText='position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);padding:4px 10px;background:#000a;color:#fff;font:600 15px system-ui;border-radius:6px;pointer-events:none;z-index:9';
-  let n=0,sum=0,slow=0,ratio=SHARP,calm=0,ceil=SHARP;
+  if(show)show.style.cssText='position:fixed;left:14px;top:206px;white-space:nowrap;padding:4px 10px;background:#000a;color:#fff;font:600 15px system-ui;border-radius:6px;pointer-events:none;z-index:9';
+  let n=0,sum=0,slow=0,ratio=SHARP,calm=0,ceil=SHARP,skip=3,fine=0;
   const set=r=>{ratio=r;R.setPixelRatio(r)};
   return ms=>{
     if(!(ms>0)||ms>400){n=sum=slow=0;return} // scheda in secondo piano o caricamento
-    n++;sum+=ms;if(ms>34)slow++;if(sum<1500)return;
+    n++;sum+=ms;if(ms>25)slow++;if(sum<1500)return;
+    if(skip>0){skip--;n=sum=slow=0;return} // all'avvio si caricano ancora modelli e texture
+    if(sum/n>=17.6)fine=0;else if(++fine>=40){fine=0;ceil=Math.min(SHARP,ceil+.15)} // dopo un minuto fluido si ritenta
     const mean=sum/n;if(show)show.textContent=Math.round(1000/mean)+' fps, '+slow+' lenti, nitidezza '+Math.round(ratio/SHARP*100)+'%';
     if(mean>21&&ratio>LOW){if(calm<0)ceil=ratio-.15;set(Math.max(LOW,ratio-.2));calm=0}
     else if(mean<17.6&&ratio<ceil-.01){if(++calm>=8){set(Math.min(ceil,ratio+.15));calm=-2}}

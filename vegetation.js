@@ -237,13 +237,15 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     const g=new THREE.BufferGeometry();
     for(const [key,n] of Object.entries({position:3,normal:3,uv:2,color:3,flex:1}))
       if(data[key])g.setAttribute(key,new THREE.Float32BufferAttribute(data[key],n));
-    g.setIndex(data.index);
+    // Lo stesso buffer contiene in coda la versione leggera: stessi vertici, meno triangoli
+    g.setIndex(data.light?[...data.index,...data.light]:data.index);
+    if(data.light)g.full=[0,data.index.length],g.light=[data.index.length,data.light.length];
     return g;
   }
   function tree(model){
     const rand=random(8923+model*7147); // stessa pianta a ogni avvio
-    const branch={position:[],normal:[],uv:[],color:[],index:[]};
-    const crown={position:[],normal:[],uv:[],color:[],flex:[],index:[]};
+    const branch={position:[],normal:[],uv:[],color:[],index:[],light:[]};
+    const crown={position:[],normal:[],uv:[],color:[],flex:[],index:[],light:[]};
     const [spread,height,lift,shade]=[
       [1.26,4.79,.94,0xcedcaa],[1.09,5.23,1.02,0xaeceac],
       [.67,6.66,1.16,0xd4e6cc],[1.12,4.72,.96,0xe3e5a8]
@@ -257,6 +259,11 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     function limb(path,radii,sides){
       let side=new V(1,0,0),length=rand();
       const around=Math.max(.24,Math.round(radii[0]*5.6));
+      const base=branch.position.length/3,few=sides>7?7:3,rows=path.map((_,j)=>j).filter(j=>sides>4||j!==1);
+      for(let r=1;r<rows.length;r++)for(let i=0;i<few;i++){
+        const u=Math.round(i*sides/few),v=Math.round((i+1)*sides/few),a=base+rows[r-1]*(sides+1),b=base+rows[r]*(sides+1);
+        branch.light.push(a+u,a+v,b+v,b+v,b+u,a+u);
+      }
       path.forEach((p,j)=>{
         const tangent=path[Math.min(path.length-1,j+1)].clone().sub(path[Math.max(j-1,0)]).normalize();
         side.addScaledVector(tangent,-tangent.dot(side)).normalize();
@@ -312,6 +319,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
         }
       }
       for(const i of [start,start+1,start+3,start+4])crown.index.push(i,i+1,i+3,i+1,i+4,i+3);
+      crown.light.push(start,start+2,start+6,start+2,start+8,start+6);
     }
     if(model===8){
       // Cedro: fusto dritto, palchi quasi orizzontali che si accorciano verso la punta
@@ -377,45 +385,65 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     const batch=sites.filter(s=>s.model===i);
     if(!batch.length)continue;
     const [branch,crown]=tree(i),o=new THREE.Object3D();
-    const trunks=new THREE.InstancedMesh(branch,wood,batch.length);
-    const crowns=new THREE.InstancedMesh(crown,canopy,batch.length);
-    trunks.name='Tronco';crowns.name='Chioma';
-    trunks.customDepthMaterial=trunkDepth;crowns.customDepthMaterial=leafDepth;
-    for(const mesh of [trunks,crowns]){
-      mesh.castShadow=mesh.receiveShadow=true;
-      mesh.frustumCulled=false;mesh.visible=false;
-      scene.add(mesh);
-    }
+    // Vicino la pianta intera, oltre FULL metri la versione leggera; le ombre usano sempre quella leggera
+    const pair=(suffix,range,far)=>{
+      const trunks=new THREE.InstancedMesh(branch,wood,batch.length);
+      const crowns=new THREE.InstancedMesh(crown,canopy,batch.length);
+      trunks.name='Tronco'+suffix;crowns.name='Chioma'+suffix;
+      trunks.customDepthMaterial=trunkDepth;crowns.customDepthMaterial=leafDepth;
+      for(const mesh of [trunks,crowns]){
+        const g=mesh.geometry;
+        mesh.castShadow=mesh.receiveShadow=true;
+        mesh.frustumCulled=false;mesh.visible=false;mesh.casting=0;
+        mesh.onBeforeRender=()=>g.setDrawRange(...g[range]);
+        mesh.onBeforeShadow=()=>{g.setDrawRange(...g.light);mesh.shown=mesh.count;mesh.count=mesh.casting};
+        mesh.onAfterShadow=()=>{mesh.count=mesh.shown};
+        scene.add(mesh);
+      }
+      return {trunks,crowns,far,count:0};
+    };
+    const sets=[pair('','full',false),pair(' lontano','light',true)];
     const items=batch.map(s=>{
       o.position.set(s.x,0,s.z);o.rotation.y=s.angle;
       o.scale.set(s.width,s.height,s.depth).multiplyScalar(s.scale);o.updateMatrix();
       const p=new V(s.x,0,s.z).addScaledVector(light,-3.6*s.scale/light.y);
       p.y=3.5*s.scale;
       return {matrix:o.matrix.clone(),bound:new THREE.Sphere(p,12*s.scale),
-        wood:s.wood,leaf:s.leaf,visible:false};
+        wood:s.wood,leaf:s.leaf,x:s.x,z:s.z,state:0};
     });
-    groups.push({items,trunks,crowns});
+    groups.push({items,sets});
   }
+  const FULL=matchMedia('(pointer:coarse)').matches?24:45,CAST=125;
   function updateTrees(cam){
     cam.updateMatrixWorld();
     view.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-    for(const {items,trunks,crowns} of groups){
-      let changed=false,count=0;
+    const X=cam.position.x,Z=cam.position.z;
+    for(const {items,sets} of groups){
+      // state: 0 fuori campo, 1 intero, 2 leggero con ombra, 3 leggero oltre il raggio delle ombre
+      let changed=false;
       for(const s of items){
-        const c=s.bound.center,near=Math.abs(c.x-cam.position.x)<400&&Math.abs(c.z-cam.position.z)<400; // oltre c'è la foschia
-        const visible=near&&view.intersectsSphere(s.bound);
-        if(visible!==s.visible){changed=true;s.visible=visible}
-        if(!visible)continue;
-        if(changed){
-          trunks.setMatrixAt(count,s.matrix);crowns.setMatrixAt(count,s.matrix);
-          trunks.setColorAt(count,s.wood);crowns.setColorAt(count,s.leaf);
+        const c=s.bound.center;let state=0;
+        if(Math.abs(c.x-X)<400&&Math.abs(c.z-Z)<400&&view.intersectsSphere(s.bound)){ // oltre c'è la foschia
+          const d=Math.hypot(s.x-X,s.z-Z);
+          state=d<FULL+(s.state===1?2:0)?1:d<CAST+(s.state===2?4:0)?2:3;
         }
-        count++;
+        if(state!==s.state){changed=true;s.state=state}
       }
-      if(changed)for(const m of [trunks,crowns]){
-        m.visible=count>0;m.count=count;
-        m.instanceMatrix.needsUpdate=true;
-        if(count)m.instanceColor.needsUpdate=true;
+      if(!changed)continue;
+      for(const {trunks,crowns,far} of sets){
+        let count=0,casting=0;
+        for(const want of far?[2,3]:[1]){
+          for(const s of items)if(s.state===want){
+            trunks.setMatrixAt(count,s.matrix);crowns.setMatrixAt(count,s.matrix);
+            trunks.setColorAt(count,s.wood);crowns.setColorAt(count++,s.leaf);
+          }
+          if(want<3)casting=count;
+        }
+        for(const m of [trunks,crowns]){
+          m.visible=count>0;m.count=count;m.casting=casting;m.castShadow=casting>0;
+          m.instanceMatrix.needsUpdate=true;
+          if(count)m.instanceColor.needsUpdate=true;
+        }
       }
     }
   }

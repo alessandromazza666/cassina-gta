@@ -143,7 +143,9 @@ function raise(b,i,real){
       }
       // qualche condizionatore appeso al muro del balcone
       if(odd(j*31+f*7+q)<.22){const e=s*.34;box(x+dx*e+nx*.2,y+1.95,z+dz*e+nz*.2,.8,.56,.3,ry,'#dcdad4');box(x+dx*(e-.1)+nx*.36,y+1.95,z+dz*(e-.1)+nz*.36,.46,.44,.02,ry,'#5a5d60')}
-      if(rnd()<.35)box(x+nx*1.3+dx*(rnd()-.5)*s*.6,y+.95,z+nz*1.3+dz*(rnd()-.5)*s*.6,.9,.32,.28,ry,pick(['#4f8f4a','#d14b5a','#5fa052']))}}
+      // fioriera appoggiata sulla copertina: cassetta e verde
+      if(rnd()<.35){const e=(rnd()-.5)*s*.6;rnd();const c=pick(['#4f8f4a','#d14b5a','#5fa052']),X=x+nx*1.15+dx*e,Z=z+nz*1.15+dz*e;
+        box(X,y+1.11,Z,.8,.18,.2,ry,'#8a5a40');box(X,y+1.26,Z,.86,.16,.27,ry,c)}}}
   });
   // tetto: falde in coppi se la pianta lo permette, altrimenti piano
   const star=p.every((a,j)=>{const c=p[(j+1)%p.length];return (c[0]-a[0])*(cz-a[1])-(c[1]-a[1])*(cx-a[0])>.8});
@@ -328,9 +330,24 @@ const toMesh=(b,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position
 furnishMazzini();placeSignals();furnishSigns();
 for(const [p,h]of rails){addSolid(p,h);solids.at(-1).yard=true}
 const surfaces={};
+// Le superfici più pesanti si dividono in riquadri, così fuori campo e fuori dall'ombra non si disegnano
+function cells(b,size){
+  const out=new Map();
+  for(let i=0;i<b.p.length;i+=9){
+    const key=Math.floor((b.p[i]+b.p[i+3]+b.p[i+6])/3/size)+','+Math.floor((b.p[i+2]+b.p[i+5]+b.p[i+8])/3/size);
+    let c=out.get(key);if(!c)out.set(key,c={p:[],n:[],u:[],c:[]});
+    for(let j=i;j<i+9;j++){c.p.push(b.p[j]);c.n.push(b.n[j]);c.c.push(b.c[j])}
+    for(let j=i/3*2,e=j+6;j<e;j++)c.u.push(b.u[j]);
+  }
+  return [...out.values()];
+}
 for(const k in buckets){
+  if(k==='solid'||k==='walk'||k==='curb'){
+    for(const c of cells(buckets[k],k==='solid'?100:140)){const m=toMesh(c,mats[k]);m.receiveShadow=true;m.castShadow=k==='solid';scene.add(m)}
+    delete buckets[k];continue;
+  }
   const m=toMesh(buckets[k],mats[k]);
-  if(k==='lawn'||k==='bank'||k==='ground'||k==='walk')surfaces[k]=m;
-  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&!k.startsWith('bars')&&k!=='walk'&&k!=='curb'&&k!=='contact';
+  if(k==='lawn'||k==='bank'||k==='ground')surfaces[k]=m;
+  m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&!k.startsWith('bars')&&k!=='contact';
   scene.add(m);delete buckets[k];
 }
