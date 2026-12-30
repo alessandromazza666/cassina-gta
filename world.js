@@ -106,6 +106,8 @@ function raise(b,i,real){
   // Le case riprese dal vero usano estrazioni proprie; due restano consumate come prima
   let rnd=rnd0;if(real){if(!real.own){rnd0();rnd0()}let q=real.seed||97;rnd=()=>(q=q*16807%2147483647)/2147483647}
   const pick=a=>a[Math.floor(rnd()*a.length)];
+  // Dettagli scelti dalla posizione, senza toccare le estrazioni casuali della città
+  const odd=k=>{const v=Math.sin(cx*12.9898+cz*78.233+k*37.719)*43758.5453;return v-Math.floor(v)};
   // I piani noti vengono da OSM; gli altri sono stimati dalla pianta
   const fl=b.fl=real?real.fl:b.t=='M'?3:b.t=='C'?3:b.station?1:b.l||(L>70?6:A>420?4:A>230?3:2);
   const style=real?real.style:b.t=='M'?'muni':b.station?'glass':b.t=='C'?'brick':L>70?(i%2?'condo':'brick'):fl>=4?'condo':fl==3?pick(['condo','brick']):'villa';
@@ -124,9 +126,23 @@ function raise(b,i,real){
     box((a[0]+c[0])/2+nx*.12,H+.1,(a[1]+c[1])/2+nz*.12,l+.4,real&&fl>6?1.3:.5,.5,ry,real&&real.top||(fl>=3?'#efe6d4':'#c9a27e'));
     if(fl>=3&&!wing)box((a[0]+c[0])/2+nx*.08,gh,(a[1]+c[1])/2+nz*.08,l+.2,.22,.3,ry,'#efe6d4');
     line([a[0],0,a[1]],[a[0],H,a[1]]);
+    // pluviale: dalla gronda a terra, vicino allo spigolo
+    if(l>7&&!wing&&!b.station){const pipe=['#8a5a3c','#8f938f','#6d5a4c'][Math.floor(odd(2)*3)],px=a[0]+dx*.35+nx*.09,pz=a[1]+dz*.35+nz*.09;box(px,H/2,pz,.11,H,.11,ry,pipe)}
     // balconi
     if(!b.t&&!b.station&&!blind&&fl>=3&&l>(real?9:11)){const bw=l/n;for(let f=1;f<fl;f++)for(let q=0;q<n;q++){if((q+j)%3==2)continue;const t=(q+.5)*bw,y=gh+(f-1)*fh+.12,x=a[0]+dx*t,z=a[1]+dz*t,s=bw*.86;
-      box(x+nx*.6,y,z+nz*.6,s,.16,1.2,ry,'#efe6d4');box(x+nx*1.17,y+.52,z+nz*1.17,s,.9,.07,ry,real?real.rail:style=='brick'?'#d9cdb8':'#a65f3f');
+      box(x+nx*.6,y,z+nz*.6,s,.16,1.2,ry,'#efe6d4');
+      const rail=real?real.rail:style=='brick'?'#d9cdb8':'#a65f3f',iron=odd(1)<.4&&fl<6;
+      if(iron){ // ringhiera a barre su tre lati, con corrimano
+        const k=ironRail(),A=(e,o)=>[x+dx*e+nx*o,z+dz*e+nz*o],bar=(u,v,m)=>quad(k,[u[0],y+.08,u[1]],[v[0],y+.08,v[1]],[v[0],y+1.05,v[1]],[u[0],y+1.05,u[1]],'#fff',[[0,0],[m,0],[m,1],[0,1]]);
+        bar(A(-s/2+.04,1.15),A(s/2-.04,1.15),s*.95);bar(A(-s/2+.04,0),A(-s/2+.04,1.15),1.1);bar(A(s/2-.04,1.15),A(s/2-.04,0),1.1);
+        box(x+nx*1.15,y+1.06,z+nz*1.15,s-.04,.05,.06,ry,'#3a3633');
+      }else{ // parapetto pieno con i fianchi e la copertina
+        box(x+nx*1.15,y+.52,z+nz*1.15,s,.9,.1,ry,rail);
+        for(const e of[-1,1])box(x+dx*e*(s/2-.05)+nx*.55,y+.52,z+dz*e*(s/2-.05)+nz*.55,.1,.9,1.1,ry,rail);
+        box(x+nx*1.15,y+.99,z+nz*1.15,s+.06,.05,.17,ry,'#cfc8ba');
+      }
+      // qualche condizionatore appeso al muro del balcone
+      if(odd(j*31+f*7+q)<.22){const e=s*.34;box(x+dx*e+nx*.2,y+1.95,z+dz*e+nz*.2,.8,.56,.3,ry,'#dcdad4');box(x+dx*(e-.1)+nx*.36,y+1.95,z+dz*(e-.1)+nz*.36,.46,.44,.02,ry,'#5a5d60')}
       if(rnd()<.35)box(x+nx*1.3+dx*(rnd()-.5)*s*.6,y+.95,z+nz*1.3+dz*(rnd()-.5)*s*.6,.9,.32,.28,ry,pick(['#4f8f4a','#d14b5a','#5fa052']))}}
   });
   // tetto: falde in coppi se la pianta lo permette, altrimenti piano
@@ -136,10 +152,17 @@ function raise(b,i,real){
     const O=p.map(a=>{const l=Math.hypot(a[0]-cx,a[1]-cz);return[a[0]+(a[0]-cx)/l*.8,a[1]+(a[1]-cz)/l*.8]});
     if(p.length==4){const e=(m,n)=>[(p[m][0]+p[n][0])/2,(p[m][1]+p[n][1])/2],d=(m,n)=>Math.hypot(p[m][0]-p[n][0],p[m][1]-p[n][1]),s=d(0,1)>=d(1,2)?0:1;
       const m1=e((s+1)%4,(s+2)%4),m0=e((s+3)%4,s),ll=Math.hypot(m1[0]-m0[0],m1[1]-m0[1]),k=Math.min(.42,d((s+1)%4,(s+2)%4)/2/ll),lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,H+rh,a[1]+(b[1]-a[1])*t];
-      const R0=lerp(m0,m1,k),R1=lerp(m1,m0,k),q=O.map(a=>[a[0],H+.25,a[1]]),I=n=>q[(s+n)%4],U=[[0,0],[ll/2,0],[ll/2,2.5],[0,2.5]];
+      const R0=lerp(m0,m1,k),R1=lerp(m1,m0,k);rid=[R0,R1];const q=O.map(a=>[a[0],H+.25,a[1]]),I=n=>q[(s+n)%4],U=[[0,0],[ll/2,0],[ll/2,2.5],[0,2.5]];
       quad('roof',I(1),I(0),R0,R1,c,U);tri('roof',I(2),I(1),R1,c,[0,0],[3,0],[1.5,2.5]);quad('roof',I(3),I(2),R1,R0,c,U);tri('roof',I(0),I(3),R0,c,[0,0],[3,0],[1.5,2.5])}
     else O.forEach((a,j)=>{const d=O[(j+1)%O.length],l=Math.hypot(d[0]-a[0],d[1]-a[1]);tri('roof',[d[0],H+.25,d[1]],[a[0],H+.25,a[1]],[cx,H+rh,cz],c,[0,0],[l/2,0],[l/4,3])});
-    box(cx+1,H+rh,cz+1,.8,1.6,.8,0,'#9c5a40')
+    // sottogronda, canale di gronda e, sui tetti a quattro lati, la fila di coppi sul colmo
+    const gut=odd(2)<.33?'#8a5a3c':'#7f8482';
+    O.forEach((a,j)=>{const d=O[(j+1)%O.length],u=p[j],v=p[(j+1)%p.length],l=Math.hypot(d[0]-a[0],d[1]-a[1])||1,y=H+.23;
+      quad('solid',[u[0],y,u[1]],[v[0],y,v[1]],[d[0],y,d[1]],[a[0],y,a[1]],'#b79c7c');quad('solid',[a[0],y,a[1]],[d[0],y,d[1]],[v[0],y,v[1]],[u[0],y,u[1]],'#b79c7c');
+      box((a[0]+d[0])/2,H+.2,(a[1]+d[1])/2,l+.1,.14,.16,-Math.atan2(d[1]-a[1],d[0]-a[0]),gut)});
+    if(rid)box((rid[0][0]+rid[1][0])/2,H+rh+.03,(rid[0][2]+rid[1][2])/2,Math.hypot(rid[1][0]-rid[0][0],rid[1][2]-rid[0][2])+.3,.16,.3,-Math.atan2(rid[1][2]-rid[0][2],rid[1][0]-rid[0][0]),c);
+    box(cx+1,H+rh,cz+1,.8,1.6,.8,0,'#9c5a40');box(cx+1,H+rh+.86,cz+1,1,.1,1,0,'#8b8780');box(cx+1,H+rh+1.02,cz+1,.5,.24,.5,0,'#6b4a3a');
+    if(odd(3)<.6){box(cx-1,H+rh+.9,cz-.6,.05,2.2,.05,0,'#6a6d70');for(const e of[0,.22,.44])box(cx-1,H+rh+1.45+e,cz-.6,1.1-e,.025,.025,.6,'#6a6d70')}
   }else if(real&&real.pitch&&fl<=3)roofOver(p,H,{strip:true,depth:7,tile:real.pitch,wall:color});
   else{flat(p,H+.2,fl<=3&&!b.station?'#b05a38':'#8b8780','solid');
     if(fl>3)for(let q=0;q<Math.min(5,L/14);q++){const e=p[0],f=p[1],t=.15+q*.19,x=cx+(f[0]-e[0])*(t-.5)*.8,z=cz+(f[1]-e[1])*(t-.5)*.8;if(inPoly(x,z,p)){box(x,H+1.3,z,3,2.4,3,-Math.atan2(f[1]-e[1],f[0]-e[0]),'#cfc3ae');box(x+1,H+3.4,z,.08,2.6,.08,0,'#444')}}}
