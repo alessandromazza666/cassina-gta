@@ -139,6 +139,7 @@ const TOWN=(()=>{
   }
   const IN=340,OUT=470,SHADE=70; // metri dal giocatore: si carica, si libera, fa ombra
   // all: costruisce subito tutto quello che è entro radius (avvio e spostamenti lontani)
+  let turn=false;
   function update(x,z,radius=0){
     let best=null,bd=IN;
     for(const u of units){const d=dist(u,x,z);
@@ -147,9 +148,10 @@ const TOWN=(()=>{
       if(d>=IN||u.group)continue;
       if(d<=radius){if(u.done===undefined)open(u);while(!u.group)run(u);continue}
       const rank=d-(u.done!==undefined?60:0);if(rank<bd){bd=rank;best=u}}
-    if(best){if(best.done===undefined)open(best);run(best)}
+    // un fotogramma sì e uno no, finché la zona da costruire non è vicina
+    if(best&&(bd<100||(turn=!turn))){if(best.done===undefined)open(best);run(best)}
     return!best;
   }
   const loaded=()=>units.filter(u=>u.group).length;
-  return{update,loaded,units,RAIL};
+  return{update,loaded,units,RAIL,close};
 })();

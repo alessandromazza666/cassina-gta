@@ -366,7 +366,7 @@ function makeMotorPool(scene,fleet,specs){
     street.add(trunks,treeBatch);
     const make=()=>new THREE.WebGLCubeRenderTarget(small?128:256,
       {generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
-    let a=make(),b=make(),face=-1,ready=false,blending=false,cloudTime=0;
+    let a=make(),b=make(),face=-1,ready=false,odd=false,blending=false,cloudTime=0;
     const lens=new THREE.CubeCamera(.32,small?260:650,a);
     const origin=uniforms.originA.value,next=uniforms.originB.value;
     const strength=uniforms.transition;
@@ -396,6 +396,8 @@ function makeMotorPool(scene,fleet,specs){
           next.set(x,1.31,z);plant(x,z);lens.position.copy(next);skyCopy.position.copy(next);
           lens.updateMatrixWorld();face=0;cloudTime=time;
         }
+        // Su telefono una faccia ogni due fotogrammi, alternata al caricamento delle zone
+        if(small&&(odd=!odd))return;
         const target=renderer.getRenderTarget();
         // Genera le versioni sfocate una volta sola a panorama completo.
         b.texture.generateMipmaps=face===5;
@@ -464,6 +466,15 @@ function makeMotorPool(scene,fleet,specs){
       }
     `
   });
+  // Alla scheda grafica va solo il tratto cambiato: riscrivere ogni volta tutto l'elenco delle auto,
+  // quasi tutte ferme, la costringeva ad aspettare
+  function send(attr,n){
+    const now=attr.array,end=n*attr.itemSize,old=attr.sent||(attr.sent=new Float32Array(now.length).fill(NaN));
+    let a=0,b=end-1;while(a<end&&now[a]===old[a])a++;
+    if(a===end)return;
+    while(b>a&&now[b]===old[b])b--;
+    old.set(now.subarray(a,b+1),a);attr.addUpdateRange(a,b-a+1);attr.needsUpdate=true;
+  }
   const capacity=PARKED.length+80;
   function batch(g,m,n,name){
     const o=new THREE.InstancedMesh(g,m,n);
@@ -495,7 +506,7 @@ function makeMotorPool(scene,fleet,specs){
         if(mesh.castShadow)shadowPass(mesh);
         parts.push(mesh);
       }
-      const [body,pane,wheels]=parts;
+      const [body,pane,wheels]=parts;pane.instanceMatrix=body.instanceMatrix; // stesse posizioni, un invio solo
       const item={body,pane,wheels,parts,state,dents,kind:2*['hatch','sedan','van','city','suv'].indexOf(id),hubs:model.hubs,span:CarModels.wheelbase(id),n:0};
       groups[id].push(item);pools.push(item);
     }
@@ -541,7 +552,7 @@ function makeMotorPool(scene,fleet,specs){
       local.position.set(0,0,0);local.scale.setScalar(1);
       local.rotation.set(v.pitch+slope+(hurt?.022*(hurt[0]-hurt[1]):0),0,v.roll+bank+(hurt?.02*(hurt[3]-hurt[2]):0),'XYZ');local.updateMatrix();
       mat.multiplyMatrices(base.matrix,local.matrix);
-      p.body.setMatrixAt(k,mat);p.pane.setMatrixAt(k,mat);
+      p.body.setMatrixAt(k,mat);
       p.body.setColorAt(k,paint.set(v.color));
       p.state.setXYZW(k,sosta.lit(v)?2:v.braking?1:0,driven&&v.speed<-.1?1:0,v.number,rolling?2+v.turn:0);
       if(hurt)p.dents.setXYZW(k,p.kind+Math.min(.999,hurt[0]),hurt[1],hurt[2],hurt[3]);else p.dents.setXYZW(k,p.kind,0,0,0);
@@ -567,15 +578,14 @@ function makeMotorPool(scene,fleet,specs){
       }
     }
     for(const p of pools){
-      for(const m of p.parts){
-        m.count=m===p.wheels?4*p.n:p.n;m.visible=p.n>0;
-        if(p.n)m.instanceMatrix.needsUpdate=true;
-      }
-      if(p.n){p.body.instanceColor.needsUpdate=true;p.state.needsUpdate=p.dents.needsUpdate=true;p.wheels.geometry.attributes.carState.needsUpdate=true}
+      for(const m of p.parts){m.count=m===p.wheels?4*p.n:p.n;m.visible=p.n>0}
+      if(!p.n)continue;
+      send(p.body.instanceMatrix,p.n);send(p.body.instanceColor,p.n);send(p.state,p.n);send(p.dents,p.n);
+      send(p.wheels.instanceMatrix,4*p.n);send(p.wheels.geometry.attributes.carState,4*p.n);
     }
     shade.visible=shadows>0;shade.count=shadows;
-    if(shadows)shade.instanceMatrix.needsUpdate=true;
-    if(nearest&&reflections){
+    if(shadows)send(shade.instanceMatrix,shadows);
+    if(nearest&&reflections&&pool.mirror){
       // Quando si gira la visuale la sonda non deve saltare da un isolato
       // all'altro solo perché è comparsa un'auto lontana.
       const k=closest>12*12?12/Math.sqrt(closest):1;
@@ -584,5 +594,6 @@ function makeMotorPool(scene,fleet,specs){
       reflections(x,z,dt,closest<24*24);
     }
   }
-  return {init,update,level,hubs:id=>groups[id][2].hubs};
+  const pool={init,update,level,mirror:true,hubs:id=>groups[id][2].hubs};
+  return pool;
 }
