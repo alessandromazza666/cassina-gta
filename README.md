@@ -14,6 +14,14 @@ Nessuna compilazione. Servi la cartella e apri la pagina:
 
 La corrente segue le curve del canale e le foglie rallentano vicino agli argini. Posizione delle rive e tracciato vengono dalla mappa. Profondità, colore, velocità e fondale sono simulati. Il gioco calcola i riflessi solo vicino all’acqua, con una risoluzione ridotta sui dispositivi touch. Con **Riduci movimento** le onde e le foglie si fermano, mentre i riflessi seguono ancora il punto di vista e i veicoli.
 
+## Dall'alto
+
+V, il pulsante con gli strati o un tocco sulla minimappa portano la telecamera sopra il paese. Lassù compare la mappa a strati con abitanti, riscaldamento e piene del Molgora, e il segno "Sei qui". Toccando un punto, o cercando una via o una frazione, la scheda della zona mostra "Scendi qui": si riparte da lì. V, Esc o "Torna in strada" riportano dov'eri.
+
+Si scende nel punto toccato se da lì si raggiunge una strada a piedi; altrimenti, per esempio su un edificio o nel Naviglio, sul bordo della strada più vicina. Al volante si arriva con l'auto, in corsia. Il punto di arrivo sta sempre dentro il comune.
+
+Il gioco disegna solo i dintorni del giocatore, la mappa tutto il comune: `volo.js` alza la telecamera del gioco e passa a `strati/`, aperta nella stessa inquadratura. La mappa si carica la prima volta che serve e intanto il gioco si ferma. Sui telefoni si chiude dopo un minuto che non la usi, per liberare memoria.
+
 ## Al volante
 
 Avvicinati a un’auto e premi **E** o tocca **Sali**. Usa **W** per accelerare, **A** e **D** per sterzare, **S** per frenare e poi fare retromarcia. Funzionano anche le frecce. **Spazio** aziona il freno a mano e **H** il clacson. Su telefono usa la levetta e il pulsante **Freno**. Rallenta e premi **E** o **Scendi** per tornare a piedi.
@@ -66,7 +74,7 @@ Le auto del traffico distrutte restano ferme in strada e ne arrivano altre da fu
 
 ## Vista energia
 
-[`energia/`](https://alessandromazza666.github.io/cassina-gta/energia/) è una pagina a parte, senza collegamenti dal gioco e senza peso per il gioco: gli edifici del comune colorati per classe energetica, dagli attestati pubblici della Regione.
+[`energia/`](https://alessandromazza666.github.io/cassina-gta/energia/) è una pagina a parte, senza peso per il gioco (la si raggiunge dalla mappa a strati): gli edifici del comune colorati per classe energetica, dagli attestati pubblici della Regione.
 
 Un attestato riguarda quasi sempre un solo appartamento, quindi la pagina e il file `energia/dati.js` contengono solo gruppi di almeno 3 attestati, e la ripartizione per classe solo da 5 in su. Sotto la soglia resta scritto che i dati sono pochi, non la classe. Se il civico è certo ma l'edificio no, il colore sta su uno spillo. Gli edifici senza attestati abbinati restano bianchi: niente stime.
 
@@ -74,7 +82,7 @@ I dati si rigenerano con `tools/build-energia.py`, che elenca le fonti da scaric
 
 ## Mappa a strati
 
-[`strati/`](https://alessandromazza666.github.io/cassina-gta/strati/) mostra tre temi da accendere e spegnere sugli stessi edifici in 3D: abitanti, riscaldamento e piene del Molgora. Sotto c'è la foto aerea. Toccando un punto compaiono i numeri della zona.
+[`strati/`](https://alessandromazza666.github.io/cassina-gta/strati/) mostra tre temi da accendere e spegnere sugli stessi edifici in 3D: abitanti, riscaldamento e piene del Molgora. Sotto c'è la foto aerea. Toccando un punto compaiono i numeri della zona. Si apre da sola o dentro il gioco, nella vista dall'alto: le parti che servono solo lì stanno in `strati/gioco.js`.
 
 I numeri sono per zona di censimento, mai per indirizzo. Famiglie ed età si mostrano da 30 abitanti in su, i dati sul riscaldamento da 10 impianti in su: sotto la soglia non stanno nemmeno nel file `strati/dati.js`. Contano solo gli apparecchi che scaldano, controllati o installati dal 2022 in poi. Un impianto può servire una casa o un condominio, quindi il loro numero non è quello delle case.
 
@@ -116,6 +124,7 @@ I dati si rigenerano con `tools/build-strati.py`, da rilanciare ogni volta che c
 - `traffico.js`: come vedono, frenano e si scontrano le auto del traffico
 - `passanti.js`: attraversamenti improvvisi, reazioni all'auto e passeggini
 - `impatto.js`: fisica degli investimenti, ruote sui corpi e macchie a terra
+- `volo.js`: vista dall'alto e discesa in un altro punto
 - `game.js`: giocatore, telecamera, traffico, passanti, treni, minimappa
 
 ## Cosa è reale e cosa no

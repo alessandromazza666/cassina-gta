@@ -1,5 +1,5 @@
 // Vista energia: gli edifici colorati per classe energetica.
-import {THREE,$,D,on,scene,cam,draw,mid,tintBy,look,start,onTap,card,esc,num,pct,norm} from './mappa.js';
+import {THREE,$,D,on,scene,cam,draw,mid,tintBy,look,start,onTap,card,esc,num,pct,norm} from './mappa.js?v=volo';
 const CL=['A4','A3','A2','A1','B','C','D','E','F','G'];
 const COL=['#0b7a43','#1f9650','#4fae4e','#86c440','#c3d530','#f4dc2c','#f3b229','#ea8427','#dc4f2b','#b3202c'],DARK=i=>i<2||i>7?'#fff':'#1d2a2e';
 const NONE='#f3f4f1',FEW='#8d989a';

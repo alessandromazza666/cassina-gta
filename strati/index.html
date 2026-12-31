@@ -6,7 +6,7 @@
 <title>Cassina a strati: abitanti, riscaldamento, alluvioni</title>
 <meta name="description" content="Mappa 3D di Cassina de' Pecchi con abitanti, impianti di riscaldamento e aree allagabili dal Molgora, da dati pubblici.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../energia/mappa.css">
+<link rel="stylesheet" href="../energia/mappa.css?v=volo">
 <style>
 fieldset{border:0;padding:0;margin:14px 0 0}
 legend{font-weight:650;padding:0;margin-bottom:6px}
@@ -28,6 +28,20 @@ label input{flex:none;width:20px;height:20px;accent-color:var(--accent)}
 #card h3{font-size:14px;margin:12px 0 5px}
 #card .acqua{border-left:4px solid #2475bd;padding-left:10px}
 @media(max-width:760px){#side#side#side#side:not(.up)>.sempre{display:block;margin:4px 0}#side:not(.up) .sempre legend,#side:not(.up) #misura,#side:not(.up) #spiega{display:none}}
+/* aperta dentro il gioco: solo la mappa mentre si vola, poi compaiono i pannelli */
+.gioco #map{outline:0}
+.gioco :is(.panel,#src,#names,#torna){transition:opacity .3s,visibility 0s}
+.gioco:not(.dentro) :is(.panel,#src,#names,#torna){opacity:0;visibility:hidden;transition:none}
+.gioco #src{pointer-events:none}
+#torna{position:fixed;right:72px;top:16px;background:#ffd23f;border:0;color:#1d2433;font-weight:700;padding:0 18px}
+#scendi{width:100%;background:#ffd23f;border:0;color:#1d2433;font-weight:700;font-size:17px;margin-top:4px}
+#card .arrivo{margin:6px 0 12px}
+#qui,#meta{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}#qui[hidden],#meta[hidden]{display:none}
+#qui svg{position:absolute;left:-20px;top:-20px;width:40px;height:40px}
+#qui b{position:absolute;top:17px;left:0;transform:translateX(-50%);white-space:nowrap;background:#1d2433;color:#fff;font-size:12.5px;padding:1px 7px;border-radius:4px}
+#meta svg{position:absolute;left:-18px;top:-45px;width:36px;height:46px}
+@media(max-width:760px){.gioco #torna{right:auto;left:12px;top:28px}}
+@media(min-width:761px) and (max-height:560px){.gioco #torna{top:12px}.gioco #card{max-height:calc(100dvh - 98px)}}
 </style>
 </head>
 <body>
@@ -36,7 +50,7 @@ label input{flex:none;width:20px;height:20px;accent-color:var(--accent)}
 <main id="side" class="panel">
  <button id="open" type="button" aria-expanded="false">Cassina a strati</button>
  <h1>Cassina a strati</h1>
- <p class="soft">Accendi quello che vuoi vedere, poi tocca un punto della mappa per i numeri della zona.</p>
+ <p class="soft" id="guida">Accendi quello che vuoi vedere, poi tocca un punto della mappa per i numeri della zona.</p>
  <form id="find"><input id="q" list="vie" autocomplete="off" enterkeyhint="search" aria-label="Cerca una via" placeholder="Es. Via Roma"><datalist id="vie"></datalist><button>Cerca</button></form>
  <div id="msg" class="soft" role="status"></div>
  <fieldset class="sempre"><legend>Colore delle zone</legend><div class="opt" id="tema"></div><div class="opt" id="misura"></div><div id="scala"></div><p id="spiega" class="soft"></p></fieldset>
@@ -50,7 +64,7 @@ label input{flex:none;width:20px;height:20px;accent-color:var(--accent)}
   <li>Foto aerea: <a href="https://geoportale.agea.gov.it/">AGEA 2024</a>, CC BY 4.0, rielaborata. La piazza e la rotatoria sono state rifatte dopo.</li>
   <li>Numeri civici: <a href="https://anncsu.open.agenziaentrate.gov.it/">ANNCSU</a> e OpenStreetMap; particelle: <a href="https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/consultazione-cartografia-catastale/servizio-consultazione-cartografia">Agenzia delle Entrate</a>, CC BY 4.0.</li>
   <li>Edifici e strade: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL. Altezze: <a href="https://www.geoportale.regione.lombardia.it/stato-database-topografici">Regione Lombardia</a>, CC BY 4.0.</li></ul></details>
- <p class="soft"><a href="../energia/">Classi energetiche degli edifici</a> · <a href="../">Il gioco</a></p>
+ <p class="soft"><a href="../energia/">Classi energetiche degli edifici</a><span id="separa"> · </span><a href="../" id="gioco">Il gioco</a></p>
 </main>
 <section id="card" class="panel" aria-live="polite"></section>
 <div id="view" class="panel"><button type="button" id="in" aria-label="Ingrandisci">+</button><button type="button" id="out" aria-label="Riduci">−</button><button type="button" id="home" aria-label="Torna alla vista iniziale">⌂</button></div>
@@ -58,6 +72,6 @@ label input{flex:none;width:20px;height:20px;accent-color:var(--accent)}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="../energia/dati.js"></script>
 <script src="dati.js"></script>
-<script type="module" src="strati.js"></script>
+<script type="module" src="strati.js?v=volo"></script>
 </body>
 </html>
