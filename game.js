@@ -12,7 +12,10 @@ THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_f
   }`);
 R.toneMapping=THREE.CustomToneMapping;R.toneMappingExposure=1.02;
 const cam=new THREE.PerspectiveCamera(62,1,.2,900);
-const fit=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?74:60;cam.updateProjectionMatrix()};addEventListener('resize',fit);fit();
+// Le misure vengono dalla tela, non da innerHeight: con la tastiera aperta o dentro altre app i due valori
+// possono restare diversi, e l'immagine si stirerebbe. Anche i tocchi si contano su queste misure
+const tela={w:0,h:0},fit=()=>{const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight;if(w===tela.w&&h===tela.h)return;tela.w=w;tela.h=h;
+  R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?74:60;cam.updateProjectionMatrix();VOLO.redraw()};fit();new ResizeObserver(fit).observe(cv);addEventListener('resize',fit);
 
 /* luce di fine pomeriggio */
 scene.fog=new THREE.Fog('#f3c79a',130,430);
