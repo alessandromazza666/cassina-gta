@@ -64,7 +64,7 @@ function furnishMazzini(){
   yard(151,162,6.2,{base:'#a39d91',low:.6,h:.7,hedge:1.7});yard(166,177,6.2,{base:'#c7bfa8',low:.6,h:.7,hedge:1.7});
   yard(178,192,6.2,{base:'#b9b4a9',low:.4,bars:'#4b3029',pier:'#eceae4'});
 }
-const MAZZINI_TREES=[[137,9,.62,3,[.6,.72,.6]],[148.5,8.4,.72,5,[.6,.72,.6]],[171,9,.62,8,[.8,.9,.95]],[172,-8.3,.4,2,[.75,.3,.28]],[143,-6.9,.3,6,[.7,.8,.65]]]
+const MAZZINI_TREES=[[137,9,.62,3,[.6,.72,.6]],[148.5,8.4,.72,5,[.6,.72,.6]],[171,9,.62,8,[.8,.9,.95]],[172,-8.3,.4,2,[.75,.3,.28]],[143,-8.4,.3,6,[.7,.8,.65]]]
   .map(([t,o,s,m,c])=>[...mazziniAt(t,o),s,m,c]);
 
 // Come romaAt, ma l'offset è perpendicolare alla via: romaAt inclina i lotti, sulla segnaletica si vedrebbe
@@ -84,7 +84,7 @@ function redCrossing(x,crossings){
 const SIGNALS=[
   {offset:0,east:79,west:54.5,side:[[[63.5,107.5],[69.5,122]],[[74,152.7],[70.2,143.4]]]},
   {offset:9,east:-151.5,west:-186,side:[[[-200.2,139.4],[-180.5,180.5]]]},
-  {offset:17,east:-203,west:-215},
+  {offset:17,east:-203,west:-220},
   {offset:5,east:313,west:290,arm:true}
 ];
 const signalHeads=[],signalStops=[];

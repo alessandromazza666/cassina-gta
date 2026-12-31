@@ -69,7 +69,7 @@ const driver=(()=>{
     const front=(o,far)=>{const dx=o.x-ag.x,dz=o.z-ag.z,f=dx*fx+dz*fz;return f>0&&f<far&&Math.abs(dx*fz-dz*fx)<2.1};
     const tail=o=>{const dx=o.x-ag.x,dz=o.z-ag.z,f=dx*fx+dz*fz;return f<0&&f>-7&&Math.abs(dx*fz-dz*fx)<2};
     const blocked=cars.some(o=>o!==ag&&tail(o))||D&&tail(D)||fleet.some(v=>v.solid&&tail(v))||peds.some(p=>!p.dead&&tail(p))||!D&&tail(P)||ag.t<.6||ag.e.giro;
-    if(ag.back>0){ag.back-=dt;if(blocked)ag.back=0;else ag.t-=1.9*dt;ag.lane+=clampN(LANE-ag.lane,-.5*dt,.5*dt);return true}
+    if(ag.back>0){ag.back-=dt;if(blocked)ag.back=0;else ag.t-=1.9*dt;ag.lane+=clampN(Math.min(LANE,ag.room??LANE)-ag.lane,-.5*dt,.5*dt);return true}
     if(ag.still>4&&!blocked&&!(ag.halt>0)){
       const o=cars.find(o=>o!==ag&&o.still>1.5&&!(o.back>0)&&!(o.halt>0)&&Math.cos(o.h-ag.h)<(ag.still>12?.75:-.6)&&front(o,12));
       // cede chi non sta già sorpassando; a parità, chi aspetta da più tempo

@@ -55,7 +55,7 @@ const VOLO=window.VOLO=(()=>{
     const p=cam.position,q=eye.position;p.set(mix(p.x,q.x,e*e),mix(p.y,q.y,e),mix(p.z,q.z,e*e));
     cam.quaternion.slerp(eye.quaternion,e);cam.updateMatrixWorld();air(F.d,e);hero.visible=!D&&(k>0||hero.visible);
     vegetation.update(cam,P);LONTANO.sync();
-    if(way<0&&!k){way=0;body.classList.remove('volo');landed();if(!LIVELLI.lit&&!LIVELLI.civic)calmDown(false);LIVELLI.paint()}
+    if(way<0&&!k){way=0;body.classList.remove('volo');landed();calmDown(!!(LIVELLI.lit||LIVELLI.civic));LIVELLI.paint()}
     if(way>0&&k===1)arrive();
   }
   function arrive(){
@@ -118,7 +118,7 @@ const VOLO=window.VOLO=(()=>{
   const facing=()=>Math.atan2(-Math.sin(F.az),-Math.cos(F.az));
 
   /* ---- salire e scendere ---- */
-  function hush(){for(const n in keys)keys[n]=0;$('run').style.background='';joy=[0,0];drag=tap=null;punch.cancel()}
+  function hush(){letGo()}
   // now: senza salita, per chi arriva da un collegamento alla mappa
   function rise(now){
     if(!on||open||way||k||window.NOLOOP||typeof LIVELLI==='undefined')return;
@@ -150,10 +150,13 @@ const VOLO=window.VOLO=(()=>{
     if(yes===!!away)return;api.quiet=yes;body.classList.toggle('quieto',yes);
     if(yes){
       punch.cancel();away={cars:cars.splice(0),peds:peds.splice(0),chat:chat.splice(0),shown:[]};
+      // chi non si vede non deve nemmeno fermare chi passa: fuori anche ostacoli, corpi a terra e ruote dei passeggini
+      const still=new Set(away.chat.map(g=>g.post));away.posts=posts.filter(p=>still.has(p));for(let i=posts.length;i--;)if(still.has(posts[i]))posts.splice(i,1);
+      away.bodies=impact.bodies.filter(b=>!b.hero);for(const b of away.bodies)impact.bodies.splice(impact.bodies.indexOf(b),1);pramWheels.visible=false;
       for(const c of away.cars){const i=fleet.indexOf(c.m);if(i>=0)fleet.splice(i,1)}
-      scene.traverse(o=>{if((o.userData.folla||crowd.includes(o)||prams.some(p=>p.g===o)||o.name==='Sangue')&&o.visible){o.visible=false;away.shown.push(o)}});
+      scene.traverse(o=>{if((crowd.includes(o)||prams.some(p=>p.g===o)||o.name==='Sangue')&&o.visible){o.visible=false;away.shown.push(o)}});
     }else{
-      cars.push(...away.cars);peds.push(...away.peds);chat.push(...away.chat);fleet.push(...away.cars.map(c=>c.m));for(const o of away.shown)o.visible=true;away=null;
+      cars.push(...away.cars);peds.push(...away.peds);chat.push(...away.chat);fleet.push(...away.cars.map(c=>c.m));posts.push(...away.posts);impact.bodies.push(...away.bodies);pramWheels.visible=true;for(const o of away.shown)o.visible=true;away=null;
     }
   }
 

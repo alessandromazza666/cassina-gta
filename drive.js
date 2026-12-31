@@ -34,7 +34,7 @@ function updateTrafficCar(agent,goal,dt){
   v.x=agent.x;v.z=agent.z;v.h=agent.h;
 }
 const hull=(v,m=0)=>{const s=SPEC[v.id],a=s.width/2+m,b=s.length/2+m,S=Math.sin(v.h),C=Math.cos(v.h);return[[-a,-b],[a,-b],[a,b],[-a,b]].map(([p,q])=>[v.x+S*q+C*p,v.z+C*q-S*p])};
-function park(v){v.speed=v.lat=v.roll=v.pitch=v.acc=v.turn=0;v.braking=false;addSolid(hull(v),SPEC[v.id].height);v.solid=solids.at(-1)}
+function park(v){v.speed=v.lat=v.roll=v.pitch=v.acc=v.turn=0;v.braking=false;addSolid(hull(v),SPEC[v.id].height);v.solid=solids.at(-1);v.solid.auto=true}
 const unpark=v=>{const i=solids.indexOf(v.solid);if(i>=0)solids.splice(i,1);v.solid=null};
 const pickType=()=>{const r=rnd();return r<.27?'hatch':r<.52?'city':r<.76?'suv':r<.88?'sedan':'van'};
 // I posti sono disegnati prima di conoscere il modello. Se il suo ingombro
@@ -174,7 +174,7 @@ function toggleCar(){if(!on||P.down)return;
     const v=D;D=null;v.loose=true;park(v);P.x=ok.x;P.z=ok.z;P.y=P.vy=P.v=0;P.h=v.h;document.body.classList.remove('car');sound.engine(0,false);$('kmh').textContent='';return}
   const v=nearCar();if(!v){if(nearCar(true))say('Quest’auto è distrutta. Cercane un’altra.');return}
   if(v.agent){cars.splice(cars.indexOf(v.agent),1);v.speed=v.agent.v;v.agent=null;v.hazard=0}else{sosta.take(v);unpark(v)}
-  D=v;v.lat=0;steerState=0;v.acc=0;P.y=P.vy=P.v=P.ask=0;P.dance=false;P.yaw=v.h;P.pitch=.16;keys.jump=0;document.body.classList.add('car');say(touch?'Levetta per guidare, Freno per il freno a mano.':'W e S per guidare, Spazio freno a mano, H clacson, E per scendere.')}
+  sound.get();D=v;v.lat=0;steerState=0;v.acc=0;P.y=P.vy=P.v=P.ask=0;P.dance=false;P.yaw=v.h;P.pitch=.16;keys.jump=0;document.body.classList.add('car');say(touch?'Levetta per guidare, Freno per il freno a mano.':'W e S per guidare, Spazio freno a mano, H clacson, E per scendere.')}
 function driveStep(dt,ix,iz){const thr=damage.throttle(D,clampN(-iz,-1,1)),st=damage.steer(D,clampN(ix,-1,1)),hb=!!keys.jump,previous=D.speed,heading=D.h;
   stepDrive(D,thr,st,hb,dt);drawRig(D,thr,st,hb,dt,previous,heading);
   P.x=D.x;P.z=D.z;P.h=D.h;P.v=0;P.y=0;
@@ -182,8 +182,14 @@ function driveStep(dt,ix,iz){const thr=damage.throttle(D,clampN(-iz,-1,1)),st=da
   sound.engine(Math.abs(D.speed)/SPEC[D.id].maxSpeed,!damage.dead(D));$('kmh').textContent=Math.round(Math.abs(D.speed)*3.6)+' km/h'}
 /* ---- suoni sintetizzati ---- */
 const sound={ctx:null,mute:false,
-  get(){if(!this.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A||!on)return null;try{const c=this.ctx=new A();this.out=c.createGain();this.out.gain.value=.5;this.out.connect(c.destination)}catch{return null}}if(this.ctx.state=='suspended')this.ctx.resume().catch(()=>{});return this.ctx},
+  get(){if(!this.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A||!on)return null;try{const c=this.ctx=new A();this.out=c.createGain();this.out.gain.value=.5;this.out.connect(c.destination)}catch{return null}}this.wake();return this.ctx},
+  // su iPhone una telefonata lascia l'audio 'interrupted', non 'suspended'
+  wake(){if(this.ctx&&this.ctx.state!='running'&&!document.hidden&&!VOLO.flying)this.ctx.resume().catch(()=>{})},
+  // in secondo piano il motore continuava a suonare
+  away(hidden){if(!this.ctx)return;if(hidden)this.ctx.suspend().catch(()=>{});else this.wake()},
   engine(rpm,play){const c=play||this.g?this.get():null;if(!c)return;if(!this.g){this.g=c.createGain();this.g.gain.value=0;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=520;this.o=c.createOscillator();this.o.type='sawtooth';this.o2=c.createOscillator();this.o2.type='square';this.o.connect(f);this.o2.connect(f);f.connect(this.g).connect(this.out);this.o.start();this.o2.start()}
     const t=c.currentTime,gear=play?(rpm*4)%1*.45+rpm*.75:0,q=50+gear*150;this.g.gain.setTargetAtTime(play&&!this.mute?.06+rpm*.06:0,t,.1);this.o.frequency.setTargetAtTime(q,t,.06);this.o2.frequency.setTargetAtTime(q*.5,t,.06)},
   horn(){const c=this.get();if(!c||this.mute)return;for(const f of[392,494]){const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.07,c.currentTime);g.gain.setTargetAtTime(0,c.currentTime+.32,.03);o.connect(g).connect(this.out);o.start();o.stop(c.currentTime+.6)}},
   crash(v,vol=1){if(vol<.04)return;const c=this.get();if(!c||this.mute||c.currentTime<(this.last||0)+.25)return;this.last=c.currentTime;const b=c.createBuffer(1,c.sampleRate*.3,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=900;g.gain.value=Math.min(.6,v*.03)*vol;s.connect(f).connect(g).connect(this.out);s.start()}};
+// Il telefono accende l'audio solo durante un tocco: se è fermo si riprova a ogni tocco
+for(const n of['pointerup','touchend','keydown'])addEventListener(n,()=>sound.wake(),{passive:true});

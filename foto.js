@@ -87,6 +87,8 @@ const FOTO=(()=>{
       t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=phone?4:8;
       whole.value=t;mode.z=1;api.news=true},undefined,()=>{asked=false});
   }
-  const api={uniforms:{foto:{value:sheet},fotoLarga:whole,fotoRiquadri:{value:state},fotoModo:{value:mode}},mode,wide,news:false,glsl,update,bare,changed:null,init(r){R=r},done:()=>!busy&&!queue.length&&!ready.length};
+  // Tornando dal secondo piano il telefono può aver svuotato la scheda grafica: i fogli si richiedono da capo
+  function again(){slots.fill('');state.image.data.fill(0);state.needsUpdate=true;ox=NaN;queue=[];if(asked){asked=false;mode.z=0;if(mode.x)wide()}}
+  const api={again,uniforms:{foto:{value:sheet},fotoLarga:whole,fotoRiquadri:{value:state},fotoModo:{value:mode}},mode,wide,news:false,glsl,update,bare,changed:null,init(r){R=r},done:()=>!busy&&!queue.length&&!ready.length};
   return api;
 })();

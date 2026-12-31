@@ -24,7 +24,7 @@ const sun=new THREE.DirectionalLight('#ffd9a0',3.7);sun.castShadow=true;sun.shad
 const SUN=new THREE.Vector3(-95,95,60);
 const sky=makeSky(SUN,scene.fog);
 scene.add(sky);
-FOTO.init(R);
+FOTO.init(R);cv.addEventListener('webglcontextrestored',()=>{FOTO.again();R.shadowMap.needsUpdate=true;VOLO.redraw()});
 const vegetation=makeVegetation(scene,treeSites,surfaces,sky.material.uniforms.time,SUN);
 FOTO.changed=vegetation.regrow;
 motorPool.init(R,sky,SUN);
@@ -66,7 +66,9 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;
   at(){const a=nodes[this.a],b=nodes[this.e.b],l=this.len(),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,f=o=>[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o];if(this.cross){const [x,z]=f(this.cross.o),s=Math.sign(this.cross.to-this.cross.o)||1,k=this.cross.slip;return[x,z,Math.atan2(dx*k-dz*s,dz*k+dx*s)]}
     let o=this.car?this.lane:this.side*(this.e.w/2+1.1);if(this.pram){ // in carreggiata, girando al largo delle auto ferme
       const g=this.e.w/2-.85,s=this.side;o=g;inTheWay.ahead(this,-1.2,2.6,(f,q,w,l,b)=>{if(!b.soft&&q*s>-.2)o=Math.min(o,q*s-w-.6)});o*=s
-    }else if(!this.car){const [x,z]=f(o);if(solids.some(s=>x>s.bb[0]-.5&&x<s.bb[2]+.5&&z>s.bb[1]-.5&&z<s.bb[3]+.5&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<.5)))o=this.side*(this.e.w/2-.5)}return[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o,Math.atan2(dx,dz)]}
+    }else if(!this.car){const shut=o=>{const [x,z]=f(o);return solids.some(s=>x>s.bb[0]-.5&&x<s.bb[2]+.5&&z>s.bb[1]-.5&&z<s.bb[3]+.5&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<.5))};
+      // sway: quanto si sposta di lato per non attraversare gli altri (passanti.js)
+      const own=o+(this.sway||0);o=!shut(own)?own:this.sway&&!shut(o)?o:this.side*(this.e.w/2-.5)}return[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o,Math.atan2(dx,dz)]}
   flee(P){
     // Se il giocatore è davanti, inverti la tratta restando sullo stesso marciapiede.
     const a=nodes[this.a],b=nodes[this.e.b];
@@ -148,7 +150,13 @@ addEventListener('keydown',e=>{
   if(e.code=='Enter'&&!on)begin()
 });
 addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=0});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=0;drag=tap=null;punch.cancel()});
+// Lascia andare tutti i comandi: chiamate, cambio di scheda, salita in volo. dropStick è della levetta, più sotto
+let dropStick=()=>{};
+const letGo=()=>{for(const k in keys)keys[k]=0;$('run').style.background='';dropStick();drag=tap=null;punch.cancel()};
+addEventListener('blur',letGo);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo();sound.away(document.hidden)});
+// Safari ignora user-scalable=no: due dita su un pulsante ingrandivano la pagina senza modo di tornare indietro
+addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 const look=(dx,dy,s)=>{P.yaw-=dx*s;P.pitch=Math.max(-.35,Math.min(1.1,P.pitch+dy*s));idle=0};
 let drag=null,tap=null;
 cv.addEventListener('pointerdown',e=>{
@@ -175,8 +183,11 @@ for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,e=>{
 });
 cv.addEventListener('wheel',e=>{P.dist=Math.max(2.6,Math.min(11,P.dist+e.deltaY*.005));e.preventDefault()},{passive:false});
 {const j=$('joy'),k=j.firstElementChild,mv=e=>{const r=j.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/50,y=(e.clientY-r.top-r.height/2)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy=[x,y];k.style.transform=`translate(${x*42}px,${y*42}px)`};let id=null;
- j.onpointerdown=e=>{id=e.pointerId;j.setPointerCapture(id);mv(e)};j.onpointermove=e=>{if(e.pointerId==id)mv(e)};j.onpointerup=j.onpointercancel=()=>{id=null;joy=[0,0];k.style.transform=''};
- $('run').onpointerdown=()=>{keys.run=!keys.run;$('run').style.background=keys.run?'#c7402d':''};$('jump').onpointerdown=()=>keys.jump=1;$('jump').onpointerup=$('jump').onpointercancel=()=>keys.jump=0;$('use').onclick=toggleCar;
+ j.onpointerdown=e=>{id=e.pointerId;j.setPointerCapture(id);mv(e)};j.onpointermove=e=>{if(e.pointerId==id)mv(e)};dropStick=()=>{id=null;joy=[0,0];k.style.transform=''};j.onpointerup=j.onpointercancel=e=>{if(e.pointerId===id)dropStick()};
+ $('run').onpointerdown=()=>{keys.run=!keys.run;$('run').style.background=keys.run?'#c7402d':''};$('jump').onpointerdown=()=>keys.jump=1;$('jump').onpointerup=$('jump').onpointercancel=()=>keys.jump=0;
+ // con un dito sulla levetta il telefono non manda il clic del secondo: si ascolta il dito che si alza
+ let used=-1e9;$('use').onpointerup=e=>{const r=$('use').getBoundingClientRect();if(e.pointerType==='mouse'||e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;used=performance.now();toggleCar()};
+ $('use').onclick=()=>{if(performance.now()-used>700)toggleCar()};
  $('punch').onpointerdown=e=>{if(e.button===0)punch.press()};
  $('punch').onclick=e=>{if(e.detail===0)punch.press()}}
 if(matchMedia('(pointer:coarse)').matches){touch=true;$('help').textContent='Levetta a sinistra per camminare, trascina per guardarti intorno. Avvicinati a un passante e tocca Pugno. Tocca la minimappa per salire sopra il paese e scendere dove vuoi.'}
@@ -230,7 +241,7 @@ function step(dt){
   for(const c of cars)c.step(dt,P);
   driver.update();
   for(const p of peds)if(!p.m.recoil&&!p.dead)p.step(dt,P);
-  jostle(dt);
+  jostle(dt);makeWay(dt);
   impact.update(dt);damage.update(dt);
   for(const p of peds)if(p.pram)pramStep(p.pram,p,dt);
   punch.step(dt);
@@ -302,7 +313,7 @@ function mini(){const r=176;if(Math.hypot(P.x-MC[0],P.z-MC[1])>180)drawSheet(P.x
 for(let i=0;i<9;i++){const a=new Agent(null,true);a.m=addCar(pickType(),a.x,a.z,a.h,CARC[i%7]);a.m.agent=a;cars.push(a)}
 
 // Partenze alternative con #naviglio, #sant-agata, #donatori-di-sangue, #camporicco oppure #x,z
-{const goTo={'sant-agata':[2150,250],'donatori-di-sangue':[-226,96],'camporicco':[-45,739]},h=decodeURIComponent(location.hash.slice(1)),q=goTo[h]||h.split(',').map(Number);
+{const goTo={'sant-agata':[2150,250],'donatori-di-sangue':[-226,96],'camporicco':[-45,739]},h=(()=>{try{return decodeURIComponent(location.hash.slice(1))}catch{return''}})(),q=goTo[h]||h.split(',').map(Number);
  if(q.length==2&&q.every(isFinite)&&h){const n=nodes.filter((n,i)=>n.ok&&adj[i].length).sort((a,b)=>Math.hypot(a[0]-q[0],a[1]-q[1])-Math.hypot(b[0]-q[0],b[1]-q[1]))[0];P.x=n[0];P.z=n[1]}
  if(riverStart)Object.assign(P,riverStart);
  TOWN.update(P.x,P.z,150);sosta.plan();sosta.update(0,P.x,P.z,true);collide(P,.42);inTheWay.update(1);

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;800&display=swap">
 <style>
 *{box-sizing:border-box}
+html{touch-action:pan-x pan-y}
 html,body{margin:0;height:100%;overflow:hidden;scrollbar-gutter:auto;background:#f0a868;font:500 18px/1.35 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff;-webkit-user-select:none;user-select:none}
 canvas#c{background:#000;position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 #map{position:fixed;left:18px;bottom:18px;width:176px;height:176px;border-radius:50%;border:4px solid #1d2433;box-shadow:0 4px 0 #0005}
@@ -51,13 +52,15 @@ body.t.near.notice #via,body.t.car.notice #via{visibility:hidden;transition:none
 #osm a{white-space:nowrap}
 @media (orientation:portrait) and (max-width:600px){
   body.t.on #osm{left:146px;text-align:right;line-height:1.3}
-  body.t.on #msg,body.t.near #via,body.t.car #via,body.t.car #msg,body.t.near #msg{top:48px}
+  body.t.on #msg,body.t.near #via,body.t.car #via,body.t.car #msg,body.t.near #msg{top:66px}
   body.t.on #msg{left:auto;right:13px;transform:none;max-width:calc(100vw - 164px);font-size:17px;line-height:1.08}
 }
 @media (orientation:portrait) and (max-width:360px){
   body.t.on #msg,body.t.near #via,body.t.car #via,body.t.car #msg,body.t.near #msg{top:64px}
 }
-@media (orientation:landscape) and (max-height:520px){body.t.on #msg{top:32px}}
+@media (orientation:landscape) and (max-height:520px){body.t.on #msg{top:32px}
+  /* tachimetro e danni accanto alla minimappa: sotto finivano sulla levetta */
+  body.t #kmh{left:154px;top:92px}body.t #dmg{left:154px;top:130px}body.t.car #hint{left:154px;top:148px}}
 /* Vista dall'alto: livelli.css ha il pannello */
 #map{cursor:pointer}
 #alto{position:fixed;left:18px;bottom:204px;display:none;align-items:center;gap:7px;height:34px;padding:0 12px 0 9px;border:0;border-radius:6px;background:#ffd23f;color:#1d2433;font:800 17px "Barlow Condensed",sans-serif;cursor:pointer}
@@ -83,13 +86,13 @@ body.alto #msg{z-index:6}
 <script src="altezze.js"></script>
 <script src="rotatoria.js"></script>
 <script src="piazza.js"></script>
-<script src="comune.js?v=altezze"></script>
+<script src="comune.js?v=bug"></script>
 <script src="landmarks.js?v=pali"></script>
 <script src="sidewalks.js?v=ritagli"></script>
-<script src="viaroma.js?v=unica"></script>
-<script src="arredo.js?v=rotatoria"></script>
+<script src="viaroma.js?v=bug"></script>
+<script src="arredo.js?v=bug"></script>
 <script src="alberi.js"></script>
-<script src="foto.js?v=unica"></script>
+<script src="foto.js?v=bug"></script>
 <script src="world.js?v=unica"></script>
 <script src="manufatti.js"></script>
 <script src="recinti.js?v=unica"></script>
@@ -100,22 +103,22 @@ body.alto #msg{z-index:6}
 <script src="people.js?v=invii"></script>
 <script src="cars.js?v=vernice2"></script>
 <script src="fleet.js?v=piazza"></script>
-<script src="drive.js?v=piazza"></script>
-<script src="impatto.js?v=unica"></script>
-<script src="sosta.js?v=recinti"></script>
+<script src="drive.js?v=bug"></script>
+<script src="impatto.js?v=bug"></script>
+<script src="sosta.js?v=bug"></script>
 <script src="danni.js?v=unica"></script>
 <script src="combat.js?v=traffico"></script>
 <script src="sky.js"></script>
 <script src="vegetation.js?v=unica"></script>
 <script src="naviglio.js?v=leggero"></script>
-<script src="traffico.js?v=rotatoria"></script>
-<script src="passanti.js?v=recinti"></script>
+<script src="traffico.js?v=bug"></script>
+<script src="passanti.js?v=bug"></script>
 <script src="luce.js?v=recinti"></script>
 <script src="tinte.js?v=chiaro"></script>
-<script src="volo.js?v=tela"></script>
-<script src="game.js?v=tela"></script>
+<script src="volo.js?v=bug"></script>
+<script src="game.js?v=bug"></script>
 <script src="lontano.js"></script>
-<script src="livelli.js?v=tela"></script>
+<script src="livelli.js?v=bug"></script>
 <script src="livelli-extra.js"></script>
 </body>
 </html>

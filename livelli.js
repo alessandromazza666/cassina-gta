@@ -7,7 +7,7 @@ const LIVELLI=(()=>{
   const phone=()=>innerWidth<=760;
 
   /* ---- pagina ---- */
-  document.head.append(el('link',{rel:'stylesheet',href:'livelli.css?v=extra'}));
+  document.head.append(el('link',{rel:'stylesheet',href:'livelli.css?v=bug'}));
   const root=el('div',{id:'livelli'},`
    <div id="lv-nomi" aria-hidden="true"></div>
    <div id="lv-qui" class="segno" hidden><svg viewBox="-20 -20 40 40"><path d="M0-16 11 12 0 6-11 12z" fill="#ffd23f" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Sei qui</b></div>

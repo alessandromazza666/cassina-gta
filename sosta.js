@@ -105,19 +105,33 @@ const inTheWay=(()=>{
   return{update,ahead,get list(){return list}};
 })();
 const LANE=1.55,HALFCAR=.95;
+// Quanto si può stare a destra prima di un muro o di un palo: nelle vie vecchie qualche casa entra nella carreggiata.
+// Si guarda quattro volte al secondo, da poco dietro a quindici metri avanti. ag.tight: metri alla strettoia
+function room(ag,dt){
+  if((ag.peek=(ag.peek||0)-dt)>0)return ag.room;
+  ag.peek=.25;ag.room=9;ag.tight=99;if(ag.e.giro||Math.hypot(ag.x-P.x,ag.z-P.z)>330)return 9;
+  const a=nodes[ag.a],b=nodes[ag.e.b],l=ag.len(),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,t0=Math.max(0,ag.t-3),t1=Math.min(l,ag.t+15);let free=9;
+  const at=t=>[a[0]+dx*t,a[1]+dz*t],[p,q]=[at(t0),at(t1)],x0=Math.min(p[0],q[0])-3,x1=Math.max(p[0],q[0])+3,z0=Math.min(p[1],q[1])-3,z1=Math.max(p[1],q[1])+3;
+  const found=(t,o)=>{free=Math.min(free,o);if(o-HALFCAR-.15<LANE-.3)ag.tight=Math.min(ag.tight,t-ag.t)};
+  for(const s of solids){if(s.auto||s.h<.5||s.bb[2]<x0||s.bb[0]>x1||s.bb[3]<z0||s.bb[1]>z1)continue;
+    for(let t=t0;t<=t1;t+=1)for(let o=.2;o<2.9;o+=.2){const [x,z]=at(t);if(inPoly(x-dz*o,z+dx*o,s.p)){found(t,o-.1);break}}}
+  for(const [x,z,r]of posts){if(x<x0||x>x1||z<z0||z>z1)continue;const u=x-a[0],w=z-a[1],t=u*dx+w*dz,o=w*dx-u*dz;if(t>=t0&&t<=t1&&o>-.3&&o-r<2.9)found(t,o-r)}
+  return ag.room=Math.max(free-HALFCAR-.15,-(ag.e.w/2-HALFCAR));
+}
 // Corsia e velocità di un'auto del traffico: aggira la doppia fila, ma prima dà strada a chi arriva
 function overtake(ag,dt){
-  let lane=LANE,near=99,end=0,go=1,low=-9,cap=LANE;
+  const own=Math.min(LANE,room(ag,dt));
+  let lane=own,near=own<LANE-.3?ag.tight:99,end=0,go=1,low=-9,cap=own;
   inTheWay.ahead(ag,-3,26,(f,o,w,l,s)=>{
     if(s.queue||s.body&&ag.force>0)return; // ingorgo: si passa comunque, a passo d'uomo
     // un corpo o un passeggino in mezzo alla strada: se a destra ci si passa, si passa a destra
-    const keep=o+w+s.gap*.5+HALFCAR;if(s.soft&&o>=-.7&&o<.5&&keep<ag.e.w/2-.25){cap=Math.max(cap,keep);low=Math.max(low,keep);if(ag.lane<keep-.15)near=Math.min(near,f-l);return}
+    const keep=o+w+s.gap*.5+HALFCAR;if(s.soft&&o>=-.7&&o<.5&&keep<ag.e.w/2-.25){cap=Math.min(Math.max(cap,keep),ag.room);low=Math.max(low,keep);if(ag.lane<keep-.15)near=Math.min(near,f-l);return}
     if(o<-.7){low=Math.max(low,o+w+s.gap*.6+HALFCAR);if(ag.lane<low)near=Math.min(near,f-l);return}
-    const free=o-w-s.gap-HALFCAR;if(free>=lane&&free>=LANE)return;
+    const free=o-w-s.gap-HALFCAR;if(free>=lane&&free>=own)return;
     lane=Math.min(lane,free);near=Math.min(near,f-l);end=Math.max(end,f+l)});
   // Occupato anche dall'altro lato: se il varco basta si rientra solo quanto serve,
   // se no si aspetta (di solito è un passeggino che sta girando attorno alla fila)
-  const squeeze=lane<LANE-.3&&lane<low-.15;if(!squeeze&&lane<low)lane=Math.min(cap,low);
+  const squeeze=lane<own-.3&&lane<low-.15;if(!squeeze&&lane<low)lane=Math.min(cap,low);
   const shut=lane<-(ag.e.w/2-.8);if(shut)lane=-(ag.e.w/2-.95);
   const fx=Math.sin(ag.h),fz=Math.cos(ag.h),passing=ag.lane<.6;ag.passing=passing;
   const other=(x,z,h,his)=>{if(Math.cos(h-ag.h)>-.6)return;const dx=x-ag.x,dz=z-ag.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f<0||s>4.5)return;
@@ -127,7 +141,7 @@ function overtake(ag,dt){
   ag.held=go===0?ag.held+dt:Math.max(0,ag.held-dt*.5);
   // Muso contro muso da qualche secondo: chi può si accosta al suo bordo e ci resta finché l'altro è passato
   if(ag.still>7&&cars.some(c=>{if(c===ag||Math.cos(c.h-ag.h)>-.6)return false;const dx=c.x-ag.x,dz=c.z-ag.z,f=dx*fx+dz*fz;return f>0&&f<7&&Math.abs(dx*fz-dz*fx)<2.1}))ag.hug=6;
-  if(ag.hug>0){lane=Math.max(lane,ag.e.w/2-.95);if(ag.v>.3)ag.hug-=dt}
+  if(ag.hug>0){lane=Math.max(lane,Math.min(ag.room,ag.e.w/2-.95));if(ag.v>.3)ag.hug-=dt}
   const err=lane-ag.lane;
   // chi svolta e si trova subito la fila davanti rallenta finché non è nella corsia giusta
   if(near>-1&&Math.abs(err)>.25)go=Math.min(go,clampN((near-2.6)/(Math.abs(err)/1.6+.4)/ag.sp,.2,1));
