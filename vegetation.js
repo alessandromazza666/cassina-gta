@@ -100,6 +100,8 @@ function makeVegetation(scene,sites,surfaces,time,sun){
       float open=smoothstep(3.,21.,dist);
       diffuseColor.rgb*=mix(fine,mediumGrass,.22+.18*open)*(.32+.07*open+.55*large+.24*ripple);
       diffuseColor.r+=max(0.,large-.57)*.082;
+      // da lontano si schiarisce verso il verde del terreno intorno: niente gradino sul bordo del prato
+      diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.25,.65,.1))*vec3(1.62,1.72,.72),.6*smoothstep(8.,40.,dist));
     `);
   });
 
