@@ -246,7 +246,12 @@ function hedge(x0,x1,o,h=1.5,w=1.1){
   if(!mats.hedge)mats.hedge=new THREE.MeshLambertMaterial({map:tex(256,256,g=>{rect(g,'#3f5a2c',0,0,256,256);let s=91;const r=()=>(s=s*16807%2147483647)/2147483647;
     for(let i=0;i<5200;i++){g.fillStyle=['#2c4320','#4f7034','#66883f','#385128'][Math.floor(r()*4)];g.beginPath();g.ellipse(r()*256,r()*256,3.5,2,r()*3,0,7);g.fill()}})});
   const n=Math.max(1,Math.round((x0-x1)/10));
-  for(let i=0;i<n;i++){const a=x0+(x1-x0)*i/n,b=x0+(x1-x0)*(i+1)/n;let p=[romaAt(a,o),romaAt(b,o),romaAt(b,o+w),romaAt(a,o+w)];if(area(p)<0)p.reverse();
+  const onPath=x=>{const q=romaAt(x,o+w/2);return PATHS.some(r=>lineNear(...q,r.p)[0]<1.4+w/2)};
+  const PATHS=[...MAP.roads,...COMUNE_ROADS].filter(r=>r.t==6);
+  for(let i=0;i<n;i++){let a=x0+(x1-x0)*i/n,b=x0+(x1-x0)*(i+1)/n;const s=Math.sign(b-a);
+    while((b-a)*s>.5&&onPath(a))a+=s*.5;while((b-a)*s>.5&&onPath(b))b-=s*.5; // la siepe finisce prima della ciclabile
+    if((b-a)*s<1)continue;
+    let p=[romaAt(a,o),romaAt(b,o),romaAt(b,o+w),romaAt(a,o+w)];if(area(p)<0)p.reverse();
     if([0,.5,1].some(t=>{const q=romaAt(a+(b-a)*t,o+w/2);return MAP.roads.some(r=>r.t<5&&lineNear(...q,r.p)[0]<(r.t==1?5.2:4.4))}))continue;
     p.forEach((q,j)=>{const c=p[(j+1)%4],l=Math.hypot(c[0]-q[0],c[1]-q[1])/2;quad('hedge',[c[0],0,c[1]],[q[0],0,q[1]],[q[0],h,q[1]],[c[0],h,c[1]],'#fff',[[l,0],[0,0],[0,h/2],[l,h/2]])});
     const y=p.map(q=>[q[0],h,q[1]]),l=(a-b)/2;quad('hedge',y[0],y[3],y[2],y[1],'#fff',[[0,0],[0,.5],[l,.5],[l,0]]);addSolid(p,h)}

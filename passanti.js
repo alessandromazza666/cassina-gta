@@ -189,20 +189,21 @@ const jostle=(()=>{
   };
 })();
 // Tra loro i passanti tengono la destra, girano attorno a chi è fermo o più lento e non si compenetrano.
-// Solo entro 70 metri dal giocatore: più lontano non si distingue.
 function makeWay(dt){
-  const KEEP=.3,GAP=.5,near=[];
-  for(const p of peds)if(!p.dead&&!p.m.recoil&&Math.abs(p.x-P.x)<70&&Math.abs(p.z-P.z)<70)near.push({p,x:p.x,z:p.z,v:p.v,h:p.h,free:!p.lurk});
-  const all=[...near];for(const g of chat)if(!g.dead&&Math.abs(g.position.x-P.x)<70&&Math.abs(g.position.z-P.z)<70)all.push({x:g.position.x,z:g.position.z,v:0,h:0});
+  const KEEP=.3,GAP=.5,FAR=140,near=[]; // oltre 130 metri i passanti ricompaiono altrove
+  for(const p of peds)if(!p.dead&&!p.m.recoil&&Math.abs(p.x-P.x)<FAR&&Math.abs(p.z-P.z)<FAR)near.push({p,x:p.x,z:p.z,v:p.v,h:p.h,free:!p.lurk});
+  const all=[...near];for(const g of chat)if(!g.dead&&Math.abs(g.position.x-P.x)<FAR&&Math.abs(g.position.z-P.z)<FAR)all.push({x:g.position.x,z:g.position.z,v:0,h:0});
+  // Si toccano: ognuno cede metà, chi è fermo per conto suo non cede. Se da quella parte c'è un muro o un'auto si prova di sbieco
+  const part=(a,b)=>{const p=a.p,o=b.p||b,dx=o.x-p.x,dz=o.z-p.z,d=Math.hypot(dx,dz),nx=d>.01?dx/d:Math.cos(p.h),nz=d>.01?dz/d:-Math.sin(p.h),k=b.p&&b.free?a.free?.5:0:1;
+    for(const turn of[.3,-.3,1.2,-1.2,2.2,-2.2]){const e=GAP+.01-Math.hypot(o.x-p.x,o.z-p.z);if(e<=.02)return;
+      const c=Math.cos(turn)*e,s=Math.sin(turn)*e,ux=nx*c-nz*s,uz=nz*c+nx*s;
+      if(k)shove(p,-ux*k,-uz*k);if(k<1)shove(b.p,ux*(1-k),uz*(1-k))}};
   near.forEach((a,i)=>{
     const p=a.p,S=Math.sin(p.h),C=Math.cos(p.h);let want=KEEP,first=2.2;
     for(let j=0;j<all.length;j++){const b=all[j];if(b===a)continue;const dx=b.x-p.x,dz=b.z-p.z;if(Math.abs(dx)>2.2||Math.abs(dz)>2.2)continue;
       const d=Math.hypot(dx,dz),f=dx*S+dz*C,r=dz*S-dx*C; // r: metri alla mia destra
       if(f>.05&&f<first&&Math.abs(r)<.62&&b.v*Math.cos(b.h-p.h)<p.v-.05){first=f;want=clampN((p.sway||0)+(r>0?-1:1)*(.7-Math.abs(r)),-.75,.75)}
-      if(d<GAP&&(b.p?j>i:true)){ // si toccano: ognuno cede metà, chi è fermo per conto suo non cede
-        const nx=d>.01?dx/d:C,nz=d>.01?dz/d:-S,e=GAP-d,k=b.p&&b.free?a.free?.5:0:1;
-        if(k)shove(p,-(nx-nz*.3)*e*k,-(nz+nx*.3)*e*k);if(k<1)shove(b.p,(nx-nz*.3)*e*(1-k),(nz+nx*.3)*e*(1-k));
-      }}
+      if((b.p?j>i:true)&&Math.hypot((b.p||b).x-p.x,(b.p||b).z-p.z)<GAP)part(a,b)}
     if(!p.pram)p.sway=(p.sway||0)+clampN(want-(p.sway||0),-1.4*dt,1.4*dt);
   });
 }

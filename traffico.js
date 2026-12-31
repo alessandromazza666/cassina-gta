@@ -4,7 +4,7 @@ const speedOf=v=>v===D?v.speed:v.agent?v.agent.v:0;
 // Volume degli urti lontani dal giocatore
 const hush=(x,z)=>clampN(1.1-Math.hypot(x-P.x,z-P.z)/75,0,1);
 const driver=(()=>{
-  const REACH=150,BRAKE=8.5; // oltre questa distanza nessuno vede: niente incidenti
+  const REACH=150,BRAKE=8.5; // oltre questa distanza nessuno vede: le auto non si compenetrano, ma niente danni né rumore
 
   /* ---- occhi ---- */
   function person(ag,x,z,h,v,wide,fx,fz){
@@ -68,7 +68,7 @@ const driver=(()=>{
   function giveBack(ag,dt,fx,fz){
     const front=(o,far)=>{const dx=o.x-ag.x,dz=o.z-ag.z,f=dx*fx+dz*fz;return f>0&&f<far&&Math.abs(dx*fz-dz*fx)<2.1};
     const tail=o=>{const dx=o.x-ag.x,dz=o.z-ag.z,f=dx*fx+dz*fz;return f<0&&f>-7&&Math.abs(dx*fz-dz*fx)<2};
-    const blocked=cars.some(o=>o!==ag&&tail(o))||D&&tail(D)||fleet.some(v=>v.solid&&tail(v))||peds.some(p=>!p.dead&&tail(p))||!D&&tail(P)||ag.t<.6||ag.e.giro;
+    const blocked=cars.some(o=>o!==ag&&tail(o))||D&&tail(D)||[.8,2.2].some(k=>{const x=ag.x-fx*k,z=ag.z-fz*k;return fleet.some(v=>v.solid&&Math.abs(v.x-x)<6&&Math.abs(v.z-z)<6&&trafficContact(x,z,{x:v.x,z:v.z,h:v.h,m:v},ag.m))})||peds.some(p=>!p.dead&&tail(p))||!D&&tail(P)||ag.t<.6||ag.e.giro;
     if(ag.back>0){ag.back-=dt;if(blocked)ag.back=0;else ag.t-=1.9*dt;ag.lane+=clampN(Math.min(LANE,ag.room??LANE)-ag.lane,-.5*dt,.5*dt);return true}
     if(ag.still>4&&!blocked&&!(ag.halt>0)){
       const o=cars.find(o=>o!==ag&&o.still>1.5&&!(o.back>0)&&!(o.halt>0)&&Math.cos(o.h-ag.h)<(ag.still>12?.75:-.6)&&front(o,12));
@@ -91,17 +91,17 @@ const driver=(()=>{
   const discs=[-1.3,0,1.3];
   let frame=0;
   function update(){
-    frame++;const list=cars.filter(near);
+    frame++;const list=[...cars];
     list.forEach((a,i)=>{
-      if(a.m.agent!==a)return;
+      if(a.m.agent!==a)return;const seen=near(a);
       for(let j=i+1;j<list.length;j++){
         const o=list[j];if(o.m.agent!==o||a.m.agent!==a)continue;
         const b=trafficContact(a.x,a.z,o,a.m);if(!b)continue;
         const v=(Math.sin(o.h)*o.v-Math.sin(a.h)*a.v)*b.nx+(Math.cos(o.h)*o.v-Math.cos(a.h)*a.v)*b.nz;
         push(a,b.x*.5,b.z*.5);push(o,-b.x*.5,-b.z*.5);
-        if(v>3.5){sound.crash(v,hush(a.x,a.z));bang(a,v);bang(o,v)}
+        if(v>3.5&&seen){sound.crash(v,hush(a.x,a.z));bang(a,v);bang(o,v)}
         else if(v>0){const w=a.v>o.v?a:o;w.v*=.5}
-        if(v>.4){damage.hit(a.m,v,-b.nx,-b.nz);damage.hit(o.m,v,b.nx,b.nz)}
+        if(v>.4&&seen){damage.hit(a.m,v,-b.nx,-b.nz);damage.hit(o.m,v,b.nx,b.nz)}
       }
       if(a.m.agent!==a)return;
       // auto in sosta, in doppia fila, relitti
@@ -109,15 +109,15 @@ const driver=(()=>{
         if(!w.solid||Math.abs(w.x-a.x)>6||Math.abs(w.z-a.z)>6)continue;
         const b=trafficContact(a.x,a.z,{x:w.x,z:w.z,h:w.h,m:w},a.m);if(!b)continue;
         const v=-(Math.sin(a.h)*b.nx+Math.cos(a.h)*b.nz)*a.v;push(a,b.x,b.z);
-        if(v>3.5){sound.crash(v,hush(a.x,a.z));bang(a,v)}else if(v>1)a.v*=.5;
-        if(v>.4){damage.hit(w,v,b.nx,b.nz);damage.hit(a.m,v,-b.nx,-b.nz);if(a.m.agent!==a)return}
+        if(v>3.5&&seen){sound.crash(v,hush(a.x,a.z));bang(a,v)}else if(v>1)a.v*=.5;
+        if(v>.4&&seen){damage.hit(w,v,b.nx,b.nz);damage.hit(a.m,v,-b.nx,-b.nz);if(a.m.agent!==a)return}
       }
       // Muri e pali: chi guida bene li sfiora e corregge, chi è appena stato urtato ci finisce contro
       if(!(a.shaken>0)&&(frame+i)%3)return;
       for(const d of discs){const x=a.x+Math.sin(a.h)*d,z=a.z+Math.cos(a.h)*d,q={x,z,y:0};collide(q,.78);
         const X=q.x-x,Z=q.z-z,l=Math.hypot(X,Z);if(l<.005)continue;
         const v=-(Math.sin(a.h)*X+Math.cos(a.h)*Z)/l*a.v,k=Math.min(1,.3/l);push(a,X*k,Z*k);
-        if(a.shaken>0&&v>2){sound.crash(v,hush(a.x,a.z));damage.hit(a.m,v,-X/l,-Z/l);if(a.m.agent!==a)return;bang(a,v)}}
+        if(seen&&a.shaken>0&&v>2){sound.crash(v,hush(a.x,a.z));damage.hit(a.m,v,-X/l,-Z/l);if(a.m.agent!==a)return;bang(a,v)}}
     });
   }
   return{people,junction,brake,giveBack,update,stop,near,BRAKE};

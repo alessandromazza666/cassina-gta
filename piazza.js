@@ -158,7 +158,8 @@ const PIAZZA=(()=>{
     // cassetta rossa dello scambio libri, cestini, dissuasori
     {const [u,v]=[2.4,-6.35];lbox(u,.68,v,.08,.85,.08,IRON);lbox(u,1.38,v,.52,.58,.36,'#b8261f');lbox(u,1.7,v,.6,.05,.44,'#8f1c17');lbox(u,1.4,v-.185,.4,.42,.01,'#5d6f7c');post(u,v,.3)}
     for(const [u,v]of[[14.6,-9.3],[-14.6,-9.3],[18.4,-8.6],[-16.4,14.6]]){const [x,z]=at(u,v);lathe(x,z,[[y+.25,.2],[y+.85,.23],[y+.9,.25],[y+1,.16],[y+1.02,.02]],'#2f5a3a');lbox(u,y+.3,v+.25,.06,.6,.06,IRON);post(u,v,.27)}
-    const bollard=(u,v)=>{const [x,z]=at(u,v);lathe(x,z,[[y-.1,.06],[y+.72,.05],[y+.74,.07],[y+.8,.07],[y+.82,.05],[y+.9,.02]],IRON,8);post(u,v,.1)};
+    const bollard=(u,v)=>{const [x,z]=at(u,v);if(MAP.roads.some(r=>r.t==6&&lineNear(x,z,r.p)[0]<.8))return; // in mezzo alla ciclabile no
+      lathe(x,z,[[y-.1,.06],[y+.72,.05],[y+.74,.07],[y+.8,.07],[y+.82,.05],[y+.9,.02]],IRON,8);post(u,v,.1)};
     for(const u of[13.2,14.7,22.4,23.9,-14.7,-13.2,-22.4,-24,-25.6])bollard(u,-14);for(const v of[-12.4,-10.8,-9.2])for(const u of[24.4,-27.75])bollard(u,v);for(const v of[13.4,15.2])for(const u of[24.4,-27.75])bollard(u,v);
   }
   function parking(){

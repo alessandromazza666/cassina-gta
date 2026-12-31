@@ -60,26 +60,29 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;
       const e1=e[Math.floor(Math.random()*e.length)],k=Math.random()*.8,m=nodes[e1.b],X=n[0]+(m[0]-n[0])*k,Z=n[1]+(m[1]-n[1])*k;
       if(this.car&&(cars.some(o=>o!=this&&Math.hypot(o.x-X,o.z-Z)<14)||inTheWay.list.some(o=>Math.hypot(o.x-X,o.z-Z)<19)))continue;
       this.a=a;this.e=e1;this.t=k*this.len();if(this.dead){impact.free(this.m);this.dead=false}this.cross=null;this.lurk=this.fetch=this.phone=false;this.panic=0;this.lane=LANE;if(this.pram)this.pram.loose=false;
-      const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2];this.v=this.sp;if(this.car){Object.assign(this.m,{x:this.x,z:this.z,h:this.h});damage.repair(this.m);this.halt=this.hug=this.force=this.creep=this.back=this.still=this.saw=this.shaken=this.gave=0;this.m.hazard=0}return}
+      const q=this.at();if(!this.car)this.sway=0;this.x=q[0];this.z=q[1];this.h=q[2];this.v=this.sp;if(this.car){Object.assign(this.m,{x:this.x,z:this.z,h:this.h});damage.repair(this.m);this.halt=this.hug=this.force=this.creep=this.back=this.still=this.saw=this.shaken=this.gave=0;this.m.hazard=0}return}
   }
   len(){const a=nodes[this.a],b=nodes[this.e.b];return Math.hypot(b[0]-a[0],b[1]-a[1])}
   at(){const a=nodes[this.a],b=nodes[this.e.b],l=this.len(),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,f=o=>[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o];if(this.cross){const [x,z]=f(this.cross.o),s=Math.sign(this.cross.to-this.cross.o)||1,k=this.cross.slip;return[x,z,Math.atan2(dx*k-dz*s,dz*k+dx*s)]}
+    const shut=o=>{const [x,z]=f(o);return solids.some(s=>x>s.bb[0]-.5&&x<s.bb[2]+.5&&z>s.bb[1]-.5&&z<s.bb[3]+.5&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<.5))};
     let o=this.car?this.lane:this.side*(this.e.w/2+1.1);if(this.pram){ // in carreggiata, girando al largo delle auto ferme
-      const g=this.e.w/2-.85,s=this.side;o=g;inTheWay.ahead(this,-1.2,2.6,(f,q,w,l,b)=>{if(!b.soft&&q*s>-.2)o=Math.min(o,q*s-w-.6)});o*=s
-    }else if(!this.car){const shut=o=>{const [x,z]=f(o);return solids.some(s=>x>s.bb[0]-.5&&x<s.bb[2]+.5&&z>s.bb[1]-.5&&z<s.bb[3]+.5&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<.5))};
+      const g=this.e.w/2-.85,s=this.side;o=g;inTheWay.ahead(this,-1.2,2.6,(f,q,w,l,b)=>{if(!b.soft&&q*s>-.2)o=Math.min(o,q*s-w-.6)});
+      while(o>-1&&shut(o*s))o-=.6;o*=s
+    }else if(!this.car){
       // sway: quanto si sposta di lato per non attraversare gli altri (passanti.js)
-      const own=o+(this.sway||0);o=!shut(own)?own:this.sway&&!shut(o)?o:this.side*(this.e.w/2-.5)}return[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o,Math.atan2(dx,dz)]}
+      const own=o+(this.sway||0),s=this.side,g=this.e.w/2,all=[own,o,s*(g-.5),s*(g-1.4),s*(g-2.3),0,-s*(g-1.4),-s*(g+1.1)];
+      // i muri attorno si riguardano ogni cinque fotogrammi, cioè ogni dieci centimetri di strada
+      if(this.edge!==this.e||!(this.look-->0)){this.edge=this.e;this.look=4;this.way=all.findIndex(o=>!shut(o));if(this.way<0)this.way=2}o=all[this.way]}return[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o,Math.atan2(dx,dz)]}
   flee(P){
     // Se il giocatore è davanti, inverti la tratta restando sullo stesso marciapiede.
     const a=nodes[this.a],b=nodes[this.e.b];
     if((P.x-this.x)*(b[0]-a[0])+(P.z-this.z)*(b[1]-a[1])>0){
-      this.t=this.len()-this.t;
-      const from=this.a;this.a=this.e.b;
-      this.e=adj[this.a].find(e=>e.b===from);
-      this.side*=-1;
+      this.turn();
     }
     this.v=4;
   }
+  // Torna sui suoi passi, sullo stesso marciapiede
+  turn(){const back=adj[this.e.b].find(e=>e.b===this.a);if(!back)return;this.t=this.len()-this.t;this.a=this.e.b;this.e=back;this.side*=-1}
   step(dt,P){let go=this.sp,hard=1.5;const fx=Math.sin(this.h),fz=Math.cos(this.h);
     if(!this.car){
       this.panic=Math.max(0,this.panic-dt);
@@ -110,7 +113,17 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;
     while(this.t>this.len()){this.t-=this.len();const from=this.a;this.a=this.e.b;const out=this.e;
       // chi esce dalla rotatoria non ci rientra subito dallo stesso ramo
       let c=ways(this.a,this.car).filter(e=>e.b!=from&&IN(nodes[e.b])&&!(e.giro=='entra'&&out.giro=='esce'&&e.arm==out.arm));if(!c.length){c=adj[this.a].filter(e=>e.b==from);this.side*=-1}this.e=pick(c)}
-    const q=this.at(),k=1-Math.exp(-dt*(this.car?3.2:this.cross?14:2.5));if(this.car&&this.v>.4)q[2]-=Math.atan2(this.drift||0,Math.max(2,this.v));this.x+=(q[0]-this.x)*k;this.z+=(q[1]-this.z)*k;let d=q[2]-this.h;d=Math.atan2(Math.sin(d),Math.cos(d));this.h+=d*k;if(!this.car){dodge(this,dt);this.up=(this.up||0)+(stepUp(this.x,this.z)-(this.up||0))*Math.min(1,dt*12);this.m.position.set(this.x,.12+this.up,this.z);this.m.rotation.y=this.h}else updateTrafficCar(this,go,dt)}}
+    const q=this.at(),k=1-Math.exp(-dt*(this.car?3.2:this.cross?14:2.5));if(this.car&&this.v>.4)q[2]-=Math.atan2(this.drift||0,Math.max(2,this.v));let mx=(q[0]-this.x)*k,mz=(q[1]-this.z)*k;
+    // A piedi si svolta camminando: chi cambia strada raggiunge il nuovo marciapiede al suo passo, e intanto guarda dove va
+    if(!this.car&&!this.cross){const l=Math.hypot(mx,mz),far=Math.hypot(q[0]-this.x,q[1]-this.z),most=(Math.max(this.v,.9)*1.3+.2)*dt;
+      if(l>most){mx*=most/l;mz*=most/l}
+      // il punto d'arrivo lo aspetta; se qualcosa lo tiene fermo riparte da dove si trova, e dopo cinque secondi torna indietro: così non ci si accalca
+      if(!this.pin||Math.hypot(this.x-this.pin[0],this.z-this.pin[1])>.6)this.pin=[this.x,this.z,0];else if(this.v>.5)this.pin[2]+=dt;
+      const stuck=this.pin[2];
+      if(stuck>5&&!this.panic){this.pin=null;this.turn()}
+      else if(stuck>1&&stuck-dt<=1){const a=nodes[this.a],b=nodes[this.e.b],l=this.len();this.t=clampN(((this.x-a[0])*(b[0]-a[0])+(this.z-a[1])*(b[1]-a[1]))/l+.6,0,l)}
+      else if(far>1.6){if(stuck<1)this.t=Math.max(0,this.t-this.v*dt);q[2]=Math.atan2(mx,mz)}}
+    this.x+=mx;this.z+=mz;let d=q[2]-this.h;d=Math.atan2(Math.sin(d),Math.cos(d));this.h+=d*k;if(!this.car){dodge(this,dt);this.up=(this.up||0)+(stepUp(this.x,this.z)-(this.up||0))*Math.min(1,dt*12);this.m.position.set(this.x,.12+this.up,this.z);this.m.rotation.y=this.h}else updateTrafficCar(this,go,dt)}}
 const cars=[],peds=[],signals=makeSignals(scene);
 const SK=['#e2b08c','#c98d66','#8a5a3c','#f0c8a4'];
 const look1=()=>({skin:pick(SK),top:pick(['#3d6fa5','#b9a27c','#5c7d4f','#7a4a6b','#b5752a','#444a57','#a34f4f','#23262e']),leg:pick(['#2c3345','#4b4038','#6a6e76','#1f2430','#3b5272']),hair:pick(['#2a1b14','#5a3a22','#b98f52','#8d8d8d','#17130f']),shoe:pick(['#e9e6df','#3a2c22','#22242a']),w:.88+rnd()*.24,long:rnd()<.35,quilt:rnd()<.4,longhair:rnd()<.4,hat:rnd()<.3&&pick(['#a33b32','#2f4a6b','#3a3f49','#c9a24a']),scarf:rnd()<.3&&pick(['#c7402d','#d9c7a2','#2b5f93']),beard:rnd()<.2&&'#4a3324',bag:rnd()<.2&&pick(['#7a5a3a','#334455'])});
