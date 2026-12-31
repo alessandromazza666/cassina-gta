@@ -475,7 +475,7 @@ function makeMotorPool(scene,fleet,specs){
     while(b>a&&now[b]===old[b])b--;
     old.set(now.subarray(a,b+1),a);attr.addUpdateRange(a,b-a+1);attr.needsUpdate=true;
   }
-  const capacity=PARKED.length+80;
+  const capacity=PARKED.length+PIAZZA.cars.length+80;
   function batch(g,m,n,name){
     const o=new THREE.InstancedMesh(g,m,n);
     o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
