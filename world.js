@@ -362,7 +362,7 @@ const treeSites=[...REAL_TREES,
   return {x,z,scale,model,angle:i*2.3,width:1,depth:1,height:1,
     leaf:new THREE.Color(...c),wood:new THREE.Color(.8,.78,.76)};
 })];
-MAP.roads.filter(r=>r.t<4&&!r.bare&&!r.giro).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(X,Z,ry,dx,dz)=>{const e=i%2?1:-1,at=offPath(X,Z,dx,dz,-dz*e,dx*e,MAP.roads,(x,z)=>!(Math.abs(x)>450||Math.abs(z)>262||nearRoad(x,z,.2)||PIAZZA.inside(x,z)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p))));if(!at)return;const [x,z]=at;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
+MAP.roads.filter(r=>r.t<4&&!r.bare&&!r.giro).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(X,Z,ry,dx,dz)=>{const e=i%2?1:-1,at=offPath(X,Z,dx,dz,-dz*e,dx*e,MAP.roads,(x,z)=>!(Math.abs(x)>450||Math.abs(z)>262||nearRoad(x,z,.2)||PIAZZA.inside(x,z)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p))));if(!at)return;const [x,z]=at;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');box(x+dz*e*.6,5.8,z-dx*e*.6,1.5,.1,.14,ry,'#4a5059');ORA.lamp(x+dz*e*1.2,5.7,z-dx*e*1.2);posts.push([x,z,.18])}));
 for(let i=0;i<7;i++){const t=(i+.5)/7,x=-31.5+t*63+3.4,z=-114.5+t*126.5-1.6;if(free(x,z,.6)){box(x,.48,z,.5,.08,1.8,.456,'#9a6a42');box(x+.25,.8,z-.1,.07,.45,1.8,.456,'#9a6a42');posts.push([x,z,.6])}}
 const CARC=['#a3201f','#eceeed','#27476f','#1b1d21','#8d9297','#e4e5e2','#565b61'];
 const PARKED=[],vacantBays=[]; // i modelli delle auto vengono scelti in drive.js

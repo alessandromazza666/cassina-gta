@@ -99,7 +99,7 @@ const TOWN=(()=>{
     // lampioni e targhe delle vie
     const named=new Set();
     (PIECES.get(key)||[]).forEach((r,n)=>{if(r.t>3)return;
-      if(!r.bare)along(r.p,30,(n%2?1:-1)*(r.w/2+1.9),(X,Z,ry,dx,dz)=>{const s=n%2?1:-1,at=offPath(X,Z,dx,dz,-dz*s,dx*s,roads,(x,z)=>clear(x,z,roads));if(!at)return;const [x,z]=at;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');box(x+dz*s*.6,5.8,z-dx*s*.6,1.5,.1,.14,Math.atan2(dx,dz),'#4a5059');tilePosts.push([x,z,.18])});
+      if(!r.bare)along(r.p,30,(n%2?1:-1)*(r.w/2+1.9),(X,Z,ry,dx,dz)=>{const s=n%2?1:-1,at=offPath(X,Z,dx,dz,-dz*s,dx*s,roads,(x,z)=>clear(x,z,roads));if(!at)return;const [x,z]=at;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');box(x+dz*s*.6,5.8,z-dx*s*.6,1.5,.1,.14,Math.atan2(dx,dz),'#4a5059');ORA.lamp(x+dz*s*1.2,5.7,z-dx*s*1.2);tilePosts.push([x,z,.18])});
       if(r.n<0||named.has(r.n)||named.size>7)return;const [a,b]=r.p,l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<12)return;
       const dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,o=r.w/2+1.7,at=offPath(a[0]+dx*9-dz*o,a[1]+dz*9+dx*o,dx,dz,-dz,dx,roads,(x,z)=>clear(x,z,roads));if(!at)return;const [x,z]=at;named.add(r.n);
       const [w,m]=signFor(r.n),ry=Math.atan2(dx,dz);box(x,1.45,z,.1,2.9,.1,0,'#6b7078');tilePosts.push([x,z,.15]);

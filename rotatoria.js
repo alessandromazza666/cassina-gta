@@ -97,7 +97,7 @@ const ROTATORIA=(()=>{
     for(const m of arms){const a=m.a-10*D;roadSign(...polar(INNER-1,a),-Math.cos(a),-Math.sin(a),'chevron')}
     const lamp=(p,h,dir,arm)=>{const [x,z]=p,ry=Math.atan2(dir[0],dir[1]);box(x,h/2,z,.16,h,.16,ry,'#4a5059');posts.push([x,z,.2]);
       for(let i=0;i<arm.length;i++){const [t,y,l]=arm[i];box(x+dir[0]*t,y,z+dir[1]*t,.12,.12,l,ry,'#4a5059')}
-      const [t,y,l]=arm.at(-1);box(x+dir[0]*(t+l/2),y-.04,z+dir[1]*(t+l/2),.34,.12,.7,ry,'#c9ccc8')};
+      const [t,y,l]=arm.at(-1);box(x+dir[0]*(t+l/2),y-.04,z+dir[1]*(t+l/2),.34,.12,.7,ry,'#c9ccc8');ORA.lamp(x+dir[0]*(t+l/2),y-.14,z+dir[1]*(t+l/2))};
     // 5 curvi da 9 metri al centro
     for(let i=0;i<5;i++){const a=.3+i*Math.PI*.4;lamp(polar(5.2,a),8.4,[Math.cos(a),Math.sin(a)],[[.2,8.44,.6],[.65,8.55,.6],[1.1,8.65,.6],[1.55,8.73,.6],[2.1,8.79,.8]])}
     // 6 dritti da 9 metri attorno

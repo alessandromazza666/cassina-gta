@@ -1,4 +1,4 @@
-// Cielo di fine pomeriggio. Un solo materiale e una trama periodica generata all'avvio.
+// Cielo: colori, copertura, sole e luna arrivano da ora.js. Un solo materiale e una trama periodica generata all'avvio.
 function cloudTexture(sun){
   // Rumore indipendente dal seme che distribuisce auto e passanti in paese.
   const size=512, pixels=new Uint8Array(size*size*4);
@@ -28,7 +28,7 @@ function cloudTexture(sun){
     pixels[4*i+2]=255*(.5*e[i]+.3*f[i]+.2*g[i]);
   }
 
-  // Il sole è fisso. Calcoliamo una volta la copertura verso la luce e la
+  // Calcoliamo una volta, per il sole dell'avvio, la copertura verso la luce e la
   // conserviamo nel quarto canale, insieme alla densità e ai due dettagli.
   const mask=size-1;
   for(const [distance,weight] of [[5,.4],[12,.6]]){
@@ -49,10 +49,12 @@ function cloudTexture(sun){
 }
 
 function makeSky(sun,fog){
-  const time={value:0};
+  const time={value:0},s0=ORA.sunAt(ORA.now()),start=s0.el>0?ORA.toward({az:s0.az,el:Math.max(24,s0.el)}):sun;
   const material=new THREE.ShaderMaterial({
     side:THREE.BackSide,depthWrite:false,dithering:true,
-    uniforms:{cloudMap:{value:cloudTexture(sun)},lightDir:{value:sun.clone().normalize()},horizon:{value:fog.color},time},
+    uniforms:{cloudMap:{value:cloudTexture(start)},lightDir:{value:sun.clone().normalize()},horizon:{value:fog.color},time,
+      moonDir:{value:new THREE.Vector3(0,-1,0)},airTint:{value:new THREE.Color(1,1,1)},cloudLit:{value:new THREE.Color(1,1,1)},cloudDark:{value:new THREE.Color(1,1,1)},
+      glow:{value:1},cover:{value:.42},veils:{value:.42},grey:{value:0},haze:{value:0},moon:{value:0},dusk:{value:0}},
     vertexShader:`
       varying vec3 ray;
       void main(){
@@ -65,14 +67,17 @@ function makeSky(sun,fog){
       #include <dithering_pars_fragment>
       varying vec3 ray;
       uniform sampler2D cloudMap;
-      uniform vec3 lightDir, horizon;
+      uniform vec3 lightDir, horizon, moonDir, airTint, cloudLit, cloudDark;
+      uniform float glow, cover, veils, grey, haze, moon, dusk;
       uniform float time;
 
       // Integrazione dalla base alla cima dei cumuli. La piccola variazione
       // tra pixel adiacenti evita di vedere gli strati come bande parallele.
       vec4 cumulus(vec2 plane,vec2 origin,float h,float facing){
-        vec3 shadow=vec3(.29,.355,.49);
-        vec3 bright=vec3(1.05,.966,.846)+vec3(.36,.245,.115)*pow(facing,8.);
+        vec3 shadow=vec3(.29,.355,.49)*cloudDark;
+        // .42 è la copertura del disegno originale: sotto si aprono, sopra si chiudono
+        float gap=cover<.42?mix(.3,0.,cover/.42):mix(0.,-.42,(cover-.42)/.58);
+        vec3 bright=vec3(1.05,.966,.846)+vec3(.36,.245,.115)*pow(facing,8.)*glow;bright*=cloudLit;
         vec4 cloud=vec4(0.);
         vec2 face=plane*1.075+origin;
         vec2 rough=texture2D(cloudMap,face*1.9).gb-.5;
@@ -85,7 +90,7 @@ function makeSky(sun,fog){
           vec2 uv=origin+plane*(1.+.157*t)+.014*rough+.004*fine;
           vec4 n=texture2D(cloudMap,uv);
           float d=n.r+dot(n.gb-.5,vec2(.092,.034))+shape;
-          float edge=.53+.19*t*t;
+          float edge=.53+.19*t*t+gap;
           float alpha=smoothstep(edge-.023,edge+.08,d)*(.585-.21*h);
           float cover=mix(n.a,n.r,t);
           float lit=1.-smoothstep(.498,.69,cover-.12*t+shape*.14);
@@ -101,15 +106,22 @@ function makeSky(sun,fog){
         float h=max(dir.y,0.);
         float facing=max(dot(dir,lightDir),0.);
         // Foschia calda in basso e aria più limpida allo zenit.
-        vec3 air=mix(vec3(.47,.79,1.04),vec3(.026,.13,.365),1.-exp(-3.25*h));
-        air+=vec3(.155,.103,.057)*pow(facing,5.);
+        vec3 air=mix(vec3(.47,.79,1.04),vec3(.026,.13,.365),1.-exp(-3.25*h))*airTint;
+        air+=vec3(.155,.103,.057)*pow(facing,5.)*glow;
+        air+=vec3(.62,.2,.045)*dusk*exp(-5.5*h)*pow(facing,2.5); // rosso basso attorno al sole che nasce o tramonta
         vec3 color=mix(horizon,air,1.-exp(-10.*h));
         if(h>.012){
           float fade=smoothstep(.012,.19,h);
           float angle=length(dir-lightDir);
           vec3 sunlight=vec3(1.,.78,.44);
-          color+=sunlight*fade*(.13*exp(-3.*angle)+.41*exp(-12.*angle)+.82*exp(-50.*angle));
-          color+=vec3(1.7,1.58,1.42)*(1.-smoothstep(.011,.013,angle));
+          if(moon>0.){ // disco con la parte illuminata rivolta verso il sole vero
+            vec3 o=(dir-moonDir)/.0125;float r=length(o);
+            if(r<1.){vec3 n=o-moonDir*sqrt(1.-r*r);float lit=smoothstep(-.04,.16,dot(n,lightDir));
+              float mare=texture2D(cloudMap,o.xy*.09+.3).g;color=mix(color,vec3(.93,.92,.86)*(.62+.6*mare),lit*moon*smoothstep(1.,.9,r));}
+            color+=vec3(.05,.058,.075)*moon*exp(-9.*length(dir-moonDir))*max(0.,.5-.5*dot(moonDir,lightDir));
+          }
+          color+=sunlight*glow*(1.-grey)*fade*(.13*exp(-3.*angle)+.41*exp(-12.*angle)+.82*exp(-50.*angle));
+          color+=vec3(1.7,1.58,1.42)*(1.-grey)*(1.-smoothstep(.011,.013,angle));
 
           // Proiezione in coordinate del mondo, con due strati a quote diverse.
           vec2 plane=dir.xz*.1/sqrt(h*h+.004);
@@ -119,10 +131,13 @@ function makeSky(sun,fog){
           high.y=high.y*2.85+.22*high.x+texture2D(cloudMap,high*.5).g*.038;
           vec3 wisp=texture2D(cloudMap,high).rgb;
           float mist=smoothstep(.5,.8,wisp.r+.22*(wisp.g-.5)+.1*(wisp.b-.5));
-          color=mix(color,vec3(1.,.955,.86),mist*.25*fade);
+          color=mix(color,vec3(1.,.955,.86)*cloudLit,mist*(.25+.35*smoothstep(.42,1.,veils))*smoothstep(0.,.42,veils)*fade);
           vec4 cloud=cumulus(plane,base,h,facing);
           color=mix(color,color*(1.-cloud.a)+cloud.rgb,fade*.95);
         }
+        // coperto: un soffitto grigio con appena un disegno; nebbia: del cielo resta solo un chiarore
+        if(grey>0.)color=mix(color,horizon*(.93+.3*(texture2D(cloudMap,dir.xz*.05/sqrt(h*h+.02)+time*.0003).r-.5)),grey*.86);
+        color=mix(color,horizon*(1.+.1*h),haze*(1.-.45*smoothstep(.15,.9,h)*(1.-haze)));
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
         #include <dithering_fragment>
@@ -131,6 +146,14 @@ function makeSky(sun,fog){
   });
   const dome=new THREE.Mesh(new THREE.SphereGeometry(700,24,16),material);
   dome.renderOrder=1000; // il test di profondità esclude le parti nascoste dagli edifici
+  const w=material.uniforms;
+  dome.set=o=>{
+    const s=o.veri.sole,k=o.fisso; // k: luce fissa
+    ORA.toward(s,w.lightDir.value).lerp(ORA.REF.dir,k).normalize();ORA.toward(o.veri.luna,w.moonDir.value);
+    w.airTint.value.copy(o.aria);w.cloudLit.value.copy(o.nube);w.cloudDark.value.copy(o.scura);w.glow.value=o.alone;w.cover.value=o.coperto;w.veils.value=o.alte;
+    w.grey.value=o.grigio;w.haze.value=o.foschia;starry(o);w.moon.value=o.luna*(1-o.grigio);w.dusk.value=(1-k)*Math.max(0,1-Math.abs(s.el+1)/9);
+  };
+  const starry=STELLE.make(dome); // le stelle vere stanno in stelle.js
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
   dome.update=(cam,dt)=>{
     dome.position.copy(cam.position);

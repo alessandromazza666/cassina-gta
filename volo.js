@@ -31,7 +31,7 @@ const VOLO=window.VOLO=(()=>{
   }
   // foschia, profondità e ombre crescono con la quota; e: quanto si è in volo
   function air(d,e){
-    scene.fog.near=mix(130,130+d*1.15,e);scene.fog.far=mix(430,900+d*5,e);
+    ORA.volo(Math.max(e,api.quiet?1:0));scene.fog.near=mix(ORA.ORA.near,130+d*1.15,e);scene.fog.far=mix(ORA.ORA.far,900+d*5,e);
     cam.near=mix(.2,Math.max(.3,d*.02),e);cam.far=mix(900,scene.fog.far+300,e);cam.updateProjectionMatrix();
   }
   const shade={x:1e9,z:0,s:70,t:0};
@@ -148,7 +148,7 @@ const VOLO=window.VOLO=(()=>{
   /* ---- niente violenza con i dati accesi o in volo: passanti e traffico escono di scena, i pugni non partono ---- */
   let away=null;
   function calmDown(yes){
-    if(yes===!!away)return;api.quiet=yes;body.classList.toggle('quieto',yes);
+    if(yes===!!away)return;api.quiet=yes;if(!k)ORA.volo(yes?1:0);body.classList.toggle('quieto',yes);
     if(yes){
       punch.cancel();away={cars:cars.splice(0),peds:peds.splice(0),chat:chat.splice(0),shown:[]};
       // chi non si vede non deve nemmeno fermare chi passa: fuori anche ostacoli, corpi a terra e ruote dei passeggini

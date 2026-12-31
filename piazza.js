@@ -145,10 +145,10 @@ const PIAZZA=(()=>{
     for(const u of[-8.6,-.8,7.4])bench(u,-9.45,Math.PI/2);for(const v of[-2.4,4.4,10.4])bench(-18.35,v,0);
     // lampioni neri a campana: dritto alto o con il braccio curvo
     const bell=(x,z,h)=>lathe(x,z,[[h-.02,.2],[h+.03,.27],[h+.14,.2],[h+.3,.12],[h+.42,.07],[h+.5,.03]],IRON);
-    const tall=(u,v,h)=>{const [x,z]=at(u,v);lathe(x,z,[[y,.13],[y+.7,.12],[y+.75,.07],[h+.5,.055]],IRON,8);bell(x,z,h);lathe(x,z,[[h+.5,.02],[h+1,.012]],IRON,6);post(u,v,.17)};
+    const tall=(u,v,h)=>{const [x,z]=at(u,v);lathe(x,z,[[y,.13],[y+.7,.12],[y+.75,.07],[h+.5,.055]],IRON,8);bell(x,z,h);ORA.lamp(x,h-.05,z);lathe(x,z,[[h+.5,.02],[h+1,.012]],IRON,6);post(u,v,.17)};
     const crook=(u,v,a)=>{const [x,z]=at(u,v),c=Math.cos(a),s=Math.sin(a),e=(d,h)=>P3(u+c*d,h,v+s*d);lathe(x,z,[[y,.14],[y+.8,.12],[y+.85,.065],[4.5,.05]],IRON,8);
       const arc=[[0,4.45],[.05,4.75],[.22,4.98],[.48,5.06],[.74,4.98],[.88,4.74]];for(let i=1;i<arc.length;i++)stick(e(...arc[i-1]),e(...arc[i]),.055,IRON);
-      const [X,,Z]=e(.88,0);bell(X,Z,4.25);lathe(X,Z,[[4.12,.05],[4.25,.13]],'#e9e4d2',8);post(u,v,.17)};
+      const [X,,Z]=e(.88,0);bell(X,Z,4.25);ORA.lamp(X,4.1,Z);lathe(X,Z,[[4.12,.05],[4.25,.13]],'#e9e4d2',8);post(u,v,.17)};
     tall(11.2,14.3,6.6);tall(-12.6,14.3,6.6);tall(3.6,-5.5,6.2);
     crook(14.35,-4.6,-.6);crook(14.35,6.2,0);crook(-14.35,-3.4,Math.PI);crook(-14.35,7,Math.PI);
     // telecamera e cartello sul palo a sud-est

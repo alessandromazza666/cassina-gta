@@ -5,7 +5,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
   const random=seed=>()=>((seed=seed*16807%2147483647)/2147483647);
   const clamp=x=>Math.max(0,Math.min(1,x));
   const mix=(a,b,t)=>a+(b-a)*t;
-  const light=sun.clone().normalize();
+  const light=ORA.u.oSole.value; // si muove con l'ora
 
   // Trame periodiche. Le ottave fini creano fili tagliati e crepe nella corteccia.
   function textures(){
@@ -63,7 +63,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
 
   // Le raffiche viaggiano nella stessa direzione dei cumuli, verso est/nord-est.
   const wind=`
-    uniform float airTime;
+    uniform float airTime,oVento;
     const vec2 east=vec2(.9424,-.3344);
     const vec2 across=vec2(.3344,.9424);
     vec2 breeze(vec2 p){
@@ -71,13 +71,13 @@ function makeVegetation(scene,sites,surfaces,time,sun){
       float front=sin(.37*a-1.66*airTime+.89*sin(.26*b+.66*airTime));
       float gust=smoothstep(-.4,1.,front+.37*sin(.53*b+.81*a-3.1*airTime));
       float eddy=sin(.82*b+.24*a-2.27*airTime);
-      return east*(.21+.85*gust+.16*eddy)+across*(.16*eddy+.12*sin(.7*airTime-.15*a));
+      return oVento*(east*(.21+.85*gust+.16*eddy)+across*(.16*eddy+.12*sin(.7*airTime-.15*a)));
     }
   `;
   function animate(material,key,edit){
     material.customProgramCacheKey=()=>key;
     material.onBeforeCompile=shader=>{
-      shader.uniforms.airTime=time;
+      Object.assign(shader.uniforms,{airTime:time},ORA.u);
       shader.vertexShader=wind+shader.vertexShader;
       edit(shader);
     };
@@ -200,7 +200,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
       if(!foliage||material.isMeshDepthMaterial)return;
       shader.uniforms.leafSun={value:light};
       shader.uniforms.leafFocus={value:focus};
-      shader.fragmentShader='uniform vec3 leafSun,leafFocus;\n'+shader.fragmentShader
+      shader.fragmentShader='uniform float oForza,oGiorno;uniform vec3 leafSun,leafFocus;\n'+shader.fragmentShader
         .replace('#include <alphatest_fragment>',`
           #include <alphatest_fragment>
           diffuseColor.rgb/=max(.36,diffuseColor.a);
@@ -223,9 +223,9 @@ function makeVegetation(scene,sites,surfaces,time,sun){
           // Una parte della luce attraversa la foglia in controluce.
           vec3 toSun=mat3(viewMatrix)*leafSun,eye=normalize(vViewPosition);
           float back=max(0.,-dot(eye,toSun));
-          outgoingLight+=diffuseColor.rgb*vec3(1.,.87,.32)*(.068+.46*pow(back,4.));
+          outgoingLight+=diffuseColor.rgb*vec3(1.,.87,.32)*(.068*oGiorno+.46*pow(back,4.)*oForza);
           float shine=pow(max(0.,dot(eye,reflect(-toSun,normal))),11.);
-          outgoingLight+=vec3(.035,.038,.019)*shine*min(1.,7.*reflectedLight.directDiffuse.g);
+          outgoingLight+=oForza*vec3(.035,.038,.019)*shine*min(1.,7.*reflectedLight.directDiffuse.g);
           gl_FragColor=vec4(outgoingLight,diffuseColor.a);
         `);
     });
@@ -415,14 +415,20 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     const items=batch.map(s=>{
       o.position.set(s.x,0,s.z);o.rotation.y=s.angle;
       o.scale.set(s.width,s.height,s.depth).multiplyScalar(s.scale);o.updateMatrix();
-      const p=new V(s.x,0,s.z).addScaledVector(light,-3.6*s.scale/light.y);
-      p.y=3.5*s.scale;
-      return {matrix:o.matrix.clone(),bound:new THREE.Sphere(p,12*s.scale),
+      return {matrix:o.matrix.clone(),bound:new THREE.Sphere(new V(s.x,3.5*s.scale,s.z),12*s.scale),scale:s.scale,
         wood:s.wood,leaf:s.leaf,x:s.x,z:s.z,state:0,
         far:api.farOf(s.scale)}; // le piante piccole spariscono prima nella foschia
     });
     groups.push({items,sets});
   }
+  // La sfera che decide se una pianta è in vista comprende l'ombra: si rifà quando il sole si è spostato
+  const lastSun=new V();
+  function sunMoved(dir){
+    if(lastSun.dot(dir)>.9995)return;lastSun.copy(dir);
+    const reach=Math.min(9,3.6/dir.y),grow=12+Math.max(0,reach-3.6);
+    for(const g of groups)for(const s of g.items){s.bound.center.set(s.x-dir.x*reach*s.scale,3.5*s.scale,s.z-dir.z*reach*s.scale);s.bound.radius=grow*s.scale}
+  }
+  sunMoved(sun.clone().normalize());
   const FULL=phone?24:45,CAST=125,MANY=phone?12:26,SHADED=phone?45:90;
   // Nei boschi le piante intere e le ombre si fermano più vicino: il numero resta quello di un viale
   let full=FULL,cast=CAST;
@@ -556,10 +562,11 @@ function makeVegetation(scene,sites,surfaces,time,sun){
         transformed.xz+=foot+(flow*(.46*h)-slope*.57)*position.y*scale;
         transformed.y+=position.y*scale*(1.-.115*h*dot(flow,flow))-.012;
       `);
-    shader.fragmentShader=shader.fragmentShader
+    shader.fragmentShader='uniform float oManto;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`
         vec4 fineGrass=texture2D(map,vMapUv);
         if(vMapUv.x>=0.)diffuseColor*=fineGrass;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.83,.88)*diffuseColor.a,oManto*.75);
       `)
       .replace('#include <alphatest_fragment>',`
         #include <alphatest_fragment>
@@ -788,5 +795,5 @@ function makeVegetation(scene,sites,surfaces,time,sun){
   }
   // Arrivata la foto di un riquadro, i ciuffi già nati lì si rifanno: niente erba dove c'è cemento
   function regrow(x0,z0,x1,z1){for(const [key,p]of[...patches])if(!p||p.X>x0-cell&&p.X<x1+cell&&p.Z>z0-cell&&p.Z<z1+cell)dropPatch(key)}
-  return Object.assign(api,{update,clearance,addTurf,dropTurf,regrow});
+  return Object.assign(api,{sun:sunMoved,update,clearance,addTurf,dropTurf,regrow});
 }
