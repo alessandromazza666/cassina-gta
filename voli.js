@@ -1,9 +1,9 @@
 // Aerei veri sopra Cassina, in tempo reale. I dati vengono da adsb.fi attraverso supabase/functions/voli.
-// Direzione e altezza nel cielo sono quelle vere; la grandezza no: un aereo a 11 km sarebbe un puntino, quindi sullo
-// schermo non scende mai sotto PX pixel. Fra un dato e l'altro si prosegue con rotta e velocità trasmesse.
+// Direzione, altezza nel cielo e grandezza sono quelle vere: un aereo di linea in crociera è di pochi pixel, e a dire
+// dove guardare c'è l'etichetta. Fra un dato e l'altro si prosegue con rotta e velocità trasmesse.
 // Se la fonte tace, dopo GONE secondi gli aerei spariscono: non se ne inventano.
 const VOLI=window.VOLI=(()=>{
-  const URL_VOLI=window.VOLI_URL??'https://kljkpoiukbdakbauwxac.supabase.co/functions/v1/voli',EVERY=1e4,GONE=45,PX=34,FAR=600,MAX=24,LABELS=5,GROUND=130,GEOID=45;
+  const URL_VOLI=window.VOLI_URL??'https://kljkpoiukbdakbauwxac.supabase.co/functions/v1/voli',EVERY=1e4,GONE=45,FAR=600,MAX=24,LABELS=5,GROUND=130,GEOID=45;
   const M=new Map(),now=()=>performance.now(),deg=Math.PI/180,num=n=>n.toLocaleString('it-IT');
   const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
   let state='attesa',busy=false,next=0;
@@ -14,7 +14,8 @@ const VOLI=window.VOLI=(()=>{
   const kind=a=>a.tipo?a.tipo.toLowerCase().replace(/(^|[\s(/-])([a-z])/g,(m,p,c)=>p+c.toUpperCase()).replace(/\bA-(\d)/,'A$1').replace(/Neo\b/,'neo'):a.cat==='A7'?'Elicottero':'Tipo non trasmesso';
   const name=a=>a.volo||'Senza nome';
   const WIND=['nord','nord-est','est','sud-est','sud','sud-ovest','ovest','nord-ovest'],toward=(dx,dz)=>WIND[Math.round(Math.atan2(dx,-dz)/deg/45+8)%8];
-  const SPAN={A1:10,A2:20,A3:36,A4:40,A5:64,A7:12};
+  // apertura alare e lunghezza in metri: quelle del modello (voli-misure.js), o tipiche della categoria se non si conosce
+  const TIPICHE={A1:[11,8],A2:[20,20],A3:[35.8,38],A4:[38,47],A5:[62,65],A7:[11,12]},known=a=>VOLI_MISURE[a.sigla],size=a=>known(a)||TIPICHE[a.cat]||[30,30];
 
   /* ---- posizione ---- */
   const X=lon=>(lon-9.363051)*78003+4,Z=lat=>(45.5203-lat)*111195;
@@ -31,6 +32,8 @@ const VOLI=window.VOLI=(()=>{
       Object.assign(a,v,{x0:X(v.lon),z0:Z(v.lat),t:t-d.eta-v.eta,got:t,ex:0,ez:0});put(a,t);
       // il nuovo dato corregge la posizione senza scatti, se lo scarto è piccolo
       if(o&&Math.hypot(px-a.x,pz-a.z)<1500){a.ex=px-a.x;a.ez=pz-a.z}
+      // la scia: dove è stato davvero, un punto per ogni dato ricevuto, fino a venti minuti
+      const w=a.scia||=[],l=w.at(-1);if(!l||a.t-l.t>2e3){w.push({x:a.x0,y:a.y,z:a.z0,t:a.t});if(w.length>120)w.shift()}
       M.set(v.id,a)}
   }
   async function ask(){
@@ -88,9 +91,9 @@ const VOLI=window.VOLI=(()=>{
     near=[...M.values()].filter(a=>above(a)>.05).sort((a,b)=>above(b)-above(a)).slice(0,MAX);
     const px=cam.fov*deg/tela.h,up=P.pitch<.02;let shown=0;
     for(const a of near){
-      dir.set(a.x,a.y,a.z).sub(cam.position);const R=dir.length(),r=Math.min(R,FAR),heli=a.cat==='A7'?1:0,ang=Math.max((SPAN[a.cat]||30)/R,PX*px);
-      O.position.copy(cam.position).addScaledVector(dir,r/R);O.rotation.set(0,-a.h,0);O.scale.setScalar(ang*r);O.updateMatrix();pool[heli].setMatrixAt(n[heli]++,O.matrix);
-      if(up&&shown<LABELS){const s=tags[shown++];write(s,a);s.position.copy(O.position);s.center.set(.5,1+PX*.75/38);const w=152*px*r;s.scale.set(w,w/4,1);s.visible=true}
+      dir.set(a.x,a.y,a.z).sub(cam.position);const R=dir.length(),r=Math.min(R,FAR),heli=a.cat==='A7'?1:0,[wide,long]=size(a),k=r/R;
+      O.position.copy(cam.position).addScaledVector(dir,r/R);O.rotation.set(0,-a.h,0);O.scale.set(wide*k,long*k,long*k);O.updateMatrix();pool[heli].setMatrixAt(n[heli]++,O.matrix);
+      if(up&&shown<LABELS){const s=tags[shown++];write(s,a);s.position.copy(O.position);s.center.set(.5,1+(Math.max(wide,long)/R/px/2+5)/38);const w=152*px*r;s.scale.set(w,w/4,1);s.visible=true}
     }
     pool.forEach((m,i)=>{m.count=n[i];m.visible=n[i]>0;m.instanceMatrix.needsUpdate=true});
     // un avviso quando uno passa quasi sopra la testa, una volta per volo
@@ -104,30 +107,73 @@ const VOLI=window.VOLI=(()=>{
   const PATH='M0-14 2.5-9 2.5-3 13 4 13 7 2.5 4 2 9 5 12 5 14 0 13-5 14-5 12-2 9-2.5 4-13 7-13 4-2.5-3-2.5-9z',ICON=new Path2D(PATH);
 
   /* ---- dall'alto ---- */
+  // Posizione e traiettoria sono vere in pianta. La quota è vera solo da molto in alto: più in basso si schiaccia,
+  // altrimenti un aereo a 11 km starebbe alle spalle di chi guarda. Si disegna su una tela a parte: la città sta ferma.
+  const WIDE=()=>innerWidth<=760?72e3:46e3,AHEAD=90,SMALL=15,low=()=>Math.min(1,cam.position.y*.5/12000),lift=(y,f)=>Math.max(12,y*f);
+  const LUOGHI=[["Cassina de' Pecchi",45.5203,9.363],['Milano',45.4642,9.19],['Linate',45.4451,9.2767],['Orio al Serio',45.6689,9.7003],['Monza',45.5845,9.2744],['Lodi',45.3142,9.5034],['Treviglio',45.5214,9.5929],['Malpensa',45.6306,8.7281],['Lecco',45.8566,9.3977],['Crema',45.3626,9.6861]].map(([n,a,o])=>[n,X(o),Z(a)]);
+  const OUT=PATH.slice(1,-1).trim().replace(/(\d)-/g,'$1 -').split(/\s+/).map(Number).reduce((l,v,i)=>(i%2?l.at(-1).push(v/28):l.push([v/28]),l),[]);
+  const sheet=Object.assign(document.createElement('canvas'),{id:'lv-voli'});document.getElementById('lv-nomi').before(sheet);
+  const pen=sheet.getContext('2d');
+  function draw(flatten){
+    const q=Math.min(devicePixelRatio||1,2),w=Math.round(tela.w*q),h=Math.round(tela.h*q);if(sheet.width!==w||sheet.height!==h){sheet.width=w;sheet.height=h}
+    pen.setTransform(q,0,0,q,0,0);pen.clearRect(0,0,tela.w,tela.h);pen.lineJoin=pen.lineCap='round';pen.textAlign='center';
+    const f=low(),far=VOLO.look.d>9000,veil=Math.max(0,Math.min(1,(VOLO.look.d-5e3)/6e3));
+    const path=(pts,shut)=>{pen.beginPath();let go=false;for(const p of pts){const s=p&&flatten(...p);if(s){go?pen.lineTo(...s):pen.moveTo(...s);go=true}else go=false}if(shut)pen.closePath()};
+    const ink=(c,l,dash=[])=>{pen.setLineDash(dash);pen.strokeStyle=c;pen.lineWidth=l;pen.stroke()};
+    // linee lunghe a pezzi corti: quelle che passano alle spalle della vista si interrompono solo lì
+    const dense=l=>l.flatMap((p,i)=>{const b=l[i-1];if(!b)return[p];const n=Math.min(60,Math.ceil(Math.hypot(p[0]-b[0],p[2]-b[2])/(far?2e3:120)));return[...Array(n)].map((_,j)=>b.map((v,c)=>v+(p[c]-v)*(j+1)/n))});
+    // fuori dal comune il gioco non ha terreno: da lontano un fondo unito, con il paese vero in mezzo
+    if(veil){path(COMUNE_BOUND.map(p=>[p[0],0,p[1]]),true);pen.rect(0,0,tela.w,tela.h);pen.globalAlpha=veil;pen.fillStyle='#33443f';pen.fill('evenodd');pen.globalAlpha=1}
+    if(far){
+      for(const km of[10,20,40]){path([...Array(73)].map((_,i)=>[Math.sin(i*5*deg)*km*1e3,0,-Math.cos(i*5*deg)*km*1e3]));ink('#ffffff40',1.2);const s=flatten(0,0,km*1e3);if(s){pen.font='600 14px "Barlow Condensed","Arial Narrow",sans-serif';pen.fillStyle='#ffffffb0';pen.fillText(km+' km',s[0],s[1]-4)}}
+      path(COMUNE_BOUND.map(p=>[p[0],0,p[1]]),true);ink('#ffd23f',2);
+      pen.font='700 16px "Barlow Condensed","Arial Narrow",sans-serif';
+      for(const [n,x,z]of LUOGHI){const s=flatten(x,0,z);if(!s)continue;pen.beginPath();pen.arc(s[0],s[1],3,0,7);pen.fillStyle='#e8ebf2';pen.fill();ink('#1d2433',4);pen.strokeText(n,s[0],s[1]+18);pen.fillText(n,s[0],s[1]+18)}
+    }
+    for(const a of M.values()){
+      const y=lift(a.y,f),me=[a.x,y,a.z],s=flatten(...me),v=a.nodi*.514444;
+      // davanti: dove arriverebbe in un minuto e mezzo senza cambiare rotta né velocità
+      path(dense([me,...[1,2,3].map(i=>[a.x+Math.sin(a.h)*v*AHEAD*i/3,lift(Math.max(60,a.y+a.sale*.00508*AHEAD*i/3),f),a.z-Math.cos(a.h)*v*AHEAD*i/3])]));ink('#1d2433a0',4,[1,9]);ink('#fff',2.4,[1,9]);
+      // dietro: i punti ricevuti
+      path(dense([...a.scia.map(p=>[p.x,lift(p.y,f),p.z]),me]));ink('#1d2433b0',6);ink('#ffd23f',3);
+      if(!s)continue;
+      const g=flatten(a.x,0,a.z);if(g){pen.beginPath();pen.moveTo(...g);pen.lineTo(...s);ink('#ffffff90',1.2);pen.beginPath();pen.ellipse(g[0],g[1],4,2.4,0,0,7);pen.fillStyle='#1d2433b0';pen.fill()}
+      // sagoma nella prospettiva della vista, in scala con le case; mai sotto SMALL pixel di raggio, dove diventa un simbolo
+      const [wide,long]=size(a),e=flatten(a.x+Math.cos(VOLO.look.az)*50,y,a.z-Math.sin(VOLO.look.az)*50);if(!e)continue;
+      const m=Math.hypot(e[0]-s[0],e[1]-s[1])/50,k=Math.max(1,SMALL*2/(long*m)),c=Math.cos(a.h),n=Math.sin(a.h);a.px=Math.max(SMALL,long*m/2);
+      path(OUT.map(([i,j])=>{const u=i*wide*k*1.08,o=j*long*k;return[a.x+u*c-o*n,y,a.z+u*n+o*c]}),true);pen.fillStyle='#fff';pen.setLineDash([]);pen.strokeStyle='#1d2433';pen.lineWidth=3;pen.stroke();pen.fill();
+    }
+  }
+  const look=a=>{if(a)P.yaw=Math.atan2(a.x-P.x,a.z-P.z);VOLO.fall().then(()=>{if(a)P.pitch=Math.max(-1.2,.12-above(a))})};
   const info=a=>[kind(a),`${num(height(a))} m di quota`,`${num(Math.round(a.nodi*1.852/10)*10)} km/h`],FONTE='<a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a>';
-  const card=a=>`<p>${esc([line(a),kind(a)].filter(Boolean).join(', '))}</p><dl><dt>Quota sul mare</dt><dd>${num(height(a))} m</dd><dt>Velocità</dt><dd>${num(Math.round(a.nodi*1.852/10)*10)} km/h</dd><dt>Va verso</dt><dd>${toward(Math.sin(a.h),-Math.cos(a.h))}</dd></dl><p><small>Il segno è sul punto a terra sotto l’aereo. Partenza e arrivo non sono nei dati. Fonte: ${FONTE}.</small></p>`;
-  const layer=LIVELLI.aggiungi({nome:'Aerei adesso',leggero:true,
+  const card=a=>`<p>${esc([line(a),kind(a)].filter(Boolean).join(', '))}</p><dl><dt>Quota sul mare</dt><dd>${num(height(a))} m</dd><dt>Velocità</dt><dd>${num(Math.round(a.nodi*1.852/10)*10)} km/h</dd>${known(a)?`<dt>Apertura e lunghezza</dt><dd>${known(a).map(num).join(' × ')} m</dd>`:''}<dt>Va verso</dt><dd>${toward(Math.sin(a.h),-Math.cos(a.h))}</dd></dl><button type="button" class="sole" data-volo="${esc(a.id)}">Guardalo dalla strada</button><p><small>Partenza e arrivo non sono nei dati. Fonte: ${FONTE}.</small></p>`;
+  document.getElementById('lv-carta').addEventListener('click',e=>{const id=e.target.dataset?.volo;if(id)look(M.get(id))});
+  const everyone=()=>VOLO.go({x:0,z:0,d:WIDE(),az:0});
+  const layer=LIVELLI.aggiungi({nome:'Aerei adesso',leggero:true,disegna:draw,
     accendi(b){
-      b.innerHTML=`<h2>Aerei adesso</h2><dl id="lx-voli"></dl><button type="button" id="lx-su">Guardali dalla strada</button>
-       <p class="solo-pc"><small>Entro 46 km, distanze da dove sei nel gioco. Mancano quelli che non trasmettono la posizione. In strada direzione e altezza nel cielo sono vere, la grandezza è aumentata per vederli. Dati: ${FONTE}.</small></p>`;
-      b.querySelector('#lx-su').onclick=()=>{const a=[...M.values()].sort((p,q)=>above(q)-above(p))[0];if(a)P.yaw=Math.atan2(a.x-P.x,a.z-P.z);VOLO.fall().then(()=>{if(a)P.pitch=Math.max(-1.2,.12-above(a))})};
-      beat()},
-    spegni(){for(const a of M.values())drop(a)}});
+      b.innerHTML=`<h2>Aerei adesso</h2><dl id="lx-voli"></dl><div class="scelte"><button type="button" id="lx-tutti">Vedili tutti</button><button type="button" id="lx-su">Dalla strada</button></div>
+       <p id="lx-segni"><span><i></i>percorso fatto</span><span><i></i>rotta stimata, 90 secondi</span></p>
+       <p class="solo-pc"><small>Entro 46 km, distanze da dove sei nel gioco. Il percorso parte da quando il gioco riceve i dati. La stima suppone rotta e velocità costanti. Da vicino la quota è schiacciata per farli stare nella vista e la sagoma è in scala; da lontano è un simbolo. In strada è tutto a grandezza vera. Mancano gli aerei che non trasmettono la posizione. Dati: ${FONTE}.</small></p>`;
+      b.querySelector('#lx-su').onclick=()=>look([...M.values()].sort((p,q)=>above(q)-above(p))[0]);
+      b.querySelector('#lx-tutti').onclick=everyone;
+      VOLO.reach(9e4);if(VOLO.k===1)everyone();beat()},
+    spegni(){for(const a of M.values())drop(a);pen.setTransform(1,0,0,1,0,0);pen.clearRect(0,0,sheet.width,sheet.height);VOLO.reach()}});
   function drop(a){if(!a.dot)return;const i=layer.punti.indexOf(a.dot);if(i>=0)layer.punti.splice(i,1);a.dot.el.remove();LIVELLI.lost(a.dot);a.dot=null}
+  let turn=0;
   function beat(){
     // arrivando subito in volo da un collegamento, in cielo può restare l'ultimo disegno fatto in strada
     if(VOLO.k===1){let left=false;for(const o of[...pool,...tags])if(o.visible){o.visible=false;left=true}if(left)VOLO.redraw()}
     if(!layer.on||VOLO.k<1)return;refresh();
     for(const a of M.values()){
-      if(!a.dot){const e=document.createElement('span');e.className='punto aereo';e.innerHTML=`<svg viewBox="-16 -16 32 32"><path d="${PATH}"/></svg><b></b>`;$('lv-nomi').append(e);a.dot={el:e,mobile:true,scheda:()=>card(a)};layer.punti.push(a.dot)}
-      Object.assign(a.dot,{x:a.x,z:a.z,nome:name(a)});a.dot.el.lastChild.textContent=a.dot.nome;a.dot.el.firstChild.style.transform=`rotate(${a.h+VOLO.look.az}rad)`}
-    LIVELLI.draw();
+      if(!a.dot){const e=document.createElement('span');e.className='punto aereo';e.innerHTML='<b></b>';$('lv-nomi').append(e);a.dot={el:e,mobile:true,scheda:()=>card(a)};layer.punti.push(a.dot)}
+      Object.assign(a.dot,{x:a.x,y:lift(a.y,low()),z:a.z,nome:name(a)});a.dot.el.lastChild.textContent=a.dot.nome;a.dot.el.style.paddingTop=2*(a.px||SMALL)+16+'px'}
+    LIVELLI.draw();if(turn++%8)return;
     const b=document.getElementById('lx-voli');if(!b)return;
     const l=[...M.values()].map(a=>[Math.hypot(a.x-P.x,a.z-P.z),a]).sort((a,b)=>a[0]-b[0]),h=!l.length?`<dt>${!URL_VOLI||state==='muta'?'La fonte dei voli non risponde. Riprovo da solo.':state==='ok'?'Nessun aereo in questo momento.':'Chiedo i voli…'}</dt><dd></dd>`:
       l.slice(0,innerWidth<=760?3:7).map(([d,a])=>`<dt>${esc(name(a))}${line(a)?', '+line(a):''}<br><small>${esc(info(a).join(', '))}</small></dt><dd>${num(Math.round(d/1000))} km<br><small>${toward(a.x-P.x,a.z-P.z)}</small></dd>`).join('');
     if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}
   }
-  setInterval(beat,250);
+  setInterval(beat,120);
   if(new URLSearchParams(location.search).get('strato')==='aerei'&&!window.NOLOOP)layer.set(true);
   return{update,map,all:M,get state(){return state}};
 })();

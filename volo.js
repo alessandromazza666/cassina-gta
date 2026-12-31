@@ -2,7 +2,8 @@
 // fino alla strada senza cambiare mondo. Vicino al punto inquadrato ci sono i riquadri completi, oltre c'è la
 // versione leggera di lontano.js. Quando niente si muove non si ridisegna.
 const VOLO=window.VOLO=(()=>{
-  const MIN=16,MAX=4300,RISE=230,UP=1.3,DOWN=1.4,NEAR=340,DETAIL=950; // metri dal punto inquadrato, secondi
+  let MAX=4300; // gli aerei lo alzano: VOLO.reach
+  const MIN=16,RISE=230,UP=1.3,DOWN=1.4,NEAR=340,DETAIL=950; // metri dal punto inquadrato, secondi
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,ease=t=>t*t*(3-2*t),body=document.body,mix=(a,b,t)=>a+(b-a)*t;
   const $c=document.getElementById('c'),lim=(v,a,b)=>Math.min(b,Math.max(a,v));
   // k: 0 in strada, 1 in volo; way: verso del moto
@@ -259,6 +260,8 @@ const VOLO=window.VOLO=(()=>{
     nearT=0;street='';C.d=1.5; // passanti e traffico ricompaiono qui attorno
   }
   const places=[...COMUNE.places.filter(p=>inPoly(p[1],p[2],COMUNE_BOUND)),['Municipio',82,42],['Stazione metro',(V0[0]+V1[0])/2,(V0[1]+V1[1])/2]];
-  const api={places,near,rise,fall,spot,view,time,frame,go,home,zoom,look:F,ground,quiet:false,hush:calmDown,redraw(){dirty=3},get flying(){return k>0||way!=0},get open(){return open},get k(){return k}};
+  const api={places,near,rise,fall,spot,view,time,frame,go,home,zoom,look:F,ground,quiet:false,hush:calmDown,redraw(){dirty=3},
+    // quanto ci si può allontanare; se si restringe, si torna sopra il comune
+    reach(m=4300){MAX=m;if(k===1&&!busy&&Math.max(G.d,F.d)>MAX)home()},get flying(){return k>0||way!=0},get open(){return open},get k(){return k}};
   return api;
 })();
