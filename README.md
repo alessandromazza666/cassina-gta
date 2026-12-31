@@ -81,6 +81,7 @@ I dati si rigenerano con `tools/build-energia.py`, che elenca le fonti da scaric
 - `comune.js`: prepara quei dati, il naviglio e le strisce pedonali
 - `riquadri.js`: costruisce il comune fuori dal centro a riquadri di 225 metri, caricati attorno al giocatore e liberati quando si allontana
 - `landmarks.js`: luoghi rifatti dai video reali (stazione, palazzo accanto al parcheggio, via Mazzini)
+- `rotatoria.js`: rotatoria di via Roma, con corsie a senso unico, isole, segnaletica e lampioni; toglie dai dati di `map.js` e `comune-data.js` il vecchio bivio e si ferma con un errore se, rigenerandoli, non lo trova più
 - `sidewalks.js`: marciapiedi rialzati con cordolo, ribassati alle strisce, e quota su cui si cammina
 - `materials.js` e `textures/`: materiali fotografici di asfalto, intonaco, mattoni, coppi e terreno, preparati da `tools/build-textures.py` (nei file `*-n.jpg` il rosso è il tono, verde e blu il rilievo); rumore procedurale calcolato all'avvio per macchie e usura che non si ripetono; incassa le finestre nel muro e calcola i riflessi dei vetri
 - `luce.js`: luce rimbalzata, calcolata una volta all'avvio dalla pianta del comune (suolo, ombre, facciate al sole) e letta dai materiali. Si spegne da sola se il gioco rallenta alla nitidezza minima.
@@ -107,6 +108,8 @@ I dati si rigenerano con `tools/build-energia.py`, che elenca le fonti da scaric
 Strade, piante degli edifici, parco, Naviglio e viadotto vengono da OpenStreetMap. La stazione della metro, il palazzo coi balconi curvi, i cedri del parcheggio e sette edifici di via Giuseppe Mazzini sono modellati a occhio sui video girati il 24 dicembre 2026: colori, piani e forme sono approssimati, non misurati.
 
 Via Roma con la chiesa, le tre torri di via Kennedy e il parapetto dell'alzaia (`viaroma.js`) sono modellati a occhio sulle foto di Mapillary del 2020: insegne e colori possono essere cambiati. I tratti di via Roma verso il cartello di Cassina (est) e verso il distributore (ovest) e gli edifici che si vedono solo nelle foto hanno posizioni stimate. Nessuna foto è inclusa nel gioco.
+
+La rotatoria fra via Roma e via Trieste (`rotatoria.js`) segue il certificato di regolare esecuzione del Comune, lavori finiti il 16 ottobre 2026: diametro di 30 metri, anello di 7, ingressi di 5, uscite di almeno 4, 71 m² di isole in calcestruzzo rosso, 17 lampioni, tre attraversamenti illuminati. Centro, verso di marcia, strisce e via Verdi in sola uscita vengono da OpenStreetMap. Sono stimati la sagoma delle isole e le curve, il posto di lampioni e cartelli, il prato al centro e l'angolo arretrato del parcheggio. Un cedro letto dalle foto del 2020 cadeva sul bordo dell'isola centrale ed è stato tolto: nessun atto trovato ne parla.
 
 Recinzioni, siepi, archetti per le bici, semafori, attraversamenti ciclabili e cartelli stanno in `arredo.js`, con posizioni lette a occhio dal video di via Mazzini e dalle foto di via Roma. I semafori seguono un ciclo di 26 secondi inventato e le auto del traffico li rispettano.
 

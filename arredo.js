@@ -127,6 +127,12 @@ function makeSignals(scene){
 function roadSign(x,z,dx,dz,kind){
   const k='bars-'+kind;if(!mats[k])mats[k]=new THREE.MeshLambertMaterial({alphaTest:.5,map:tex(128,128,g=>{g.clearRect(0,0,128,128);
     if(kind=='ped'){g.fillStyle='#1d56a8';g.fillRect(4,4,120,120);g.fillStyle='#fff';g.beginPath();g.moveTo(64,18);g.lineTo(114,108);g.lineTo(14,108);g.fill();g.fillStyle='#111';g.beginPath();g.arc(66,46,7,0,7);g.fill();g.strokeStyle='#111';g.lineWidth=8;g.lineCap='round';g.beginPath();g.moveTo(64,58);g.lineTo(62,78);g.lineTo(48,98);g.moveTo(62,78);g.lineTo(80,98);g.moveTo(48,70);g.lineTo(64,60);g.lineTo(80,72);g.stroke()}
+    else if(kind=='yield'){const t=(m,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(4+m*1.75,10+m);g.lineTo(124-m*1.75,10+m);g.lineTo(64,116-m*2);g.fill()};t(0,'#c5231f');t(13,'#fff')}
+    else if(kind=='chevron'){g.fillStyle='#17191c';g.fillRect(0,14,128,100);g.fillStyle='#fff';for(const x of[8,50,92]){g.beginPath();g.moveTo(x,22);g.lineTo(x+14,22);g.lineTo(x+32,64);g.lineTo(x+14,106);g.lineTo(x,106);g.lineTo(x+18,64);g.fill()}}
+    else if(kind=='rot'||kind=='right'){g.fillStyle='#1d56a8';g.beginPath();g.arc(64,64,60,0,7);g.fill();g.strokeStyle=g.fillStyle='#fff';g.lineWidth=11;
+      const tip=(x,y,a)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(20,0);g.lineTo(-6,-17);g.lineTo(-6,17);g.fill();g.restore()};
+      if(kind=='right'){g.beginPath();g.moveTo(36,36);g.lineTo(80,80);g.stroke();tip(82,82,Math.PI/4)}
+      else for(let i=0;i<3;i++){const a=-i*Math.PI*2/3;g.beginPath();g.arc(64,64,32,a,a-1.25,true);g.stroke();const e=a-1.3;tip(64+32*Math.cos(e),64+32*Math.sin(e),e-Math.PI/2)}}
     else{g.fillStyle=kind=='bike'?'#1d56a8':'#c5231f';g.beginPath();g.arc(64,64,60,0,7);g.fill();if(kind=='stop'){g.fillStyle='#fff';g.fillRect(20,52,88,24)}else{g.strokeStyle='#fff';g.lineWidth=6;for(const q of[38,90]){g.beginPath();g.arc(q,76,17,0,7);g.stroke()}g.beginPath();g.moveTo(38,76);g.lineTo(54,48);g.lineTo(80,48);g.lineTo(62,76);g.lineTo(38,76);g.moveTo(90,76);g.lineTo(76,38);g.stroke()}}})});
   const ry=Math.atan2(-dx,-dz),c=Math.cos(ry)*.34,s=Math.sin(ry)*.34;box(x,1.35,z,.07,2.7,.07,ry,'#8d9397');posts.push([x,z,.15]);
   for(const [e,back]of[[.06,0],[-.045,1]]){const X=x-dx*e,Z=z-dz*e;if(back)box(X,2.4,Z,.5,.5,.02,ry,'#8d9397');else quad(k,[X-c,2.06,Z+s],[X+c,2.06,Z-s],[X+c,2.74,Z-s],[X-c,2.74,Z+s],'#fff')}

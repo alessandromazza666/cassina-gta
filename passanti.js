@@ -71,7 +71,7 @@ const insideSolid=(x,z,m)=>solids.some(s=>x>s.bb[0]-m&&x<s.bb[2]+m&&z>s.bb[1]-m&
 const jaywalk={
   // Parte se il tragitto dritto fino all'altro lato è libero
   start(p,v,straight){
-    if(p.cross||p.dead||p.m.recoil||p.fetch)return false;
+    if(p.cross||p.dead||p.m.recoil||p.fetch||p.e.w<0)return false; // w<0: è già su un marciapiede della rotatoria
     const l=p.len();if(p.t<4||p.t>l-5)return false;
     const from=p.pram?p.side*(p.e.w/2-.85):p.side*(p.e.w/2+1.1),to=-from,a=nodes[p.a],b=nodes[p.e.b],dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,slip=straight?0:.22;
     // se l'auto lo ha già spostato, riparte da dove si trova
