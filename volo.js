@@ -71,6 +71,8 @@ const VOLO=window.VOLO=(()=>{
   const built=(x,z)=>SHEET.blocks.some(b=>x>b.bb[0]-.5&&x<b.bb[2]+.5&&z>b.bb[1]-.5&&z<b.bb[3]+.5&&(inPoly(x,z,b.p)||lineNear(x,z,[...b.p,b.p[0]])[0]<.5));
   const rails=(x,z)=>[TOWN.RAIL[0],TC,TOWN.RAIL[1]].some(p=>lineNear(x,z,p)[0]<6);
   const clear=(x,z)=>inPoly(x,z,COMUNE_BOUND)&&!built(x,z)&&!RECINTI.hits(x,z,.5)&&!blockedWater(x,z)&&!rails(x,z);
+  // sulla carreggiata di una strada qualsiasi: agli incroci il bordo di una può essere il mezzo dell'altra
+  const lane=(x,z)=>ALL_ROADS.some(r=>r.t<4&&lineNear(x,z,r.p)[0]<r.w/2+.4);
   const canDrive=r=>r.t<4&&!androne(r)&&!r.giro&&r.w>3;
   // il punto di strada più vicino, dentro il comune
   function road(x,z,ok){
@@ -95,11 +97,11 @@ const VOLO=window.VOLO=(()=>{
     const b=road(x,z,r=>!androne(r));if(!b)return null;
     // da lì si raggiunge la strada a piedi, senza muri né recinzioni in mezzo: si scende proprio lì
     const n=Math.ceil(b.d/.7);let free=b.d<400;for(let i=0;i<=n&&free;i++)free=clear(x+(b.x-x)*i/n||x,z+(b.z-z)*i/n||z);
-    if(free&&b.d>b.r.w/2)return{x,z,h:yaw,name,here:true};
+    if(free&&b.d>b.r.w/2&&!lane(x,z))return{x,z,h:yaw,name,here:true};
     // altrimenti sul bordo della strada più vicina, dal lato del punto toccato e girati verso quello
     const side=(x-b.x)*-b.dz+(z-b.z)*b.dx<0?-1:1,o=b.r.t<4?b.r.w/2+1.1:0;
-    for(const t of[0,3,-3,6,-6,10,-10,16,-16,24,-24])for(const s of[side,-side]){
-      const X=b.x+b.dx*t-b.dz*o*s,Z=b.z+b.dz*t+b.dx*o*s;if(!clear(X,Z))continue;
+    for(const strict of[true,false])for(const t of[0,3,-3,6,-6,10,-10,16,-16,24,-24,40,-40,60,-60,90,-90,130,-130])for(const s of[side,-side]){
+      const X=b.x+b.dx*t-b.dz*o*s,Z=b.z+b.dz*t+b.dx*o*s;if(!clear(X,Z)||strict&&lane(X,Z))continue;
       const far=Math.hypot(x-X,z-Z);return{x:X,z:Z,h:far>4?Math.atan2(x-X,z-Z):yaw,name:label(b.r)||name}}
     return{x:b.x,z:b.z,h:yaw,name:label(b.r)||name};
   }
