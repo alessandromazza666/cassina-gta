@@ -55,9 +55,10 @@ const RECINTI=(()=>{
   function door(p,H,w,color){let b=0,k=0;p.forEach((a,j)=>{const c=p[(j+1)%p.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l>b){b=l;k=j}});if(b<w+.4)return;
     const a=p[k],c=p[(k+1)%p.length],u=(c[0]-a[0])/b,v=(c[1]-a[1])/b,D=(s,y)=>[a[0]+u*s+v*.03,y,a[1]+v*s-u*.03],m=b/2,h=Math.min(2.05,H-.3);
     quad('solid',D(m+w/2,0),D(m-w/2,0),D(m-w/2,h),D(m+w/2,h),color)}
+  const shed=(b,building)=>{owner=1;house(b,building);owner=0};
   function house(b,building){
     const {kind,h:H,p,c,roof,tiled}=b,r=dice(...c);
-    if(kind==1||kind==6){building({p,kind:kind==6?1:0,id:1e6+Math.floor(r*9973),m:H,fl:storeys(H).fl,size:area(p)/2,c});return}
+    if(kind==1||kind==6){building({own:1,p,kind:kind==6?1:0,id:1e6+Math.floor(r*9973),m:H,fl:storeys(H).fl,size:area(p)/2,c});return}
     if(kind==4){sides(p,H,'#c4c6c2');flat(p,H,'#d7d9d5','solid');slab(p.map(a=>[c[0]+(a[0]-c[0])*.55,c[1]+(a[1]-c[1])*.55]),H,H+.7,'#b9bcb8');return}
     if(kind==3){sides(p,H*.7,'#dfe8e3');if(p.length==4)pitched(...along4(p),H*.7,H*.35,.1,'#e4ece8','#dfe8e3',true,'solid');else flat(p,H*.7+.02,'#e4ece8','solid');return}
     const color=kind==5?['#cfc9bd','#bdb6a9'][r<.5?0:1]:kind==2?['#d9cdb4','#cfc4ae','#d7b98c','#c9c7c0'][Math.floor(r*4)]:SHED[Math.floor(r*6)];
@@ -100,18 +101,19 @@ const RECINTI=(()=>{
     }
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
     g.setAttribute('color',new THREE.Float32BufferAttribute(fade,4));
-    const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#3d4347',vertexColors:true,transparent:true,opacity:.75}));m.matrixAutoUpdate=false;scene.add(m);
+    const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#3d4347',vertexColors:true,transparent:true,opacity:.75}));m.matrixAutoUpdate=false;m.name='Cavi';scene.add(m);
   }
   cables();
   // I passi di un riquadro, da eseguire dopo suolo, marciapiedi ed edifici
   function steps(key,building,posts){
     const t=tiles.get(key);if(!t)return[];const o=[],cut=(list,n,fn)=>{for(let k=0;k<list.length;k+=n)o.push(()=>list.slice(k,k+n).forEach(fn))};
-    cut(t.houses,6,b=>house(b,building));cut(t.pools,20,pool);cut(t.walls,90,wall);cut(t.pylons,1,p=>pylon(p,posts()));
+    cut(t.houses,6,b=>shed(b,building));cut(t.pools,20,pool);cut(t.walls,90,wall);cut(t.pylons,1,p=>pylon(p,posts()));
     return o;
   }
+  const sheds=(key,building)=>(tiles.get(key)||{houses:[]}).houses.map(b=>()=>shed(b,building));
   const all=[...tiles.values()].flatMap(t=>t.houses);
   // la chioma vista dall'alto può coprire una baracca: l'albero al centro del tetto si toglie
   for(let i=treeSites.length;i--;){const t=treeSites[i];if(all.some(b=>Math.abs(b.c[0]-t.x)<60&&Math.abs(b.c[1]-t.z)<60&&inPoly(t.x,t.z,b.p)))treeSites.splice(i,1)}
   const plans=key=>(tiles.get(key)||{houses:[]}).houses;
-  return{steps,near,hits,plans,all,PYLON};
+  return{sheds,steps,near,hits,plans,all,PYLON};
 })();

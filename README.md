@@ -16,11 +16,11 @@ La corrente segue le curve del canale e le foglie rallentano vicino agli argini.
 
 ## Dall'alto
 
-V, il pulsante con gli strati o un tocco sulla minimappa portano la telecamera sopra il paese. Lassù compare la mappa a strati con abitanti, riscaldamento e piene del Molgora, e il segno "Sei qui". Toccando un punto, o cercando una via o una frazione, la scheda della zona mostra "Scendi qui": si riparte da lì. V, Esc o "Torna in strada" riportano dov'eri.
+V, il pulsante con gli strati, un tocco sulla minimappa o la rotella oltre la distanza massima portano la telecamera sopra il paese. È la stessa città del gioco: si trascina, si pizzica o si usa la rotella per avvicinarsi, e a forza di avvicinarsi si torna in strada in quel punto. Tasto destro (o due dita) gira e inclina. Toccando un palazzo, o cercando una via o un civico, la scheda mostra "Scendi qui". V, Esc o "Torna in strada" riportano dov'eri.
 
-Si scende nel punto toccato se da lì si raggiunge una strada a piedi; altrimenti, per esempio su un edificio o nel Naviglio, sul bordo della strada più vicina. Al volante si arriva con l'auto, in corsia. Il punto di arrivo sta sempre dentro il comune.
+`lontano.js` tiene tutto il comune in versione leggera: stesse piante, altezze, facciate e tetti, senza balconi, gronde e recinzioni. Sotto i 950 metri di distanza dal punto guardato, `riquadri.js` costruisce attorno (340 metri) i riquadri completi, pochi millisecondi per fotogramma. Il centro è sempre completo. In volo la scena si ridisegna solo quando cambia qualcosa.
 
-Il gioco disegna solo i dintorni del giocatore, la mappa tutto il comune: `volo.js` alza la telecamera del gioco e passa a `strati/`, aperta nella stessa inquadratura. La mappa si carica la prima volta che serve e intanto il gioco si ferma. Sui telefoni si chiude dopo un minuto che non la usi, per liberare memoria.
+In volo, e in strada con un livello di dati acceso, non ci sono passanti, traffico, macchie né pugni (`VOLO.quiet`). Vale per tutta la visita se si arriva da un collegamento `?strato=`.
 
 ## Al volante
 
@@ -72,23 +72,25 @@ La carrozzeria si accartoccia dal lato colpito, i vetri si incrinano, i fari rot
 
 Le auto del traffico distrutte restano ferme in strada e ne arrivano altre da fuori vista. I relitti spariscono quando ti allontani. Non c'è incendio né esplosione. Soglie e danni sono inventati, non misurati.
 
-## Vista energia
+## Livelli di dati
 
-[`energia/`](https://alessandromazza666.github.io/cassina-gta/energia/) è una pagina a parte, senza peso per il gioco (la si raggiunge dalla mappa a strati): gli edifici del comune colorati per classe energetica, dagli attestati pubblici della Regione.
+Energia, abitanti, riscaldamento e piene del Molgora si accendono nella vista dall'alto e colorano gli stessi palazzi del gioco, anche scendendo in strada. Per aprirli da un collegamento: `?strato=energia`, `abitanti`, `riscaldamento` o `piene`. Le vecchie pagine `energia/` e `strati/` portano lì.
 
-Un attestato riguarda quasi sempre un solo appartamento, quindi la pagina e il file `energia/dati.js` contengono solo gruppi di almeno 3 attestati, e la ripartizione per classe solo da 5 in su. Sotto la soglia resta scritto che i dati sono pochi, non la classe. Se il civico è certo ma l'edificio no, il colore sta su uno spillo. Gli edifici senza attestati abbinati restano bianchi: niente stime.
+`tinte.js` dà a ogni edificio un numero (`numbered` in `world.js`) e un colore letto dai materiali. `livelli.js` abbina gli edifici dei dati a quelli del gioco confrontando le piante. Altri file possono aggiungere punti con `LIVELLI.aggiungi`, descritto nel codice.
 
-I dati si rigenerano con `tools/build-energia.py`, che elenca le fonti da scaricare. `energia/vista.js` disegna la scena solo quando cambia qualcosa.
+### Energia
 
-## Mappa a strati
+Un attestato riguarda quasi sempre un solo appartamento, quindi la vista e il file `energia/dati.js` contengono solo gruppi di almeno 3 attestati, e la ripartizione per classe solo da 5 in su. Sotto la soglia resta scritto che i dati sono pochi, non la classe. Se il civico è certo ma l'edificio no, il colore sta su uno spillo. Gli edifici senza attestati abbinati restano bianchi: niente stime.
 
-[`strati/`](https://alessandromazza666.github.io/cassina-gta/strati/) mostra tre temi da accendere e spegnere sugli stessi edifici in 3D: abitanti, riscaldamento e piene del Molgora. Sotto c'è la foto aerea. Toccando un punto compaiono i numeri della zona. Si apre da sola o dentro il gioco, nella vista dall'alto: le parti che servono solo lì stanno in `strati/gioco.js`.
+I dati si rigenerano con `tools/build-energia.py`, che elenca le fonti da scaricare.
+
+### Abitanti, riscaldamento e piene
 
 I numeri sono per zona di censimento, mai per indirizzo. Famiglie ed età si mostrano da 30 abitanti in su, i dati sul riscaldamento da 10 impianti in su: sotto la soglia non stanno nemmeno nel file `strati/dati.js`. Contano solo gli apparecchi che scaldano, controllati o installati dal 2022 in poi. Un impianto può servire una casa o un condominio, quindi il loro numero non è quello delle case.
 
 Le aree allagabili sono quelle ufficiali e riguardano solo il Molgora: niente fognature, canali minori, temporali o altezza dell'acqua. Una costruzione conta come raggiunta se almeno un decimo della pianta è nell'area. Non c'è una stima degli abitanti coinvolti.
 
-I dati si rigenerano con `tools/build-strati.py`, da rilanciare ogni volta che cambia `energia/dati.js`. La mappa 3D, `energia/mappa.js` e `energia/mappa.css`, è la stessa per le due pagine.
+I dati si rigenerano con `tools/build-strati.py`, da rilanciare ogni volta che cambia `energia/dati.js`.
 
 ## File
 
@@ -124,7 +126,10 @@ I dati si rigenerano con `tools/build-strati.py`, da rilanciare ogni volta che c
 - `traffico.js`: come vedono, frenano e si scontrano le auto del traffico
 - `passanti.js`: attraversamenti improvvisi, reazioni all'auto e passeggini
 - `impatto.js`: fisica degli investimenti, ruote sui corpi e macchie a terra
-- `volo.js`: vista dall'alto e discesa in un altro punto
+- `volo.js`: telecamera libera dall'alto fino alla strada e discesa in un altro punto
+- `lontano.js`: tutto il comune in versione leggera, per la vista dall'alto
+- `tinte.js`: colore di ogni edificio secondo i dati accesi
+- `livelli.js` e `livelli.css`: pannello, ricerca, schede e livelli di dati; i dati stanno in `energia/dati.js` e `strati/dati.js`
 - `game.js`: giocatore, telecamera, traffico, passanti, treni, minimappa
 
 ## Cosa è reale e cosa no
@@ -155,7 +160,7 @@ Per tutto il resto colori, facciate e balconi sono inventati, compresi l'altezza
 
 Foto aerea: [ortofoto AGEA 2024](https://geoportale.agea.gov.it/), licenza CC BY 4.0, raddrizzata e ritoccata nei parcheggi. Altezza degli alberi: [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/), Meta e World Resources Institute, immagini © 2016 Vantor, CC BY 4.0, rielaborata.
 
-Mappa a strati: [censimento permanente 2021](https://www.istat.it/notizia/dati-per-sezioni-di-censimento/) Istat (CC BY 4.0); impianti termici CURIT di [Regione Lombardia](https://www.dati.lombardia.it/) (CC0); aree allagabili dell'[Autorità di bacino distrettuale del fiume Po](https://www.adbpo.it/) (CC BY 4.0), ritagliate sul comune; numeri civici ANNCSU e catasto dell'Agenzia delle Entrate (CC BY 4.0).
+Livelli di dati: [censimento permanente 2021](https://www.istat.it/notizia/dati-per-sezioni-di-censimento/) Istat (CC BY 4.0); impianti termici CURIT di [Regione Lombardia](https://www.dati.lombardia.it/) (CC0); aree allagabili dell'[Autorità di bacino distrettuale del fiume Po](https://www.adbpo.it/) (CC BY 4.0), ritagliate sul comune; numeri civici ANNCSU e catasto dell'Agenzia delle Entrate (CC BY 4.0).
 
 Vista energia: attestati [CENED+2](https://www.dati.lombardia.it/d/bbky-sde5) di Regione Lombardia (CC0); numeri civici ANNCSU e cartografia catastale dell'Agenzia delle Entrate (CC BY 4.0); sezioni di censimento 2011 Istat.
 

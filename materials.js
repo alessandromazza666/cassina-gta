@@ -64,7 +64,7 @@
   }
 
   // Suolo: flat() scrive nella coordinata u il tipo di superficie
-  patch(mats.ground,'suolo',{asphalt:photo.asphalt,soil:photo.soil,paving:photo.paving,foto:FOTO.uniform},
+  patch(mats.ground,'suolo',{asphalt:photo.asphalt,soil:photo.soil,paving:photo.paving,...FOTO.uniforms},
     'uniform sampler2D asphalt,soil,paving;'+FOTO.glsl,`
     vec3 d;vec4 n=texture2D(noise,dPos.xz/61.);
     // la foto dà il colore, le immagini da vicino la grana: erba dove è verde, asfalto dove è grigia
@@ -102,10 +102,10 @@
     `vec4 n=texture2D(noise,facing()/19.+dPos.y*.013);
      diffuseColor.rgb*=carve(plaster,facing(),3.1,.6)*mix(vec3(.88,.89,.9),vec3(1.1,1.09,1.07),n.g);`);
   // Tetti piani: guaina, ghiaia, lamiere e pannelli sono quelli della foto
-  patch(mats.tetto,'tetto',{plaster:photo.plaster,foto:FOTO.uniform},'uniform sampler2D plaster;'+FOTO.glsl,
+  patch(mats.tetto,'tetto',{plaster:photo.plaster,...FOTO.uniforms},'uniform sampler2D plaster;'+FOTO.glsl,
     `vec4 n=texture2D(noise,dPos.xz/19.),alto=dallAlto(dPos.xz);vec3 d=carve(plaster,dPos.xz,3.1,.6);
      diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(.88,.89,.9),vec3(1.1,1.09,1.07),n.g),alto.rgb,alto.a)*d;`);
-  patch(mats.roof,'coppi',{roof:photo.roof,foto:FOTO.uniform},'uniform sampler2D roof;'+FOTO.glsl,
+  patch(mats.roof,'coppi',{roof:photo.roof,...FOTO.uniforms},'uniform sampler2D roof;'+FOTO.glsl,
     `vec4 n=texture2D(noise,dPos.xz/29.+dPos.y*.07);
      // coppi più chiari e più cotti, colature scure e licheni a chiazze
      vec3 d=carve(roof,vMapUv*2.,2.5,.9);d*=d.g>1.?1.:d.g*.4+.6;d*=mix(vec3(.5,.62,.74),vec3(1.05,1.16,1.18),clamp(n.r+(n.a-.5)*.9,0.,1.));

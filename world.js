@@ -21,15 +21,23 @@ const buckets={};
 const B=k=>buckets[k]||(buckets[k]={p:[],n:[],u:[],c:[]});
 const col=new THREE.Color(),tints=new Map();
 let muted=false; // vero mentre si ripetono solo le estrazioni casuali di un edificio
+// Ogni edificio ha un numero, scritto nei suoi vertici: i livelli (livelli.js) lo colorano senza rifare la geometria.
+// 0 è tutto il resto, 1 sono baracche e capanni
+const CASE=[null,null];let owner=0;
+const numbered=(b,f)=>{if(!b.own){b.own=CASE.length;CASE.push(b)}owner=b.own;try{return f()}finally{owner=0}};
+// lite: solo muri e tetti, per la città vista da lontano (lontano.js). 2 lascia fuori anche le parti piene
+let lite=0;
 function tri(k,a,b,c,color,ua=[0,0],ub=[0,0],uc=[0,0]){
-  if(muted)return;
+  if(muted||lite&&(k==='contact'||k==='iron'||lite===2&&k==='solid'))return;
   const g=B(k),x1=b[0]-a[0],y1=b[1]-a[1],z1=b[2]-a[2],x2=c[0]-a[0],y2=c[1]-a[1],z2=c[2]-a[2];
   let n=[y1*z2-z1*y2,z1*x2-x1*z2,x1*y2-y1*x2];const l=Math.hypot(...n)||1;n=n.map(v=>v/l);
   g.p.push(...a,...b,...c);g.n.push(...n,...n,...n);g.u.push(...ua,...ub,...uc);
   let q=tints.get(color);if(!q){col.set(color);tints.set(color,q=[col.r,col.g,col.b])}g.c.push(...q,...q,...q);
+  if(owner||g.o){g.o||=new Array(g.p.length/3-3).fill(0);g.o.push(owner,owner,owner)}
 }
 const quad=(k,a,b,c,d,color,u)=>{u=u||[[0,0],[1,0],[1,1],[0,1]];tri(k,a,b,c,color,u[0],u[1],u[2]);tri(k,a,c,d,color,u[0],u[2],u[3])};
 function box(x,y,z,sx,sy,sz,ry,color,k='solid'){
+  if(lite)return;
   const c=Math.cos(ry),s=Math.sin(ry),P=(a,b,d)=>[x+a*sx/2*c+d*sz/2*s,y+b*sy/2,z-a*sx/2*s+d*sz/2*c];
   const v=[P(-1,-1,-1),P(1,-1,-1),P(1,1,-1),P(-1,1,-1),P(-1,-1,1),P(1,-1,1),P(1,1,1),P(-1,1,1)];
   for(const f of[[4,5,6,7],[1,0,3,2],[5,1,2,6],[0,4,7,3],[7,6,2,3],[0,1,5,4]])quad(k,v[f[0]],v[f[1]],v[f[2]],v[f[3]],color);
@@ -178,7 +186,7 @@ function raise(b,i,real,meas){
 // Gli edifici ricostruiti dalle foto ripetono prima, senza disegnare, le estrazioni di quello
 // generico: così il resto della città resta com'era.
 const rebuilt=[];
-MAP.buildings.forEach((b,i)=>{
+MAP.buildings.forEach((b,i)=>numbered(b,()=>{
   const key=b.p[0].join(),real=ROMA_REAL[key],made=ROMA_HOUSES[key];
   const tall=heightOf(key),seen=VIA_MAZZINI[key];
   if(!real&&!made&&!TOWERS[key]){
@@ -189,8 +197,9 @@ MAP.buildings.forEach((b,i)=>{
     const s=solids.length,e=edges.length;muted=true;raise(b,i);muted=false;solids.length=s;edges.length=e;
     raise(b,i,null,storeys(tall,b.l)||storeys(tall));return}
   const s=solids.length,e=edges.length;muted=true;raise(b,i);muted=false;solids.length=s;edges.length=e;
-  rebuilt.push(()=>{if(real)raise(b,i,{...real,own:true},storeys(tall,real.fl));else if(TOWERS[key])kennedyTower(b);else{MAP.buildings.splice(MAP.buildings.indexOf(b),1);made(b).forEach(house)}});
-});
+  rebuilt.push(()=>numbered(b,()=>{if(real)raise(b,i,{...real,own:true},storeys(tall,real.fl));else if(TOWERS[key])kennedyTower(b);else{MAP.buildings.splice(MAP.buildings.indexOf(b),1);CASE[b.own]=null; // al posto del blocco unico, una casa per volta
+    made(b).forEach(house)}}));
+}));
 rebuilt.forEach(f=>f());romaExtras();
 
 /* ---- suolo, strade, verde ---- */
@@ -356,7 +365,7 @@ MAP.parking.forEach(p=>{const q=p.slice();let bi=0,bl=0;for(let i=1;i<q.length;i
 });
 
 /* ---- mesh finali ---- */
-const toMesh=(b,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));return new THREE.Mesh(g,m)};
+const toMesh=(b,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));if(b.o)g.setAttribute('casa',new THREE.Uint16BufferAttribute(b.o,1));return new THREE.Mesh(g,m)};
 furnishMazzini();placeSignals();furnishSigns();ROTATORIA.furnish();PIAZZA.furnish();
 for(const [p,h]of rails){addSolid(p,h);solids.at(-1).yard=true}
 const surfaces={};
@@ -365,9 +374,10 @@ function cells(b,size){
   const out=new Map();
   for(let i=0;i<b.p.length;i+=9){
     const key=Math.floor((b.p[i]+b.p[i+3]+b.p[i+6])/3/size)+','+Math.floor((b.p[i+2]+b.p[i+5]+b.p[i+8])/3/size);
-    let c=out.get(key);if(!c)out.set(key,c={p:[],n:[],u:[],c:[]});
+    let c=out.get(key);if(!c)out.set(key,c={p:[],n:[],u:[],c:[],...(b.o?{o:[]}:{})});
     for(let j=i;j<i+9;j++){c.p.push(b.p[j]);c.n.push(b.n[j]);c.c.push(b.c[j])}
     for(let j=i/3*2,e=j+6;j<e;j++)c.u.push(b.u[j]);
+    if(b.o)c.o.push(b.o[i/3],b.o[i/3],b.o[i/3]);
   }
   return [...out.values()];
 }

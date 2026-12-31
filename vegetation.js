@@ -86,7 +86,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
   const field=surfaces.lawn.material;
   field.map=maps.grass;
   animate(field,'prato',shader=>{
-    shader.uniforms.foto=FOTO.uniform;
+    Object.assign(shader.uniforms,FOTO.uniforms);
     shader.vertexShader='varying vec2 pianta;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npianta=position.xz;').replace('#include <uv_vertex>',`
       #include <uv_vertex>
       vMapUv=position.xz+position.y*vec2(.31,1.05); // segue il pendio
@@ -387,6 +387,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
   // Otto sagome condivise, più il cedro. La sfera include la proiezione dell'ombra, così
   // un albero appena fuori campo può ancora fare ombra nel fotogramma.
   const phone=matchMedia('(pointer:coarse)').matches;
+  const api={reach:{value:1},farOf:scale=>Math.min(400,(170+130*scale)*(phone?.75:1))};
   const groups=[],view=new THREE.Frustum(),pv=new THREE.Matrix4();
   for(let i=0;i<9;i++){
     const batch=sites.filter(s=>s.model===i);
@@ -418,7 +419,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
       p.y=3.5*s.scale;
       return {matrix:o.matrix.clone(),bound:new THREE.Sphere(p,12*s.scale),
         wood:s.wood,leaf:s.leaf,x:s.x,z:s.z,state:0,
-        far:Math.min(400,(170+130*s.scale)*(phone?.75:1))}; // le piante piccole spariscono prima nella foschia
+        far:api.farOf(s.scale)}; // le piante piccole spariscono prima nella foschia
     });
     groups.push({items,sets});
   }
@@ -428,14 +429,16 @@ function makeVegetation(scene,sites,surfaces,time,sun){
   function updateTrees(cam){
     cam.updateMatrixWorld();
     view.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-    const X=cam.position.x,Z=cam.position.z;let whole=0,shaded=0;
+    const X=cam.position.x,Z=cam.position.z,Y=Math.max(0,cam.position.y-4);let whole=0,shaded=0;
+    // Salendo le piante intere lasciano il posto alle chiome leggere di lontano.js, che coprono tutto il comune
+    const reach=api.reach.value=Math.max(0,Math.min(1,1-(Y-40)/220));
     for(const {items,sets} of groups){
       // state: 0 fuori campo, 1 intero, 2 leggero con ombra, 3 leggero oltre il raggio delle ombre
       let changed=false;
       for(const s of items){
         const c=s.bound.center;let state=0;
-        if(Math.abs(c.x-X)<s.far&&Math.abs(c.z-Z)<s.far&&view.intersectsSphere(s.bound)){ // oltre c'è la foschia
-          const d=Math.hypot(s.x-X,s.z-Z);
+        if(Math.abs(s.x-X)<s.far*reach&&Math.abs(s.z-Z)<s.far*reach&&view.intersectsSphere(s.bound)){ // oltre c'è la foschia
+          const d=Math.hypot(s.x-X,s.z-Z,Y);
           state=d<full+(s.state===1?2:0)?1:d<cast+(s.state===2?4:0)?2:3;
           if(state===1)whole++;else if(state===2)shaded++;
         }
@@ -768,13 +771,13 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     updateTrees(cam);
     if(player)focus.set(player.x,player.y+1.15,player.z).applyMatrix4(cam.matrixWorldInverse);
     else focus.set(0,0,0);
-    sow(cam.position.x,cam.position.z);
+    if(cam.position.y<30)sow(cam.position.x,cam.position.z);
     for(const patch of patches.values()){
       if(!patch)continue;const {mesh,X,Z,n}=patch;
       const x=Math.max(0,Math.abs(cam.position.x-X)-cell*.5);
       const z=Math.max(0,Math.abs(cam.position.z-Z)-cell*.5);
       const d2=x*x+z*z;
-      mesh.visible=d2<(near+range)**2;
+      mesh.visible=cam.position.y<30&&d2<(near+range)**2;
       if(mesh.visible){
         const fraction=1-Math.pow(Math.max(0,(Math.sqrt(d2)-near)/range),.25);
         mesh.geometry.instanceCount=Math.ceil(fraction*n);
@@ -785,5 +788,5 @@ function makeVegetation(scene,sites,surfaces,time,sun){
   }
   // Arrivata la foto di un riquadro, i ciuffi già nati lì si rifanno: niente erba dove c'è cemento
   function regrow(x0,z0,x1,z1){for(const [key,p]of[...patches])if(!p||p.X>x0-cell&&p.X<x1+cell&&p.Z>z0-cell&&p.Z<z1+cell)dropPatch(key)}
-  return {update,clearance,addTurf,dropTurf,regrow};
+  return Object.assign(api,{update,clearance,addTurf,dropTurf,regrow});
 }

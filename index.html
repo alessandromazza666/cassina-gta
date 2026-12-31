@@ -58,26 +58,25 @@ body.t.near.notice #via,body.t.car.notice #via{visibility:hidden;transition:none
   body.t.on #msg,body.t.near #via,body.t.car #via,body.t.car #msg,body.t.near #msg{top:64px}
 }
 @media (orientation:landscape) and (max-height:520px){body.t.on #msg{top:32px}}
-/* Vista dall'alto: la mappa a strati aperta sopra il gioco */
+/* Vista dall'alto: livelli.css ha il pannello */
 #map{cursor:pointer}
 #alto{position:fixed;left:18px;bottom:204px;display:none;align-items:center;gap:7px;height:34px;padding:0 12px 0 9px;border:0;border-radius:6px;background:#ffd23f;color:#1d2433;font:800 17px "Barlow Condensed",sans-serif;cursor:pointer}
 #alto svg{width:20px;height:20px}#alto:focus-visible{outline:3px solid #fff}
 body.on #alto{display:flex}
 body.t #alto{left:98px;top:96px;bottom:auto;width:46px;height:46px;padding:0;justify-content:center;border:3px solid #1d2433;border-radius:50%}body.t #alto span{display:none}body.t #alto svg{width:24px;height:24px}
-#alta{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s;z-index:5}
-#alta.su{opacity:1;visibility:visible;transition:opacity .35s}
-body.volo #c{pointer-events:none}
 body.volo :is(#map,#alto,#via,#hint,#kmh,#dmg,#touch,#osm){display:none}
+body.alto #c{cursor:grab}body.quieto #punch{display:none}
+body.alto #msg{z-index:6}
 </style>
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="Gioco 3D"></canvas>
 <canvas id="map" width="352" height="352" aria-label="Minimappa"></canvas>
-<button id="alto" type="button" aria-label="Vista dall'alto: mappa a strati e scelta di un altro punto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>V: dall’alto</span></button>
+<button id="alto" type="button" aria-label="Vista dall'alto: dati sui palazzi e scelta di un altro punto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5zM3 12l9 5 9-5M3 16l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg><span>V: dall’alto</span></button>
 <div id="hint"></div><div id="kmh"></div><div id="dmg" role="meter" aria-label="Stato dell’auto" aria-valuemin="0" aria-valuemax="100"><i></i></div><div id="via"></div><div id="msg"></div>
 <div id="osm"><a href="https://www.openstreetmap.org/copyright">Mappa © OpenStreetMap contributors</a> · <a href="https://www.geoportale.regione.lombardia.it/stato-database-topografici">Altezze: Regione Lombardia</a> · <a href="https://geoportale.agea.gov.it/">Foto aerea: AGEA 2024</a> · <a href="https://github.com/alessandromazza666/cassina-gta#crediti">Crediti</a></div>
 <div id="touch"><div id="joy"><i></i></div><button class="b" id="run">Corri</button><button class="b" id="jump">Salta</button><button class="b" id="punch">Pugno</button><button class="b" id="use">Sali</button></div>
-<div id="start"><h1>Cassina<br>GTA</h1><p id="help">WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare. J o clic sinistro per dare un pugno, E per salire in auto, B per ballare. V per salire sopra il paese, vedere la mappa a strati e scendere dove vuoi.</p><button id="go">Entra in paese</button></div>
+<div id="start"><h1>Cassina<br>GTA</h1><p id="help">WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare. J o clic sinistro per dare un pugno, E per salire in auto, B per ballare. V, o la rotella all’indietro, per salire sopra il paese, accendere i dati sui palazzi e scendere dove vuoi.</p><button id="go">Entra in paese</button></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="map.js"></script>
 <script src="comune-data.js"></script>
@@ -87,32 +86,35 @@ body.volo :is(#map,#alto,#via,#hint,#kmh,#dmg,#touch,#osm){display:none}
 <script src="comune.js?v=altezze"></script>
 <script src="landmarks.js?v=pali"></script>
 <script src="sidewalks.js?v=rotatoria"></script>
-<script src="viaroma.js?v=recinti"></script>
+<script src="viaroma.js?v=unica"></script>
 <script src="arredo.js?v=rotatoria"></script>
 <script src="alberi.js"></script>
-<script src="foto.js"></script>
-<script src="world.js?v=recinti"></script>
+<script src="foto.js?v=unica"></script>
+<script src="world.js?v=unica"></script>
 <script src="manufatti.js"></script>
-<script src="recinti.js"></script>
-<script src="riquadri.js?v=recinti"></script>
-<script src="materials.js?v=foto"></script>
+<script src="recinti.js?v=unica"></script>
+<script src="riquadri.js?v=unica"></script>
+<script src="materials.js?v=unica"></script>
 <script src="anim.js"></script>
 <script src="people-data.js"></script>
 <script src="people.js?v=invii"></script>
 <script src="cars.js?v=vernice2"></script>
 <script src="fleet.js?v=piazza"></script>
 <script src="drive.js?v=piazza"></script>
-<script src="impatto.js?v=modelli"></script>
+<script src="impatto.js?v=unica"></script>
 <script src="sosta.js?v=recinti"></script>
-<script src="danni.js?v=traffico"></script>
+<script src="danni.js?v=unica"></script>
 <script src="combat.js?v=traffico"></script>
 <script src="sky.js"></script>
-<script src="vegetation.js?v=foto"></script>
+<script src="vegetation.js?v=unica"></script>
 <script src="naviglio.js?v=leggero"></script>
 <script src="traffico.js?v=rotatoria"></script>
 <script src="passanti.js?v=recinti"></script>
 <script src="luce.js?v=recinti"></script>
-<script src="volo.js"></script>
-<script src="game.js?v=volo"></script>
+<script src="tinte.js"></script>
+<script src="volo.js?v=unica"></script>
+<script src="game.js?v=unica"></script>
+<script src="lontano.js"></script>
+<script src="livelli.js"></script>
 </body>
 </html>

@@ -1,0 +1,65 @@
+/* Vista dall'alto: pannello dei dati, scheda, zoom, nomi */
+#livelli{--ink:#1d2433;--alt:#2b3448;--line:#ffffff2e;--soft:#c3cad8;--sun:#ffd23f;display:none;position:fixed;inset:0;pointer-events:none;z-index:4;font:500 17px/1.32 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff}
+#livelli.su{display:block}
+#livelli *{box-sizing:border-box}
+#livelli [hidden]{display:none!important}
+#livelli :is(button,input){font:inherit;color:inherit}
+#livelli button{cursor:pointer;min-height:44px;border:0;border-radius:6px;background:var(--alt);padding:6px 12px}
+#livelli :is(button,input,summary,a):focus-visible,#lv-spia button:focus-visible{outline:3px solid var(--sun);outline-offset:1px}
+#livelli a{color:var(--sun)}
+#livelli p{margin:0 0 8px}#livelli small{font-size:15px;color:var(--soft)}
+#livelli h2{font-size:20px;font-weight:800;line-height:1.1;margin:12px 0 7px}
+#lv-pan,#lv-carta{position:absolute;background:#1d2433f2;border-radius:8px;pointer-events:auto;overflow:auto;overscroll-behavior:contain;user-select:text;-webkit-user-select:text}
+#lv-pan{left:16px;top:16px;width:344px;max-height:calc(100dvh - 32px);padding:14px}
+#lv-cerca{display:flex;gap:6px}
+#lv-q{flex:1;min-width:0;min-height:44px;border:0;border-radius:6px;background:#fff;color:var(--ink)!important;padding:0 11px;font-size:18px!important}
+#lv-q::placeholder{color:#5b6476}
+#lv-msg:empty{display:none}#lv-msg{margin:8px 0 0!important;color:var(--sun)}
+.scelte{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.scelte.piccole{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr;margin-top:6px}.scelte.piccole button{font-size:16px;padding:4px 5px;line-height:1.05}
+#lv-voci:empty{display:none}
+#livelli .scelte button[aria-pressed=true]{background:var(--sun);color:var(--ink);font-weight:800}
+.fasce,.classi{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin-top:12px;text-align:center;font-variant-numeric:tabular-nums}
+.fasce{font-size:15px}.fasce i{display:block;height:14px;margin-bottom:3px}.fasce span:first-child i{border-radius:4px 0 0 4px}.fasce span:last-child i{border-radius:0 4px 4px 0}
+.classi{gap:2px}#livelli .classi button{padding:3px 0;border-radius:4px;font-weight:800;line-height:1.05;font-size:18px}
+#livelli .classi small{display:block;font-size:13px;font-weight:600;color:inherit}
+.classi:has([aria-pressed=true]) [aria-pressed=false]{opacity:.35}
+#lv-spiega{margin-top:12px!important}#lv-altro{display:none}
+.chiave{display:flex;gap:8px;align-items:center;font-size:16px;color:var(--soft);margin-top:5px}.chiave s{flex:none;width:15px;height:15px;border-radius:3px}.chiave s.tondo{border-radius:50%}
+#lv-acqua{margin-top:8px!important}
+#livelli details{border-top:1px solid var(--line)}#livelli summary{cursor:pointer;padding:11px 0;font-weight:600}
+#livelli details ul{margin:0 0 10px;padding-left:18px;font-size:16px;color:var(--soft)}#livelli li{margin-bottom:7px}
+#lv-carta{right:16px;bottom:40px;width:330px;max-height:calc(100dvh - 270px);padding:14px}
+#lv-carta h2{font-size:24px;margin:0 44px 10px 0}
+#livelli #lv-carta .x{position:absolute;right:4px;top:4px;width:44px;background:none;font-size:26px;padding:0;line-height:1}
+#livelli :is(#lv-scendi,#lv-torna){background:var(--sun);color:var(--ink);font-weight:800;font-size:20px}
+#lv-scendi{width:100%;margin:4px 0 8px}
+.grande{display:flex;gap:12px;align-items:center;margin-bottom:10px}.cl{flex:none;font-size:30px;font-weight:800;line-height:54px;min-width:58px;text-align:center;border-radius:6px}
+.barre{display:flex;align-items:flex-end;gap:3px;height:92px;margin:10px 0}.barre div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:14px;font-variant-numeric:tabular-nums}.barre i{width:100%;border-radius:3px 3px 0 0}
+#lv-carta dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:0 0 10px}#lv-carta dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.acqua{border-left:4px solid #4a9de6;padding-left:10px}
+#lv-zoom{position:absolute;right:16px;top:70px;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+#livelli #lv-zoom button{width:44px;padding:0;font-size:25px;font-weight:600;line-height:1;background:#1d2433f2;display:grid;place-items:center}#lv-zoom svg{width:22px;height:22px}
+#lv-torna{position:absolute;right:16px;top:16px;pointer-events:auto}
+#lv-fonte{position:absolute;right:0;bottom:0;font-size:13px;background:#1d2433b0;padding:3px 9px;border-radius:6px 0 0 0}
+#lv-nomi span{position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;font-size:19px;text-shadow:0 1px 2px #1d2433,0 0 7px #1d2433,0 0 3px #1d2433}#lv-nomi .via{font-weight:600;font-size:16px}
+.segno{position:absolute;left:0;top:0;width:0;height:0}
+#lv-qui svg{position:absolute;left:-20px;top:-20px;width:40px;height:40px}#lv-qui b{position:absolute;top:17px;transform:translateX(-50%);white-space:nowrap;background:var(--ink);font-size:15px;padding:1px 8px;border-radius:4px}
+#lv-meta svg{position:absolute;left:-18px;top:-45px;width:36px;height:46px}
+/* in strada, con un livello acceso */
+#lv-spia{position:fixed;left:50%;top:44px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#1d2433ea;border-radius:8px;padding:5px 5px 5px 14px;font:600 17px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff;z-index:4;max-width:calc(100vw - 24px)}
+#lv-spia[hidden],body.volo #lv-spia{display:none}#lv-spia i{display:flex}#lv-spia i b{width:11px;height:16px}
+#lv-spia button{font:inherit;min-height:40px;border:0;border-radius:6px;background:#ffd23f;color:#1d2433;padding:0 13px;font-weight:800;cursor:pointer}
+body.t #lv-spia{font-size:16px}@media(orientation:portrait){body.t #lv-spia{top:calc(156px + env(safe-area-inset-top));left:12px;transform:none}}
+@media(max-width:760px){
+ #lv-pan{left:0;right:0;top:auto;bottom:0;width:auto;border-radius:12px 12px 0 0;padding:10px 12px calc(8px + env(safe-area-inset-bottom));max-height:78dvh}
+ #lv-pan>h2{display:none}#lv-temi{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:auto;margin-top:8px}#lv-temi button{padding:4px 6px}
+ #lv-altro{display:block;width:100%;background:none!important;color:var(--sun)!important;margin-top:4px}
+ #livelli:not(.aperto) #lv-resto{display:none}
+ #lv-carta{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto;max-height:56dvh}
+ #livelli.scheda #lv-pan{display:none}
+ #lv-torna{right:12px;top:12px}#lv-zoom{right:12px;top:64px}
+ #lv-fonte{right:auto;left:0;bottom:auto;top:0;border-radius:0 0 6px 0;font-size:12px;max-width:calc(100vw - 160px)}
+}
+@media(min-width:761px) and (max-height:560px){#lv-pan{width:300px;top:10px;left:10px;max-height:calc(100dvh - 20px)}#lv-carta{right:72px;bottom:26px;width:290px;max-height:calc(100dvh - 88px)}#lv-torna{top:10px}#lv-zoom{top:62px}}
+#lv-altri:empty{display:none}#lv-nomi .punto{background:var(--sun);color:var(--ink);text-shadow:none;font-size:16px;padding:1px 8px;border-radius:4px}

@@ -179,7 +179,9 @@ cv.addEventListener('wheel',e=>{P.dist=Math.max(2.6,Math.min(11,P.dist+e.deltaY*
 if(matchMedia('(pointer:coarse)').matches){touch=true;$('help').textContent='Levetta a sinistra per camminare, trascina per guardarti intorno. Avvicinati a un passante e tocca Pugno. Tocca la minimappa per salire sopra il paese e scendere dove vuoi.'}
 function begin(){on=true;document.body.classList.add('on');$('start').style.display='none';if(touch)document.body.classList.add('t');cv.focus();street=''}
 $('go').onclick=begin;
-$('alto').onclick=$('map').onclick=VOLO.rise;
+$('alto').onclick=$('map').onclick=()=>VOLO.rise();
+// in volo e con i dati accesi i pugni non partono
+{const hit=punch.press;punch.press=()=>{if(!VOLO.quiet)hit()}}
 
 const say=(t=>s=>{
   $('msg').textContent=s;$('msg').style.opacity=1;document.body.classList.add('notice');
@@ -220,7 +222,7 @@ function step(dt){
   if(blockedWater(P.x,P.z)){if(!blockedWater(P.x,oz))P.z=oz;else if(!blockedWater(ox,P.z))P.x=ox;else{P.x=ox;P.z=oz}}
   const lim=townLimit(P.x,P.z);if(lim[0]!=P.x||lim[1]!=P.z){P.x=lim[0];P.z=lim[1];say("Qui finisce il comune di Cassina de' Pecchi.")}
   const gr=P.y<=0;if(gr&&keys.jump&&on)P.vy=5.4;P.vy-=15*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y==0)P.vy=Math.max(0,P.vy);}
-  signals.update(dt);TOWN.update(P.x,P.z);sosta.update(dt,P.x,P.z);inTheWay.update(dt);surprise.update(dt);
+  signals.update(dt);TOWN.update(P.x,P.z);sosta.update(dt,P.x,P.z);inTheWay.update(dt);if(!VOLO.quiet)surprise.update(dt);
   if((nearT-=dt)<0){nearT=1.2;const ring=[];nodes.forEach((n,i)=>{if(n.ok&&Math.abs(n[0]-P.x)<300&&Math.abs(n[1]-P.z)<300&&(starts(i,true).length||starts(i).length))ring.push(i)});for(const a of[...cars,...peds])if(!a.m.recoil)a.recycle(P,ring)}
   for(const c of cars)c.step(dt,P);
   driver.update();
@@ -327,7 +329,7 @@ const pace=(()=>{
   tick.js=tick.gl=0; // tempo del processore: calcolo del gioco e invio del disegno
   return tick;
 })();
-let last=0,mt=0;function loop(t){if(window.NOLOOP||VOLO.still)return;pace(VOLO.flying?0:t-last);const dt=Math.min(.05,(t-last)/1000||.016);last=t;const a=performance.now();step(VOLO.time(dt));VOLO.view(dt);const b=performance.now();R.render(scene,cam);pace.js+=b-a;pace.gl+=performance.now()-b;if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
+let last=0,mt=0;function loop(t){if(window.NOLOOP)return;if(VOLO.frame(t)){last=t;requestAnimationFrame(loop);return}pace(VOLO.flying?0:t-last);const dt=Math.min(.05,(t-last)/1000||.016);last=t;const a=performance.now();step(VOLO.time(dt));VOLO.view(dt);const b=performance.now();R.render(scene,cam);pace.js+=b-a;pace.gl+=performance.now()-b;if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
 if(!window.NOLOOP)requestAnimationFrame(loop);
 if(/[?&]prova/.test(location.search))document.head.append(Object.assign(document.createElement('script'),{src:'prova.js?v=4'}));
 // ripresa della posizione quando la pagina si aggiorna
