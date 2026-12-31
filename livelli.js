@@ -212,7 +212,7 @@ const LIVELLI=(()=>{
   }
   function select(x,z,e=-1,g=null,extra=null,house=false){sel={house,x,z,e,g,extra,zone:S?e>=0&&S.sez[e]>=0?S.sez[e]:zoneAt(x,z):-1};card();paint()}
   function close(){if(!sel)return false;sel=null;card();paint();return true}
-  const flatten=(x,y,z)=>{V.set(x,y,z).project(cam);return V.z<1&&V.z>-1?[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight]:null};
+  const flatten=(x,y,z)=>{V.set(x,y,z).project(cam);return V.z<1&&V.z>-1?[(V.x+1)/2*tela.w,(1-V.y)/2*tela.h]:null};
   // il raggio scende dalla quota dei tetti a terra: il primo palazzo che incontra è quello toccato
   function tap(X,Y){
     for(const o of extra)if(o.on)for(const p of o.punti){const q=p.at;if(q&&Math.abs(q[0]-X)<Math.max(24,p.nome.length*4)&&Math.abs(q[1]-Y)<(p.moved?13:22))return select(p.x,p.z,-1,null,p)}
@@ -248,7 +248,7 @@ const LIVELLI=(()=>{
         // due etichette vicine: la seconda sale
         for(const r of o.punti){if(r===p)break;if(r.at&&Math.abs(r.at[1]-q[1])<25&&Math.abs(r.at[0]-q[0])<(r.nome.length+p.nome.length)*4+16){q[1]=r.at[1]-26;p.moved=r.moved=true}}
         used.push([q[0],q[1],w]);p.el.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`}}
-    for(const n of tags){let yes=n.c?d<750&&d>45:d>200;if(yes){const q=flatten(n.x,n.c?1:14,n.z),w=n.t.length*3.7+8;yes=!!q&&q[0]>w&&q[0]<innerWidth-w&&q[1]>10&&q[1]<innerHeight-14&&!used.some(u=>Math.abs(u[0]-q[0])<u[2]+w&&Math.abs(u[1]-q[1])<20);
+    for(const n of tags){let yes=n.c?d<750&&d>45:d>200;if(yes){const q=flatten(n.x,n.c?1:14,n.z),w=n.t.length*3.7+8;yes=!!q&&q[0]>w&&q[0]<tela.w-w&&q[1]>10&&q[1]<tela.h-14&&!used.some(u=>Math.abs(u[0]-q[0])<u[2]+w&&Math.abs(u[1]-q[1])<20);
       if(yes){used.push([q[0],q[1],w]);if(!n.el){n.el=el('span',{className:n.c,textContent:n.t});$('lv-nomi').append(n.el)}n.el.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`}}if(n.el)n.el.hidden=!yes}
     const a=flatten(P.x,1,P.z),b=a&&flatten(P.x+Math.sin(P.h)*4,1,P.z+Math.cos(P.h)*4),h=$('lv-qui');h.hidden=!a||api.civic;if(a){h.style.transform=`translate(${a[0]}px,${a[1]}px)`;if(b)h.firstElementChild.style.transform=`rotate(${Math.atan2(b[0]-a[0],a[1]-b[1])}rad)`}
     const c=sel&&flatten(sel.x,1,sel.z),m=$('lv-meta');m.hidden=!c;if(c)m.style.transform=`translate(${c[0]}px,${c[1]}px)`;

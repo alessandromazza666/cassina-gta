@@ -43,11 +43,24 @@ const SIDEWALK=(()=>{
     for(let pass=0;pass<2;pass++){const fill=[];
       for(let j=1;j<NZ-1;j++)for(let i=1;i<NX-1;i++){const n=j*NX+i;if(field[n]>0||car[n]<.6||car[n]>9)continue;
         let c=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(field[n+b*NX+a]>0)c++;if(c>5)fill.push(n)}
-      for(const n of fill)field[n]=.3}
-      G.field=field;fields.set(key,G)});
+      for(const n of fill)field[n]=car[n]}
+      pockets(car,parking);G.field=field;fields.set(key,G)});
     const BANDS=10,rows=NZ-1-2*EDGE;
     for(let k=0;k<BANDS;k++)step(()=>{field=G.field;mesh(car,EDGE+Math.round(rows*k/BANDS),EDGE+Math.round(rows*(k+1)/BANDS))});
     return steps;
+  }
+
+  // Ritagli chiusi fra marciapiede e ciclabile: piccoli, o lunghi e stretti, diventano marciapiede anche loro,
+  // altrimenti agli incroci restano buche e lastre staccate. Quelli a cavallo di due riquadri restano com'erano
+  function pockets(car,parking){
+    const seen=new Uint8Array(NX*NZ),park=new Uint8Array(NX*NZ);
+    for(const p of parking)box2(p,1,(n,x,z)=>{if(inPoly(x,z,p))park[n]=1});
+    for(let s=0;s<field.length;s++){if(seen[s]||field[s]>0||car[s]<=0)continue;
+      const list=[s];let ok=true,deep=0;seen[s]=1;
+      for(let q=0;q<list.length;q++){const n=list[q],i=n%NX,j=(n-i)/NX;
+        if(i<=EDGE||j<=EDGE||i>=NX-1-EDGE||j>=NZ-1-EDGE||park[n])ok=false;deep=Math.min(deep,field[n]);
+        for(const m of[i&&n-1,i<NX-1&&n+1,j&&n-NX,j<NZ-1&&n+NX])if(m&&!seen[m]&&field[m]<=0&&car[m]>0){seen[m]=1;list.push(m)}}
+      const area=list.length*STEP*STEP;if(ok&&(area<40||area<400&&deep>-1.3))for(const n of list)field[n]=car[n]}
   }
 
   const top=(x,z)=>{let h=TOP;for(let i=0;i<drops.length;i++){const u=x-drops[i][0],w=z-drops[i][1];if(u>4||u<-4||w>4||w<-4)continue;const d=Math.sqrt(u*u+w*w);if(d<4){const k=Math.max(0,Math.min(1,(d-2)/1.6));h=Math.min(h,LOW+(TOP-LOW)*k*k*(3-2*k))}}return h};
