@@ -80,7 +80,7 @@ mats.tetto=new THREE.MeshLambertMaterial({vertexColors:true}); // tetti piani, c
 mats.roof=new THREE.MeshLambertMaterial({vertexColors:true,map:tex(4,4,g=>{g.fillStyle='#fff';g.fillRect(0,0,4,4)})});
 
 /* Ombra di contatto: una fascia scura e sfumata attorno a ogni edificio, dove il cielo arriva meno */
-mats.contact=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
+mats.contact=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
   map:tex(4,64,g=>{const d=g.createLinearGradient(0,64,0,0);[[0,.6],[.12,.42],[.35,.19],[.7,.05],[1,0]].forEach(([t,a])=>d.addColorStop(t,`rgba(9,11,18,${a})`));g.clearRect(0,0,4,64);g.fillStyle=d;g.fillRect(0,0,4,64)})});
 function grounded(p){
   const s=area(p)<0?-1:1,n=p.length,r=1.7,y=.172;

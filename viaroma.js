@@ -146,13 +146,15 @@ function roofOver(p,H,s){
     let D=s.depth||8;while(D>=4&&!fits(D-.3))D-=.5;if(D<4)return;
     const nx=-ix*D,nz=-iz*D;pitched(a,b,[b[0]-nx,b[1]-nz],[a[0]-nx,a[1]-nz],H,1.7,o,c,s.wall)});
 }
-function pitched(a,b,c,d,H,rise,o,color,wall){
+// plain: tetto di rimesse e serre, senza comignolo
+function pitched(a,b,c,d,H,rise,o,color,wall,plain,skin='roof'){
   const l=Math.hypot(b[0]-a[0],b[1]-a[1]),w=Math.hypot(d[0]-a[0],d[1]-a[1]),u=[(b[0]-a[0])/l,(b[1]-a[1])/l],v=[(d[0]-a[0])/w,(d[1]-a[1])/w];
   const P=(s,t,y)=>[a[0]+u[0]*s+v[0]*t,y,a[1]+u[1]*s+v[1]*t],e=.35,y0=H+.05-rise*o/(w/2),r=H+rise+.05,U=[[0,0],[l/2,0],[l/2,2.2],[0,2.2]];
   const both=(k,q,color,uv)=>{quad(k,...q,color,uv);quad(k,...q.slice().reverse(),k=='roof'?'#6b4a3a':color,uv&&uv.slice().reverse())};
-  both('roof',[P(l+e,-o,y0),P(-e,-o,y0),P(-e,w/2,r),P(l+e,w/2,r)],color,U);
-  both('roof',[P(-e,w+o,y0),P(l+e,w+o,y0),P(l+e,w/2,r),P(-e,w/2,r)],color,U);
+  both(skin,[P(l+e,-o,y0),P(-e,-o,y0),P(-e,w/2,r),P(l+e,w/2,r)],color,U);
+  both(skin,[P(-e,w+o,y0),P(l+e,w+o,y0),P(l+e,w/2,r),P(-e,w/2,r)],color,U);
   for(const s of[0,l]){const q=[P(s,0,H),P(s,w,H),P(s,w/2,H+rise)];tri('solid',...q,wall);tri('solid',...q.reverse(),wall)}
+  if(plain)return;
   const m=P(l*.3,w*.42,r+.3);box(m[0],m[1],m[2],.7,1.5,.7,-Math.atan2(u[1],u[0]),'#8f6a55');
 }
 

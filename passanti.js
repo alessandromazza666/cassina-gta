@@ -67,7 +67,7 @@ const holdPram=(()=>{const q=new THREE.Quaternion(),r=new THREE.Quaternion(),e=n
     for(const [i,s]of[[2,-1],[4,1]]){J[i].quaternion.copy(q).multiply(r.setFromEuler(e.set(-.3,0,s*.05)));J[i+1].quaternion.setFromEuler(e.set(-1.0,0,-s*.12))}}})();
 
 /* ---- attraversamenti ---- */
-const insideSolid=(x,z,m)=>solids.some(s=>x>s.bb[0]-m&&x<s.bb[2]+m&&z>s.bb[1]-m&&z<s.bb[3]+m&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<m));
+const insideSolid=(x,z,m)=>RECINTI.hits(x,z,m)||solids.some(s=>x>s.bb[0]-m&&x<s.bb[2]+m&&z>s.bb[1]-m&&z<s.bb[3]+m&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<m));
 const jaywalk={
   // Parte se il tragitto dritto fino all'altro lato è libero
   start(p,v,straight){
