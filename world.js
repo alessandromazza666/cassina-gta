@@ -124,7 +124,7 @@ function raise(b,i,real,meas){
     const w=(k,y0,y1,n,v)=>quad(k,[c[0],y0,c[1]],[a[0],y0,a[1]],[a[0],y1,a[1]],[c[0],y1,c[1]],'#fff',[[0,0],[n,0],[n,v],[0,v]]);
     const dx=(c[0]-a[0])/l,dz=(c[1]-a[1])/l,nx=dz,nz=-dx,ry=-Math.atan2(dz,dx);
     const blind=real&&real.blind&&real.blind(nx),face=blind?fac(...real.side):up;
-    const wing=b.t=='M'&&muniWing(a,c,H);
+    const wing=b.t=='M'&&(muniWing(a,c,H)||PIAZZA.facade(a,c,H));
     if(!wing){w(blind?face:lo,0,gh,blind?3:ng,1);if(fl>1)w(face,gh,H,blind?3:n,fl-1)}
     if(real&&real.awning&&nz>.5)awnings(a,c,real.awning);
     // marcapiano e cornicione
@@ -200,7 +200,7 @@ const W=MAP.water[0].slice(0,-1);W[1]=[-316,W[1][1]];
  flat([[-316,450],[450,450],...south.slice().reverse()],0,'#a5a374','ground',[],1);
  bankedGround(-450,-316,-450,450)}
 mats.lawn=mats.bank=new THREE.MeshLambertMaterial({vertexColors:true});
-MAP.green.forEach((g,i)=>flat(g.p,.03+i*.0015,i%2?'#f1f5df':'#fff','lawn'));
+MAP.green.forEach((g,i)=>PIAZZA.inside(...g.p[0])||flat(g.p,.03+i*.0015,i%2?'#f1f5df':'#fff','lawn')); // l'aiuola della piazza la disegna piazza.js
 MAP.parking.forEach((g,i)=>flat(g,.06+i*.0015,'#77767c'));
 const RW={1:9,2:7,3:6.5,4:4.5,5:6,6:2.6,7:2.8};
 MAP.roads.push(...COMUNE_CORE.roads);
@@ -223,6 +223,7 @@ function zebra(r,t){
   for(const s of[-1,1])crossings.push([a[0]+dx*d-dz*s*(r.w/2+.4),a[1]+dz*d+dx*s*(r.w/2+.4)]);
 }
 viale.forEach(r=>{zebra(r,9);zebra(r,-9)});
+for(const t of PIAZZA.zebras)zebra(PIAZZA.north,t);
 // via Mazzini: le due strisce che si vedono nel video
 const mazzini=MAP.roads.find(r=>r.p[0][0]==-263&&r.p[0][1]==4);zebra(mazzini,118);zebra(mazzini,205);
 // via Roma: strisce viste nelle foto, su tratti rettilinei
@@ -234,7 +235,7 @@ mats.walk=new THREE.MeshLambertMaterial({map:tex(256,256,g=>{g.fillStyle='#a09d9
   let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5200;i++){g.fillStyle=r()<.5?'#0000001c':'#ffffff1f';g.fillRect(r()*256,r()*256,2,2)}})});
 mats.curb=new THREE.MeshLambertMaterial({vertexColors:true});
 for(const c of COMUNE_CORE.crossings)stripes(c,crossings);
-SIDEWALK.build('centro',-450,-450,900,MAP.roads,[...MAP.buildings,...COMUNE_CORE.buildings],[...MAP.parking,...COMUNE_CORE.parking],crossings,[ROTATORIA.island]).forEach(f=>f());
+SIDEWALK.build('centro',-450,-450,900,MAP.roads,[...MAP.buildings,...COMUNE_CORE.buildings],[...MAP.parking,...COMUNE_CORE.parking,PIAZZA.bays],crossings,[ROTATORIA.island,PIAZZA.block,PIAZZA.pavement]).forEach(f=>f());
 
 /* ---- metropolitana: viadotto, terrapieni, stazione ---- */
 const TA=[[-342.5,-76.5],[-285.5,-87],[-227.5,-101],[-173,-117.5],[-104,-141.5],[57.5,-200],[444,-338.5]];
@@ -281,18 +282,15 @@ function plate(x,y,z,ry,w,h,m){const q=new THREE.Mesh(new THREE.PlaneGeometry(w,
 function wallSign(x,z,t,w,h,y,bg,fg,only){let best=null;for(const b of only?[only]:MAP.buildings){if(b.canopy||!b.h||b.t&&!only)continue;b.p.forEach((a,j)=>{const c=b.p[(j+1)%b.p.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<w)return;const d=segNear(x,z,a,c);if(!best||d[0]<best.d)best={d:d[0],a,c,l,t:d[3],b}})}
   if(!best||best.d>25)return;const {a,c,l}=best,tt=Math.max((w/2+.2)/l,Math.min(1-(w/2+.2)/l,best.t)),dx=(c[0]-a[0])/l,dz=(c[1]-a[1])/l,nx=dz,nz=-dx,X=a[0]+dx*l*tt,Z=a[1]+dz*l*tt;
   box(X+nx*.16,y,Z+nz*.16,w+.15,h+.15,.28,-Math.atan2(dz,dx),'#2a2f3a');plate(X+nx*.32,y,Z+nz*.32,Math.atan2(nx,nz),w,h,label(t,w,h,bg,fg))}
-wallSign(80,40,'MUNICIPIO',9,1.3,4.1,'#f3eee2','#7a2f22',muni);
 // attività presenti su OSM, con insegne generiche (niente marchi)
 for(const [x,z,t,bg] of[[-44,-97,'GELATERIA','#e2688a'],[-97,-90,'PANETTERIA','#b9772d'],[88,3,'BAR','#c7402d'],[62,123,'BAR','#2b5f93'],[215,31,'PUB','#2f5d3a'],[187,46,'PIZZERIA','#c7402d'],[40,76,'MACELLERIA','#a33131'],[47,92,'PANIFICIO','#b9772d'],[59,65,'BANCA','#23557a'],[53,101,'EDICOLA','#d98a1f'],[49,152,'FRUTTA E VERDURA','#3f8b4a'],[-193,138,'POSTE','#d9b21f'],[-88,-148,'TABACCHI','#23365e']])wallSign(x,z,t,4,.75,3.35,bg,'#fff');
 // targhe delle vie
-const done={};MAP.roads.forEach(r=>{if(r.n<0||r.t>3||r.giro)return;const nm=MAP.names[r.n];for(const e of[0,1]){const a=e?r.p.at(-1):r.p[0],b=e?r.p.at(-2):r.p[1];if((done[nm]||0)>=3||Math.abs(a[0])>290||Math.abs(a[1])>225)continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<14)continue;const dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,o=r.w/2+1.7;let x=a[0]+dx*9-dz*o,z=a[1]+dz*9+dx*o;if(nearRoad(x,z,.3)||solids.some(s=>inPoly(x,z,s.p)))continue;done[nm]=(done[nm]||0)+1;
+const done={};MAP.roads.forEach(r=>{if(r.n<0||r.t>3||r.giro)return;const nm=MAP.names[r.n];for(const e of[0,1]){const a=e?r.p.at(-1):r.p[0],b=e?r.p.at(-2):r.p[1];if((done[nm]||0)>=3||Math.abs(a[0])>290||Math.abs(a[1])>225)continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<14)continue;const dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,o=r.w/2+1.7;let x=a[0]+dx*9-dz*o,z=a[1]+dz*9+dx*o;if(nearRoad(x,z,.3)||PIAZZA.inside(x,z)||solids.some(s=>inPoly(x,z,s.p)))continue;done[nm]=(done[nm]||0)+1;
   box(x,1.45,z,.1,2.9,.1,0,'#6b7078');posts.push([x,z,.15]);const w=Math.max(1.8,nm.length*.115),ry=Math.atan2(dx,dz),m=label(nm,w,.42,'#f6f3ea','#1f3f86',96);plate(x+dx*.07,2.7,z+dz*.07,ry,w,.42,m);plate(x-dx*.07,2.7,z-dz*.07,ry+Math.PI,w,.42,m)}});
 for(const [x,y,z,ry,w,h,t]of SIGNS)plate(x,y,z,ry,w,h,label(t,w,h,'#f4f2ea','#23282d'));
 // totem e insegna della metro
 {const [x,z]=[-69,-128];box(x,2.6,z,.35,5.2,.35,0,'#40464f');box(x,4.6,z,1.7,1.7,.3,.5,'#c7402d');const m=label('METRO',1.6,1.6,'#c7402d','#fff');for(const s of[0,Math.PI])plate(x+Math.sin(.5+s)*.17,4.6,z+Math.cos(.5+s)*.17,.5+s,1.6,1.6,m);posts.push([x,z,.4]);
  const c=VP(Vl/2-6,9.3),d=Math.atan2(-Vd[1],Vd[0]);plate(c[0],RH+.55,c[1],d,11,.95,label("CASSINA DE' PECCHI",11,.95,'#2f8f57','#fff'));const c2=VP(Vl/2+10,-9.3);plate(c2[0],RH+.55,c2[1],d+Math.PI,11,.95,label("CASSINA DE' PECCHI",11,.95,'#2f8f57','#fff'))}
-// bandiere davanti al Municipio
-[['#2f8f57','#ffffff','#c7402d'],['#23479a','#23479a','#23479a']].forEach((f,i)=>{const x=66+i*3.4,z=56-i*1.7;box(x,4.5,z,.12,9,.12,0,'#d9d9d9');f.forEach((c,j)=>box(x+.45+j*.75,8,z,.75,1.5,.05,0,c));posts.push([x,z,.25])});
 
 /* ---- alberi, lampioni, panchine, auto in sosta ---- */
 const free=(x,z,m)=>!nearRoad(x,z,m,7)&&!inPoly(x,z,W)&&!solids.some(s=>x>s.bb[0]-m&&x<s.bb[2]+m&&z>s.bb[1]-m&&z<s.bb[3]+m&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<m));
@@ -307,7 +305,10 @@ const treeSites=[...trees.map(([x,z])=>{
     width:.88+rnd()*.25,depth:.88+rnd()*.25,height:.94+rnd()*.15,
     leaf:new THREE.Color().setRGB(.72+rnd()*.47,.79+rnd()*.31,.68+rnd()*.52),
     wood:new THREE.Color().setRGB(.84+rnd()*.28,.95,.8+rnd()*.28)};
-}).filter(t=>!CEDARS.some(c=>Math.hypot(c[0]-t.x,c[1]-t.z)<6)),
+}).filter(t=>!CEDARS.some(c=>Math.hypot(c[0]-t.x,c[1]-t.z)<6)).filter(t=>{ // in piazza De Gasperi ci sono quelli veri
+  if(!PIAZZA.inside(t.x,t.z))return true;
+  posts.splice(posts.findIndex(p=>p[0]==t.x&&p[1]==t.z),1);return false;
+}),
 ...[...ROMA_TREES,...MAZZINI_TREES].map(([x,z,scale,model,c],i)=>{
   posts.push([x,z,.35]);
   return {x,z,scale,model,angle:i*1.7,width:1,depth:1,height:1,
@@ -322,8 +323,13 @@ const treeSites=[...trees.map(([x,z])=>{
   posts.push([x,z,.6]);
   return {x,z,scale,model:8,angle:i*2.1,width:1,depth:1,height:1,
     leaf:new THREE.Color(1,1,1),wood:new THREE.Color(.8,.78,.76)};
+}),
+...PIAZZA.trees.map(([x,z,scale,model,c=[1,1,1]],i)=>{
+  posts.push([x,z,model==8?.6:.35]);
+  return {x,z,scale,model,angle:i*2.3,width:1,depth:1,height:1,
+    leaf:new THREE.Color(...c),wood:new THREE.Color(.8,.78,.76)};
 })];
-MAP.roads.filter(r=>r.t<4&&!r.bare&&!r.giro).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(x,z,ry)=>{if(Math.abs(x)>450||Math.abs(z)>262||nearRoad(x,z,.2)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p)))return;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
+MAP.roads.filter(r=>r.t<4&&!r.bare&&!r.giro).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(x,z,ry)=>{if(Math.abs(x)>450||Math.abs(z)>262||nearRoad(x,z,.2)||PIAZZA.inside(x,z)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p)))return;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
 for(let i=0;i<7;i++){const t=(i+.5)/7,x=-31.5+t*63+3.4,z=-114.5+t*126.5-1.6;if(free(x,z,.6)){box(x,.48,z,.5,.08,1.8,.456,'#9a6a42');box(x+.25,.8,z-.1,.07,.45,1.8,.456,'#9a6a42');posts.push([x,z,.6])}}
 const CARC=['#a3201f','#eceeed','#27476f','#1b1d21','#8d9297','#e4e5e2','#565b61'];
 const PARKED=[],vacantBays=[]; // i modelli delle auto vengono scelti in drive.js
@@ -339,7 +345,7 @@ MAP.parking.forEach(p=>{const q=p.slice();let bi=0,bl=0;for(let i=1;i<q.length;i
 
 /* ---- mesh finali ---- */
 const toMesh=(b,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));return new THREE.Mesh(g,m)};
-furnishMazzini();placeSignals();furnishSigns();ROTATORIA.furnish();
+furnishMazzini();placeSignals();furnishSigns();ROTATORIA.furnish();PIAZZA.furnish();
 for(const [p,h]of rails){addSolid(p,h);solids.at(-1).yard=true}
 const surfaces={};
 // Le superfici più pesanti si dividono in riquadri, così fuori campo e fuori dall'ombra non si disegnano

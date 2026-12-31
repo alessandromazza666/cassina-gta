@@ -112,7 +112,7 @@ for(let i=0;i<40;i++){const l=look1(),mum=i%7==3;if(mum)Object.assign(l,{model:[
   const a=new Agent(person(l),false);if(mum){a.pram=makePram(['#2c3e55','#6d7a5c','#8a3f45','#4c4f57','#b08d57','#3f6470'][(i-3)/7]);a.sp=.95+i*.004}peds.push(a)}
 
 // gruppetti che chiacchierano: piazza, stazione, parco
-const chat=[];for(let [x,z] of[[70,52],[92,27],[-66,-121],[-3,-52],[31,38]]){for(let i=0,x0=x,z0=z;i<60&&!free(x,z,.9);i++){x=x0+(rnd()-.5)*(4+i*.3);z=z0+(rnd()-.5)*(4+i*.3)}if(!free(x,z,.9))continue;const a=rnd()*6.3;for(const s of[-1,1]){const g=person(look1());g.position.set(x+Math.cos(a)*s*.55,.1,z+Math.sin(a)*s*.55);g.position.y+=stepUp(g.position.x,g.position.z);g.rotation.y=Math.atan2(-Math.cos(a)*s,-Math.sin(a)*s);g.post=[g.position.x,g.position.z,.3];g.home=g.position.clone();g.home.h=g.rotation.y;posts.push(g.post);chat.push(g)}}
+const chat=[];for(let [x,z] of[[73.4,55.3],[92,27],[-66,-121],[-3,-52],[31,38]]){for(let i=0,x0=x,z0=z;i<60&&!free(x,z,.9);i++){x=x0+(rnd()-.5)*(4+i*.3);z=z0+(rnd()-.5)*(4+i*.3)}if(!free(x,z,.9))continue;const a=rnd()*6.3;for(const s of[-1,1]){const g=person(look1());g.position.set(x+Math.cos(a)*s*.55,.1,z+Math.sin(a)*s*.55);g.position.y+=stepUp(g.position.x,g.position.z);g.rotation.y=Math.atan2(-Math.cos(a)*s,-Math.sin(a)*s);g.post=[g.position.x,g.position.z,.3];g.home=g.position.clone();g.home.h=g.rotation.y;posts.push(g.post);chat.push(g)}}
 const crowd=peds.map(p=>p.m).concat(chat);
 const water=makeNaviglio(scene,W,CANAL,sky,SUN,[hero,...crowd]);
 

@@ -61,6 +61,7 @@ function parkInBay(v){
   park(v);
 }
 PARKED.forEach(([x,z,h])=>parkInBay(addCar(pickType(),x,z,h,pick(CARC))));
+PIAZZA.cars.forEach(([x,z,h,id,color])=>park(addCar(id,x,z,h,color))); // davanti al Municipio, fuori dal sorteggio
 
 let D=null;
 
