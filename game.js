@@ -176,9 +176,10 @@ cv.addEventListener('wheel',e=>{P.dist=Math.max(2.6,Math.min(11,P.dist+e.deltaY*
  $('run').onpointerdown=()=>{keys.run=!keys.run;$('run').style.background=keys.run?'#c7402d':''};$('jump').onpointerdown=()=>keys.jump=1;$('jump').onpointerup=$('jump').onpointercancel=()=>keys.jump=0;$('use').onclick=toggleCar;
  $('punch').onpointerdown=e=>{if(e.button===0)punch.press()};
  $('punch').onclick=e=>{if(e.detail===0)punch.press()}}
-if(matchMedia('(pointer:coarse)').matches){touch=true;$('help').textContent='Levetta a sinistra per camminare, trascina per guardarti intorno. Avvicinati a un passante e tocca Pugno.'}
+if(matchMedia('(pointer:coarse)').matches){touch=true;$('help').textContent='Levetta a sinistra per camminare, trascina per guardarti intorno. Avvicinati a un passante e tocca Pugno. Tocca la minimappa per salire sopra il paese e scendere dove vuoi.'}
 function begin(){on=true;document.body.classList.add('on');$('start').style.display='none';if(touch)document.body.classList.add('t');cv.focus();street=''}
 $('go').onclick=begin;
+$('alto').onclick=$('map').onclick=VOLO.rise;
 
 const say=(t=>s=>{
   $('msg').textContent=s;$('msg').style.opacity=1;document.body.classList.add('notice');
@@ -195,9 +196,9 @@ const camHit=(x,y,z)=>y<.25||solids.some(s=>y<s.h+.3&&x>s.bb[0]-.3&&x<s.bb[2]+.3
 const C={x:0,y:3,z:0,d:5};
 
 let street='',stT=0,nearT=0;
-function where(){let b=null;if(muni&&Math.hypot(P.x-82,P.z-42)<34)return['Piazza Alcide De Gasperi','Municipio'];if(lineNear(P.x,P.z,[V0,V1])[0]<17)return["Stazione Cassina de' Pecchi",'Metropolitana, linea 2'];if(inPoly(P.x,P.z,MAP.green[0].p))return['Il parco','Viale Papa Giovanni XXIII'];
-  for(const r of ALL_ROADS){if(r.n<0)continue;const d=lineNear(P.x,P.z,r.p)[0];if(d<14&&(!b||d<b[0]))b=[d,MAP.names[r.n]]}
-  let place="Cassina de' Pecchi",pd=START([P.x,P.z])?0:1e9;for(const [n,x,z]of COMUNE.places){const d=Math.hypot(P.x-x,P.z-z)*(n=="Sant'Agata Martesana"?.45:1);if(d<pd&&d<420){pd=d;place=n}}return b?[b[1],place]:null}
+function where(X=P.x,Z=P.z){let b=null;if(muni&&Math.hypot(X-82,Z-42)<34)return['Piazza Alcide De Gasperi','Municipio'];if(lineNear(X,Z,[V0,V1])[0]<17)return["Stazione Cassina de' Pecchi",'Metropolitana, linea 2'];if(inPoly(X,Z,MAP.green[0].p))return['Il parco','Viale Papa Giovanni XXIII'];
+  for(const r of ALL_ROADS){if(r.n<0)continue;const d=lineNear(X,Z,r.p)[0];if(d<14&&(!b||d<b[0]))b=[d,MAP.names[r.n]]}
+  let place="Cassina de' Pecchi",pd=START([X,Z])?0:1e9;for(const [n,x,z]of COMUNE.places){const d=Math.hypot(X-x,Z-z)*(n=="Sant'Agata Martesana"?.45:1);if(d<pd&&d<420){pd=d;place=n}}return b?[b[1],place]:null}
 
 let tick=0;
 function step(dt){
@@ -326,7 +327,7 @@ const pace=(()=>{
   tick.js=tick.gl=0; // tempo del processore: calcolo del gioco e invio del disegno
   return tick;
 })();
-let last=0,mt=0;function loop(t){if(window.NOLOOP)return;pace(t-last);const dt=Math.min(.05,(t-last)/1000||.016);last=t;const a=performance.now();step(dt);const b=performance.now();R.render(scene,cam);pace.js+=b-a;pace.gl+=performance.now()-b;if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
+let last=0,mt=0;function loop(t){if(window.NOLOOP||VOLO.still)return;pace(VOLO.flying?0:t-last);const dt=Math.min(.05,(t-last)/1000||.016);last=t;const a=performance.now();step(VOLO.time(dt));VOLO.view(dt);const b=performance.now();R.render(scene,cam);pace.js+=b-a;pace.gl+=performance.now()-b;if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
 if(!window.NOLOOP)requestAnimationFrame(loop);
 if(/[?&]prova/.test(location.search))document.head.append(Object.assign(document.createElement('script'),{src:'prova.js?v=4'}));
 // ripresa della posizione quando la pagina si aggiorna
