@@ -63,3 +63,9 @@ body.t #lv-spia{font-size:16px}@media(orientation:portrait){body.t #lv-spia{top:
 }
 @media(min-width:761px) and (max-height:560px){#lv-pan{width:300px;top:10px;left:10px;max-height:calc(100dvh - 20px)}#lv-carta{right:72px;bottom:26px;width:290px;max-height:calc(100dvh - 88px)}#lv-torna{top:10px}#lv-zoom{top:62px}}
 #lv-altri:empty{display:none}#lv-nomi .punto{background:var(--sun);color:var(--ink);text-shadow:none;font-size:16px;padding:1px 8px;border-radius:4px}
+/* altri dati: livelli-extra.js */
+#lv-extra h2{margin-top:14px}#lv-extra dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:10px 0}#lv-extra dd{margin:0;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.suolo s{display:inline-block;width:15px;height:15px;border-radius:3px;margin-right:8px;vertical-align:-2px}
+#lv-extra .pm{height:104px;position:relative}.pm i{background:#ea8a3c}.pm:after{content:"";position:absolute;left:0;right:0;bottom:calc(19px + 62px*var(--lim));border-top:2px dashed #fff}
+@media(max-width:760px){#livelli:not(.aperto) .solo-pc{display:none}#livelli #lv-extra h2{margin-top:8px}#lv-extra dl{margin:6px 0;gap:2px 12px}#livelli:not(.aperto) #lv-extra .suolo{display:flex;flex-wrap:wrap;gap:2px 5px;font-size:15px}#livelli:not(.aperto) .suolo dd{margin-right:9px}#livelli:not(.aperto) .suolo s{width:12px;height:12px;margin-right:5px}}
+#livelli:not(.dati) #lv-extra:not([hidden])~#lv-resto #lv-spiega{display:none}
