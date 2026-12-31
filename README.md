@@ -64,6 +64,14 @@ La carrozzeria si accartoccia dal lato colpito, i vetri si incrinano, i fari rot
 
 Le auto del traffico distrutte restano ferme in strada e ne arrivano altre da fuori vista. I relitti spariscono quando ti allontani. Non c'è incendio né esplosione. Soglie e danni sono inventati, non misurati.
 
+## Vista energia
+
+[`energia/`](https://alessandromazza666.github.io/cassina-gta/energia/) è una pagina a parte, senza collegamenti dal gioco e senza peso per il gioco: gli edifici del comune colorati per classe energetica, dagli attestati pubblici della Regione.
+
+Un attestato riguarda quasi sempre un solo appartamento, quindi la pagina e il file `energia/dati.js` contengono solo gruppi di almeno 3 attestati, e la ripartizione per classe solo da 5 in su. Sotto la soglia resta scritto che i dati sono pochi, non la classe. Se il civico è certo ma l'edificio no, il colore sta su uno spillo. Gli edifici senza attestati abbinati restano bianchi: niente stime.
+
+I dati si rigenerano con `tools/build-energia.py`, che elenca le fonti da scaricare. `energia/vista.js` disegna la scena solo quando cambia qualcosa.
+
 ## File
 
 - `index.html`: pagina, interfaccia, comandi touch
@@ -107,6 +115,8 @@ Fuori dal centro e dalle vie citate sono reali il tracciato delle strade, la pia
 Per tutto il resto, Municipio compreso, colori, facciate, balconi e altezza del Municipio sono inventati: vanno corretti con le foto.
 
 ## Crediti
+
+Vista energia: attestati [CENED+2](https://www.dati.lombardia.it/d/bbky-sde5) di Regione Lombardia (CC0); numeri civici ANNCSU e cartografia catastale dell'Agenzia delle Entrate (CC BY 4.0); sezioni di censimento 2011 Istat.
 
 Dati mappa © OpenStreetMap contributors, licenza ODbL (https://www.openstreetmap.org/copyright). Altezze degli edifici: [Database Geo-Topografico](https://www.geoportale.regione.lombardia.it/stato-database-topografici) di Regione Lombardia, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rielaborate: una sola altezza per edificio. Grafica 3D: three.js r160 (MIT). Fisica di guida e suono del motore adattati da [mini-gta-open-city](https://github.com/mail457/mini-gta-open-city), Copyright (c) 2026 MINI GTA — OPEN CITY contributors, licenza MIT: testo in `vendor/mini-gta/LICENSE`. Riferimenti visivi per via Roma, via Kennedy e l'alzaia: foto Mapillary di adirricor, giubar e marcuscalabresus, licenza [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Materiali: Poly Haven, CC0 (https://polyhaven.com): asphalt_04, sparse_grass, concrete_pavement, plastered_wall_03, brick_wall_006, clay_roof_tiles_02. Movimenti dei personaggi: Universal Animation Library (Standard) di Quaternius, CC0 (https://quaternius.com).
 

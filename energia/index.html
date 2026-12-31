@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Energia degli edifici, Cassina de' Pecchi</title>
+<meta name="description" content="Mappa 3D di Cassina de' Pecchi con gli edifici colorati per classe energetica, dagli attestati pubblici di Regione Lombardia.">
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#1d2a2e;--soft:#586a6f;--line:#cfd8d6;--paper:#fbfcfa;--land:#e6ebe6;--accent:#0b6170}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#d5dddb;color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input{font:inherit;color:inherit}
+#map{position:fixed;inset:0;touch-action:none;outline-offset:-3px}
+#map canvas{display:block}
+#names span{position:fixed;left:0;top:0;pointer-events:none;font-size:12.5px;font-weight:600;color:#33474c;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
+#names .via{font-weight:500;font-size:11.5px;color:#586a6f}
+.panel{position:fixed;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+#side{left:16px;top:16px;width:348px;max-height:calc(100dvh - 32px);overflow:auto;padding:18px 18px 14px}
+h1{font-size:20px;line-height:1.2;margin:0 0 6px;font-weight:700;text-wrap:balance}
+p{margin:0 0 10px}
+.soft{color:var(--soft);font-size:13px}
+form{display:flex;gap:6px;margin:12px 0 4px}
+input{flex:1;min-width:0;padding:9px 11px;border:1px solid #9fb0ae;border-radius:7px;background:#fff;font-size:16px}
+button{cursor:pointer;border:1px solid #9fb0ae;background:#fff;border-radius:7px;padding:9px 13px;min-height:44px}
+button:focus-visible,input:focus-visible,summary:focus-visible,#map:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+#msg{min-height:20px;margin-bottom:8px}
+#scala{display:grid;gap:2px;margin:4px 0 8px}
+#scala button{display:grid;grid-template-columns:34px 1fr 44px;align-items:center;gap:8px;border:0;background:none;padding:0 4px 0 0;min-height:27px;text-align:left;border-radius:5px}
+#scala button:hover{background:#eef2ef}
+#scala button[aria-pressed=true]{background:#dfe9e7}
+#scala b{display:block;text-align:center;border-radius:4px;line-height:23px;font-size:13px}
+#scala i{display:block;height:9px;border-radius:0 3px 3px 0;min-width:1px}
+#scala em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+.key{display:grid;grid-template-columns:18px 1fr;gap:5px 8px;font-size:13px;margin:10px 0;align-items:center}
+.key s{width:16px;height:16px;border-radius:3px;border:1px solid #0002}
+.key s.dot{border-radius:50%}
+details{border-top:1px solid var(--line);padding:4px 0}
+summary{cursor:pointer;padding:9px 0;font-weight:600}
+details li{margin-bottom:7px}details ul{padding-left:18px;margin:0 0 8px;font-size:13.5px}
+a{color:var(--accent)}
+#card{right:16px;bottom:44px;width:330px;padding:16px;display:none}
+#card h2{font-size:17px;margin:0 40px 8px 0;line-height:1.25}
+#card .x{position:absolute;right:6px;top:6px;border:0;background:none;width:44px;height:44px;padding:0;font-size:22px;line-height:1}
+#card .big{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+#card .big b{font-size:26px;line-height:52px;min-width:58px;text-align:center;border-radius:7px}
+#bars{display:flex;align-items:flex-end;gap:3px;height:92px;margin:12px 0 8px}
+#bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px;height:100%;font-variant-numeric:tabular-nums}
+#bars i{width:100%;border-radius:3px 3px 0 0}
+#view{right:16px;top:16px;display:flex;flex-direction:column;border:0;background:none;gap:6px}
+#view button{width:44px;padding:0;font-size:19px;background:var(--paper)}
+#src{position:fixed;right:0;bottom:0;background:#fbfcfae6;font-size:11px;padding:3px 8px;max-width:100vw;border-radius:6px 0 0 0}
+#open{display:none}
+#err{position:fixed;inset:auto 16px 60px;text-align:center}
+@media(max-width:760px){
+ #side{left:0;right:0;top:auto;bottom:0;width:auto;max-height:min(74dvh,640px);border-radius:14px 14px 0 0;padding:6px 16px calc(14px + env(safe-area-inset-bottom));border-width:1px 0 0}
+ #open{display:flex;width:100%;border:0;background:none;padding:6px 0;justify-content:space-between;align-items:center;text-align:left;font-weight:700;font-size:16px}
+ #open::after{content:"Apri";font-weight:500;font-size:14px;color:var(--accent)}
+ #side.up #open::after{content:"Chiudi"}
+ #side:not(.up)>:not(#open):not(form):not(#msg){display:none}
+ #side h1{display:none}#side form{margin:2px 0}#side:not(.up) #msg:empty{display:none}
+ #card{left:8px;right:8px;width:auto;bottom:calc(8px + env(safe-area-inset-bottom));max-height:62dvh;overflow:auto}
+ body.card #side{display:none}
+ #src{bottom:auto;top:0;left:0;right:auto;border-radius:0 0 6px 0;font-size:10px;max-width:calc(100vw - 70px)}
+}
+</style>
+</head>
+<body>
+<div id="map" tabindex="0" role="application" aria-label="Mappa 3D di Cassina de' Pecchi. Frecce per spostarti, più e meno per lo zoom. Per consultare un indirizzo usa la ricerca."></div>
+<div id="names" aria-hidden="true"></div>
+<main id="side" class="panel">
+ <button id="open" type="button" aria-expanded="false">Energia degli edifici</button>
+ <h1>Quanto consumano gli edifici di Cassina</h1>
+ <p id="lead"></p>
+ <form id="find"><input id="q" list="vie" autocomplete="off" enterkeyhint="search" aria-label="Cerca un indirizzo" placeholder="Es. Viale Trieste 7"><datalist id="vie"></datalist><button>Cerca</button></form>
+ <div id="msg" class="soft" role="status"></div>
+ <p class="soft">Attestati per classe in tutto il comune. Tocca una classe per isolarla sulla mappa.</p>
+ <div id="scala"></div>
+ <div class="key">
+  <s style="background:#8d989a"></s><span>Meno di 3 attestati: la classe non si mostra</span>
+  <s style="background:#f3f4f1"></s><span>Nessun attestato abbinato</span>
+  <s class="dot" style="background:#e0a21b"></s><span>Civico certo, edificio no: colorato il punto, non il palazzo</span>
+ </div>
+ <details><summary>Come leggere questi dati</summary><ul id="note"></ul></details>
+ <details><summary>Fonti</summary><ul>
+  <li>Attestati: <a href="https://www.dati.lombardia.it/d/bbky-sde5">CENED+2, Regione Lombardia</a>, CC0.</li>
+  <li>Numeri civici: <a href="https://anncsu.open.agenziaentrate.gov.it/">ANNCSU</a>, Agenzia delle Entrate e Istat, CC BY 4.0, e OpenStreetMap.</li>
+  <li>Edifici e strade: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL.</li>
+  <li>Altezze: <a href="https://www.geoportale.regione.lombardia.it/stato-database-topografici">Database Geo-Topografico, Regione Lombardia</a>, CC BY 4.0, rielaborate.</li>
+  <li>Controllo delle posizioni: <a href="https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/consultazione-cartografia-catastale/servizio-consultazione-cartografia">cartografia catastale</a>, Agenzia delle Entrate, CC BY 4.0, e sezioni di censimento 2011, Istat.</li></ul></details>
+</main>
+<section id="card" class="panel" aria-live="polite"></section>
+<div id="view" class="panel"><button type="button" id="in" aria-label="Ingrandisci">+</button><button type="button" id="out" aria-label="Riduci">−</button><button type="button" id="home" aria-label="Torna alla vista iniziale">⌂</button></div>
+<div id="src">© OpenStreetMap · Regione Lombardia · ANNCSU</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script src="dati.js"></script>
+<script type="module" src="vista.js"></script>
+</body>
+</html>
