@@ -7,7 +7,7 @@ const LIVELLI=(()=>{
   const phone=()=>innerWidth<=760;
 
   /* ---- pagina ---- */
-  document.head.append(el('link',{rel:'stylesheet',href:'livelli.css?v=1'}));
+  document.head.append(el('link',{rel:'stylesheet',href:'livelli.css?v=extra'}));
   const root=el('div',{id:'livelli'},`
    <div id="lv-nomi" aria-hidden="true"></div>
    <div id="lv-qui" class="segno" hidden><svg viewBox="-20 -20 40 40"><path d="M0-16 11 12 0 6-11 12z" fill="#ffd23f" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Sei qui</b></div>
@@ -17,8 +17,8 @@ const LIVELLI=(()=>{
     <p id="lv-msg" role="status"></p>
     <h2>Colora i palazzi</h2>
     <div class="scelte" id="lv-temi"></div><div class="scelte piccole" id="lv-voci"></div>
-    <div id="lv-scala"></div>
-    <button type="button" id="lv-altro" aria-expanded="false">Spiegazioni, piene e fonti</button>
+    <div id="lv-scala"></div><div id="lv-extra" hidden></div>
+    <button type="button" id="lv-altro" aria-expanded="false">Altri dati, piene e fonti</button>
     <div id="lv-resto"><p id="lv-spiega"></p>
      <h2 id="lv-altri-t" hidden>Altri dati</h2><div class="scelte" id="lv-altri"></div>
      <h2>Piene del Molgora</h2><div class="scelte piccole" id="lv-piene"></div><p id="lv-acqua" role="status"></p>
@@ -108,16 +108,18 @@ const LIVELLI=(()=>{
   const zoneAt=(x,z)=>Z.findIndex(q=>within(x,z,q.p));
 
   function paint(){
-    const lit=theme>0||flood>0;TINTE.paint(i=>colourOf(i));
-    const air=VOLO.k>0,q=TEMI[theme];FOTO.mode.y=(theme?.72:flood?.35:0)*(air?1:.4);
+    const lit=theme>0||flood>0,other=extra.find(o=>o.on);TINTE.paint(i=>colourOf(i));
+    const air=VOLO.k>0,q=TEMI[theme];ground=extra.some(o=>o.on&&o.terra);FOTO.mode.y=(theme||ground?.72:flood?.35:0)*(air?1:.4);
+    for(const o of extra)if(o.on)o.vedi?.(air);
     area.forEach((m,i)=>{m.visible=air&&!!q.voci;if(m.visible)m.material.color.set(zoneColour(Z[i]))});if(lines)lines.visible=air&&!!q.voci;
     for(const y in water)for(const m of water[y])m.visible=air&&+y===flood;
     if(ring){const p=sel&&sel.zone>=0&&q.voci?Z[sel.zone].p:null;ring.visible=air&&!!p;if(p){const v=[];for(const g of p)for(const r of g){const w=pairs(r);w.forEach((a,i)=>{const b=w[(i+1)%w.length];v.push(a[0],1.5,a[1],b[0],1.5,b[1])})}ring.geometry.dispose();ring.geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(v,3))}}
     const C=new THREE.Color();pinned.forEach(m=>m.visible=theme===1);
     if(theme===1&&pinned.length){pins.forEach((g,i)=>pinned[0].setColorAt(i,C.set(only>=0&&g.m!==only?'#b9c0bd':COL[g.m])));pinned[0].instanceColor.needsUpdate=true}
-    pill.hidden=!lit||VOLO.k>0;
+    pill.hidden=!(lit||other)||VOLO.k>0;
     if(lit)pill.innerHTML=`<span>${theme?esc(q.id==='energia'?'Classe energetica':q.n+': '+q.voci[voice].n.toLowerCase()):'Piena da '+flood+' anni'}</span>${theme?`<i>${(theme===1?COL:q.col).map(c=>`<b style="background:${c}"></b>`).join('')}</i>`:''}<button type="button">Spegni</button>`;
-    if(lit)pill.lastElementChild.onclick=()=>{rise(0);choose(0)};
+    else if(other)pill.innerHTML=`<span>${esc(other.nome)}</span><button type="button">Spegni</button>`;
+    if(lit||other)pill.lastElementChild.onclick=()=>{for(const o of extra)if(o.on)o.set(false);rise(0);choose(0)};
     VOLO.redraw();
   }
 
@@ -127,7 +129,7 @@ const LIVELLI=(()=>{
   const badge=i=>`<b class="cl" style="background:${COL[i]};color:${DARK(i)}">${CL[i]}</b>`;
   function choose(t,v=0){
     if(t&&!S){load().then(()=>S&&choose(t,v));$('lv-msg').textContent='Carico i dati…';return}
-    theme=t;voice=v;only=-1;const q=TEMI[t],w=q.voci&&q.voci[v];press($('lv-temi'),t);
+    if(t)bare();theme=t;voice=v;only=-1;const q=TEMI[t],w=q.voci&&q.voci[v];press($('lv-temi'),t);
     row($('lv-voci'),q.voci?q.voci.map(o=>o.n):[],i=>choose(t,i));press($('lv-voci'),v);
     if(t===1)classes();else $('lv-scala').innerHTML=w?`<div class="fasce">${q.col.map((c,i)=>`<span><i style="background:${c}"></i>${i?i<4?w.at[i-1]+'–'+w.at[i]+w.u:w.at[3]+w.u+'+':'<'+w.at[0]+w.u}</span>`).join('')}</div>`:'';
     $('lv-spiega').innerHTML=t===1?lead():w?w.t()+' In grigio scuro le zone con troppo pochi dati, in chiaro quelle senza.':'Palazzi, tetti e strade come nel gioco. Scegli un dato per colorarli.';
@@ -143,14 +145,14 @@ const LIVELLI=(()=>{
   }
   function rise(k){
     if(k&&!S){load().then(()=>S&&rise(k));return}
-    flood=YEARS[k];press($('lv-piene'),k);const a=k&&S.acqua[flood];
+    if(k)bare();flood=YEARS[k];press($('lv-piene'),k);const a=k&&S.acqua[flood];
     $('lv-acqua').innerHTML=a?`${WORD[flood]} Può coprire <strong>${num(Math.round(a.ha))} ettari, il ${pct(a.ha,S.ettari)}% del comune</strong>, ${a.edifici?`e raggiungere <strong>${num(a.edifici)} costruzioni</strong>, in blu: case, capannoni, stalle, vasche.`:'e non raggiunge costruzioni.'}`:'Scegli ogni quanti anni, in media, si ripete la piena.';
     calm();paint();
     if(k&&VOLO.k===1){const q=S.acqua[500].p.flatMap(p=>pairs(p[0])),[a,b,c,d]=box2(q);VOLO.go({x:(a+c)/2,z:(b+d)/2,d:Math.hypot(c-a,d-b)*(phone()?1.2:.8)})}
   }
   row($('lv-temi'),TEMI.map(t=>t.n),i=>choose(i));press($('lv-temi'),0);row($('lv-piene'),['Spento','10 anni','100 anni','500 anni'],rise);press($('lv-piene'),0);
   $('lv-spiega').textContent='Palazzi, tetti e strade come nel gioco. Scegli un dato per colorarli.';$('lv-acqua').textContent='Scegli ogni quanti anni, in media, si ripete la piena.';
-  $('lv-altro').onclick=()=>{const u=root.classList.toggle('aperto');$('lv-altro').setAttribute('aria-expanded',u);$('lv-altro').textContent=u?'Chiudi le spiegazioni':'Spiegazioni, piene e fonti'};
+  $('lv-altro').onclick=()=>{const u=root.classList.toggle('aperto');$('lv-altro').setAttribute('aria-expanded',u);$('lv-altro').textContent=u?'Chiudi':'Altri dati, piene e fonti'};
   $('lv-piu').onclick=()=>VOLO.zoom(.68);$('lv-meno').onclick=()=>VOLO.zoom(1.47);$('lv-casa').onclick=()=>{close();VOLO.home()};$('lv-torna').onclick=()=>VOLO.fall();
 
   function ready(){
@@ -166,14 +168,21 @@ const LIVELLI=(()=>{
      `Dati elaborati il ${day(E.fatto)} e il ${day(S.fatto)}.`].map(t=>`<li>${t}</li>`).join('');
   }
 
-  /* ---- livelli a punti aggiunti da altri file ---- */
+  /* ---- livelli aggiunti da altri file ---- */
   // LIVELLI.aggiungi({nome, punti:[{x,z,nome,scheda}], accendi, spegni}): un interruttore nel pannello; acceso, ogni punto
   // ha la sua etichetta sulla città e toccandolo si apre la scheda (HTML già sicuro, o funzione che lo restituisce).
-  // accendi e spegni sono facoltativi, per chi disegna anche altro nella scena: poi chiamare VOLO.redraw()
-  const extra=[];
+  // Il resto è facoltativo, per chi disegna anche altro nella scena: accendi(riquadro) e spegni(), dove riquadro è lo spazio
+  // nel pannello per comandi e legenda; vedi(inVolo) a ogni ridisegno; qui(x,z) aggiunge una riga alla scheda del punto
+  // toccato; terra:true se colora il suolo, e allora non sta insieme a temi e piene. Dopo ogni cambiamento VOLO.redraw().
+  // Un livello aggiunto alla volta.
+  const extra=[],bare=()=>{for(const o of extra)if(o.on&&o.terra)o.set(false)};
   function aggiungi(q){
-    const b=el('button',{type:'button',textContent:q.nome});b.setAttribute('aria-pressed',false);$('lv-altri').append(b);$('lv-altri-t').hidden=false;
-    const o={...q,punti:q.punti||[],on:false,set(on){o.on=on;b.setAttribute('aria-pressed',on);for(const p of o.punti)if(p.el)p.el.hidden=true;if(sel&&sel.extra&&!on)close();(on?q.accendi:q.spegni)?.();calm();VOLO.redraw()}};
+    const b=el('button',{type:'button',textContent:q.nome}),box=$('lv-extra');b.setAttribute('aria-pressed',false);$('lv-altri').append(b);$('lv-altri-t').hidden=false;
+    const o={...q,punti:q.punti||[],on:false,set(on){
+      if(on===o.on)return;
+      if(on){for(const p of extra)if(p!==o)p.set(false);if(o.terra){if(theme)choose(0);if(flood)rise(0)}}
+      o.on=on;b.setAttribute('aria-pressed',on);for(const p of o.punti)if(p.el)p.el.hidden=true;if(sel&&sel.extra&&!on)close();
+      box.innerHTML='';box.hidden=!on;if(on){if(root.classList.contains('aperto'))$('lv-altro').click();o.accendi?.(box);$('lv-pan').scrollTop=0}else o.spegni?.();if(sel)card();calm();paint()}};
     b.onclick=()=>o.set(!o.on);extra.push(o);return o;
   }
 
@@ -197,7 +206,7 @@ const LIVELLI=(()=>{
     const {x,z,e,g}=sel;to=VOLO.spot(x,z,facing());const w=where(x,z),far=to?Math.hypot(to.x-x,to.z-z):0;
     const y=flood&&S?(e>=0?S.piena[e]:[10,100,500].find(y=>within(x,z,S.acqua[y].p))||0):null;
     c.innerHTML=`<button class="x" type="button" aria-label="Chiudi la scheda">×</button><h2>${esc(own?own.nome:g?g.a:e!==-1||sel.house?(to&&to.name?'Edificio in '+to.name:'Edificio'):w?w[0]:to&&to.name?'Vicino a '+to.name:'Punto scelto')}</h2>`+
-     (own?typeof own.scheda=='function'?own.scheda():own.scheda||'':theme===1?energyCard(g,e):theme?zoneCard(sel.zone):'')+(y!==null?`<p class="acqua">${e>=0?'Questo edificio':'Questo punto'} ${y?`può essere raggiunto da una piena del Molgora di quelle che tornano in media ogni ${y} anni.`:'sta fuori dalle aree allagabili del Molgora.'}</p>`:'')+
+     (own?typeof own.scheda=='function'?own.scheda():own.scheda||'':theme===1?energyCard(g,e):theme?zoneCard(sel.zone):'')+(own?'':extra.map(o=>o.on&&o.qui?o.qui(x,z)||'':'').join(''))+(y!==null?`<p class="acqua">${e>=0?'Questo edificio':'Questo punto'} ${y?`può essere raggiunto da una piena del Molgora di quelle che tornano in media ogni ${y} anni.`:'sta fuori dalle aree allagabili del Molgora.'}</p>`:'')+
      (to?`<button type="button" id="lv-scendi">${D?'Vai qui in auto':'Scendi qui'}</button>${far>25?`<p><small>Si arriva a ${num(Math.round(far/5)*5)} metri dal punto scelto${to.name?', in '+esc(to.name):''}.</small></p>`:''}`:'');
     c.scrollTop=0;c.querySelector('.x').onclick=()=>close();const b=$('lv-scendi');if(b)b.onclick=()=>VOLO.fall(to);
   }
@@ -206,7 +215,7 @@ const LIVELLI=(()=>{
   const flatten=(x,y,z)=>{V.set(x,y,z).project(cam);return V.z<1&&V.z>-1?[(V.x+1)/2*innerWidth,(1-V.y)/2*innerHeight]:null};
   // il raggio scende dalla quota dei tetti a terra: il primo palazzo che incontra è quello toccato
   function tap(X,Y){
-    for(const o of extra)if(o.on)for(const p of o.punti){const q=flatten(p.x,8,p.z);if(q&&Math.abs(q[0]-X)<Math.max(24,p.nome.length*4)&&Math.abs(q[1]-Y)<22)return select(p.x,p.z,-1,null,p)}
+    for(const o of extra)if(o.on)for(const p of o.punti){const q=p.at;if(q&&Math.abs(q[0]-X)<Math.max(24,p.nome.length*4)&&Math.abs(q[1]-Y)<(p.moved?13:22))return select(p.x,p.z,-1,null,p)}
     if(theme===1){let b=24,hit=null;for(const g of pins){const q=flatten(g.p[0]/10,PIN,g.p[1]/10);if(!q)continue;const d=Math.hypot(q[0]-X,q[1]-Y);if(d<b){b=d;hit=g}}if(hit)return select(hit.p[0]/10,hit.p[1]/10,-1,hit)}
     const {dir,t,x,z}=VOLO.ground(X,Y),p=cam.position,from=dir.y<0?Math.max(0,(p.y-45)/-dir.y):0;
     for(let s=from;s<t;s+=.8){const a=p.x+dir.x*s,b=p.z+dir.z*s,h=p.y+dir.y*s,q=VOLO.near(a,b).find(q=>h<q.h&&inPoly(a,b,q.p));
@@ -235,7 +244,10 @@ const LIVELLI=(()=>{
   function draw(){
     const d=VOLO.look.d,used=[],me=flatten(P.x,1,P.z);if(me&&!api.civic)used.push([me[0],me[1]+8,36],[me[0],me[1]+26,36]);
     for(const o of extra)if(o.on)for(const p of o.punti){const q=flatten(p.x,8,p.z),w=p.nome.length*4+10;
-      if(!p.el){p.el=el('span',{className:'punto',textContent:p.nome});$('lv-nomi').append(p.el)}p.el.hidden=!q;if(q){used.push([q[0],q[1],w]);p.el.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`}}
+      if(!p.el){p.el=el('span',{className:'punto',textContent:p.nome});$('lv-nomi').append(p.el)}p.el.hidden=!q;p.at=q;p.moved=false;if(q){
+        // due etichette vicine: la seconda sale
+        for(const r of o.punti){if(r===p)break;if(r.at&&Math.abs(r.at[1]-q[1])<25&&Math.abs(r.at[0]-q[0])<(r.nome.length+p.nome.length)*4+16){q[1]=r.at[1]-26;p.moved=r.moved=true}}
+        used.push([q[0],q[1],w]);p.el.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`}}
     for(const n of tags){let yes=n.c?d<750&&d>45:d>200;if(yes){const q=flatten(n.x,n.c?1:14,n.z),w=n.t.length*3.7+8;yes=!!q&&q[0]>w&&q[0]<innerWidth-w&&q[1]>10&&q[1]<innerHeight-14&&!used.some(u=>Math.abs(u[0]-q[0])<u[2]+w&&Math.abs(u[1]-q[1])<20);
       if(yes){used.push([q[0],q[1],w]);if(!n.el){n.el=el('span',{className:n.c,textContent:n.t});$('lv-nomi').append(n.el)}n.el.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`}}if(n.el)n.el.hidden=!yes}
     const a=flatten(P.x,1,P.z),b=a&&flatten(P.x+Math.sin(P.h)*4,1,P.z+Math.cos(P.h)*4),h=$('lv-qui');h.hidden=!a||api.civic;if(a){h.style.transform=`translate(${a[0]}px,${a[1]}px)`;if(b)h.firstElementChild.style.transform=`rotate(${Math.atan2(b[0]-a[0],a[1]-b[1])}rad)`}
@@ -243,7 +255,7 @@ const LIVELLI=(()=>{
   }
   const show=()=>{root.classList.add('su');paint()},hide=()=>{root.classList.remove('su');sel=null;card();requestAnimationFrame(()=>requestAnimationFrame(paint))};
 
-  const api={load,match:i=>of?of[i]:-1,flood:rise,show,hide,draw,tap,close,choose,paint,civic:false,aggiungi,get lit(){return lit()},get theme(){return TEMI[theme].id}};
+  const api={load,match:i=>of?of[i]:-1,flood:rise,show,hide,draw,tap,close,choose,paint,civic:false,aggiungi,select,get lit(){return lit()},get theme(){return TEMI[theme].id}};
   return api;
 })();
 // Arrivo da un collegamento alla mappa: ?strato=energia, abitanti, riscaldamento o piene. Si parte in volo, con i dati

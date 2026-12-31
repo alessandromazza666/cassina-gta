@@ -76,7 +76,9 @@ Le auto del traffico distrutte restano ferme in strada e ne arrivano altre da fu
 
 Energia, abitanti, riscaldamento e piene del Molgora si accendono nella vista dall'alto e colorano gli stessi palazzi del gioco, anche scendendo in strada. Per aprirli da un collegamento: `?strato=energia`, `abitanti`, `riscaldamento` o `piene`. Le vecchie pagine `energia/` e `strati/` portano lì.
 
-`tinte.js` dà a ogni edificio un numero (`numbered` in `world.js`) e un colore letto dai materiali. `livelli.js` abbina gli edifici dei dati a quelli del gioco confrontando le piante. Altri file possono aggiungere punti con `LIVELLI.aggiungi`, descritto nel codice.
+`tinte.js` dà a ogni edificio un numero (`numbered` in `world.js`) e un colore letto dai materiali. `livelli.js` abbina gli edifici dei dati a quelli del gioco confrontando le piante. Altri file possono aggiungere livelli con `LIVELLI.aggiungi`, descritto nel codice.
+
+Sotto "Altri dati" ci sono l'uso del suolo nel 1954, 1999, 2012 e 2024, le farmacie con i negozi medi, e aria e meteo (`livelli-extra.js`). Le centraline più vicine stanno fuori Cassina, a Pioltello e Caponago, ed è scritto nel pannello: i valori dell'ora si chiedono alla Regione dal browser, solo quando si apre quel livello. Le posizioni di farmacie e negozi sono corrette a mano, perché l'archivio regionale ne sbaglia due di oltre 700 metri; lo script si ferma se l'archivio cambia. Collegamenti diretti: `?strato=suolo`, `negozi` o `aria`.
 
 ### Energia
 
@@ -129,6 +131,7 @@ I dati si rigenerano con `tools/build-strati.py`, da rilanciare ogni volta che c
 - `volo.js`: telecamera libera dall'alto fino alla strada e discesa in un altro punto
 - `lontano.js`: tutto il comune in versione leggera, per la vista dall'alto
 - `tinte.js`: colore di ogni edificio secondo i dati accesi
+- `livelli-extra.js` e `livelli-dati.js`: uso del suolo, farmacie e negozi, aria e meteo; i dati si rigenerano con `tools/build-livelli.py`
 - `livelli.js` e `livelli.css`: pannello, ricerca, schede e livelli di dati; i dati stanno in `energia/dati.js` e `strati/dati.js`
 - `game.js`: giocatore, telecamera, traffico, passanti, treni, minimappa
 

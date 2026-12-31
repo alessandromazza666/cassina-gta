@@ -82,5 +82,5 @@ far=lambda lat,lon:round(math.dist(game(lon,lat),game(9.363051,45.5203))/1000,1)
 out={'fatto':now.isoformat(),'ettari':round(BOUND.area/1e4,1),'suolo':SUOLO,'farmacie':FARM,'negozi':NEG,
  'aria':{'nome':'Pioltello Limito','km':far(45.48363242,9.32736196),'anni':dict(sorted(ARIA.items())),'ora':{'no2':5534,'o3':5717}},
  'meteo':{'nome':'Caponago','km':far(45.55743938,9.38509974),'ora':{'t':22590,'pioggia':22589}}}
-js='// Uso del suolo: Regione Lombardia, DUSAF, CC BY 4.0. Farmacie, negozi, aria: Regione Lombardia e ARPA. Posizioni: OpenStreetMap (ODbL) e ANNCSU. Generato da tools/build-livelli.py; metri.\nconst LIVELLI='+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n'
+js='// Uso del suolo: Regione Lombardia, DUSAF, CC BY 4.0. Farmacie, negozi, aria: Regione Lombardia e ARPA. Posizioni: OpenStreetMap (ODbL) e ANNCSU. Generato da tools/build-livelli.py; metri.\nconst DATI_LIVELLI='+json.dumps(out,ensure_ascii=False,separators=(',',':'))+';\n'
 open(HERE+'/../livelli-dati.js','w',encoding='utf8').write(js)
