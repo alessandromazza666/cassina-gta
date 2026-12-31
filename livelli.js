@@ -7,7 +7,7 @@ const LIVELLI=(()=>{
   const phone=()=>innerWidth<=760;
 
   /* ---- pagina ---- */
-  document.head.append(el('link',{rel:'stylesheet',href:'livelli.css?v=bug2'}));
+  document.head.append(el('link',{rel:'stylesheet',href:'livelli.css?v=scie'}));
   const root=el('div',{id:'livelli'},`
    <div id="lv-nomi" aria-hidden="true"></div>
    <div id="lv-qui" class="segno" hidden><svg viewBox="-20 -20 40 40"><path d="M0-16 11 12 0 6-11 12z" fill="#ffd23f" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Sei qui</b></div>
@@ -175,7 +175,8 @@ const LIVELLI=(()=>{
   // nel pannello per comandi e legenda; vedi(inVolo) a ogni ridisegno; qui(x,z) aggiunge una riga alla scheda del punto
   // toccato; terra:true se colora il suolo, e allora non sta insieme a temi e piene. Dopo ogni cambiamento VOLO.redraw().
   // leggero:true se non è un dato sulla città: in strada restano passanti e traffico. Un punto con mobile:true si sposta
-  // da solo e fa da segno al posto dello spillo; quando sparisce, LIVELLI.lost(punto).
+  // da solo, può avere una quota y e fa da segno al posto dello spillo; quando sparisce, LIVELLI.lost(punto).
+  // disegna(flatten) dopo le etichette, a ogni ridisegno in volo.
   // Un livello aggiunto alla volta.
   const extra=[],bare=()=>{for(const o of extra)if(o.on&&o.terra)o.set(false)};
   function aggiungi(q){
@@ -205,7 +206,7 @@ const LIVELLI=(()=>{
   const facing=()=>Math.atan2(-Math.sin(VOLO.look.az),-Math.cos(VOLO.look.az));
   function card(){
     const c=$('lv-carta'),own=sel&&sel.extra;c.hidden=!sel;root.classList.toggle('scheda',!!sel);to=null;if(!sel)return;
-    const {x,z,e,g}=sel;to=VOLO.spot(x,z,facing());const w=where(x,z),far=to?Math.hypot(to.x-x,to.z-z):0;
+    const {x,z,e,g}=sel;to=own&&own.mobile?null:VOLO.spot(x,z,facing());const w=where(x,z),far=to?Math.hypot(to.x-x,to.z-z):0;
     const y=flood&&S?(e>=0?S.piena[e]:[10,100,500].find(y=>within(x,z,S.acqua[y].p))||0):null;
     c.innerHTML=`<button class="x" type="button" aria-label="Chiudi la scheda">×</button><h2>${esc(own?own.nome:g?g.a:e!==-1||sel.house?(to&&to.name?'Edificio in '+to.name:'Edificio'):w?w[0]:to&&to.name?'Vicino a '+to.name:'Punto scelto')}</h2>`+
      (own?typeof own.scheda=='function'?own.scheda():own.scheda||'':theme===1?energyCard(g,e):theme?zoneCard(sel.zone):'')+(own?'':extra.map(o=>o.on&&o.qui?o.qui(x,z)||'':'').join(''))+(y!==null?`<p class="acqua">${e>=0?'Questo edificio':'Questo punto'} ${y?`può essere raggiunto da una piena del Molgora di quelle che tornano in media ogni ${y} anni.`:'sta fuori dalle aree allagabili del Molgora.'}</p>`:'')+
@@ -245,16 +246,17 @@ const LIVELLI=(()=>{
   const tags=[...VOLO.places.map(([t,x,z])=>({t,x,z,c:''})),...Object.entries(ways).filter(([n,p])=>p.length>1&&!VOLO.places.some(q=>q[0]===n)).map(([t])=>{let best=null,most=0;for(const r of ALL_ROADS)if(r.n>=0&&MAP.names[r.n]===t){let l=0;for(let i=1;i<r.p.length;i++)l+=Math.hypot(r.p[i][0]-r.p[i-1][0],r.p[i][1]-r.p[i-1][1]);if(l>most){most=l;const i=r.p.length>>1;best=[(r.p[i][0]+r.p[i-1][0])/2,(r.p[i][1]+r.p[i-1][1])/2]}}return{t,l:most,x:best[0],z:best[1],c:'via'}}).sort((a,b)=>b.l-a.l)];
   function draw(){
     const d=VOLO.look.d,used=[],me=flatten(P.x,1,P.z);if(me&&!api.civic)used.push([me[0],me[1]+8,36],[me[0],me[1]+26,36]);
-    for(const o of extra)if(o.on)for(const p of o.punti){const q=flatten(p.x,8,p.z),w=p.nome.length*4+10;
+    for(const o of extra)if(o.on)for(const p of o.punti){const q=flatten(p.x,p.y??8,p.z),w=p.nome.length*4+10;
       if(!p.el){p.el=el('span',{className:'punto',textContent:p.nome});$('lv-nomi').append(p.el)}p.el.hidden=!q;p.at=q;p.moved=false;if(q){
         // due etichette vicine: la seconda sale
         for(const r of o.punti){if(r===p)break;if(r.at&&Math.abs(r.at[1]-q[1])<25&&Math.abs(r.at[0]-q[0])<(r.nome.length+p.nome.length)*4+16){q[1]=r.at[1]-26;p.moved=r.moved=true}}
         used.push([q[0],q[1],w]);if(p.mobile)used.push([q[0],q[1]+24,w]);p.el.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`}}
-    for(const n of tags){let yes=n.c?d<750&&d>45:d>200;if(yes){const q=flatten(n.x,n.c?1:14,n.z),w=n.t.length*3.7+8;yes=!!q&&q[0]>w&&q[0]<tela.w-w&&q[1]>10&&q[1]<tela.h-14&&!used.some(u=>Math.abs(u[0]-q[0])<u[2]+w&&Math.abs(u[1]-q[1])<20);
+    for(const n of tags){let yes=n.c?d<750&&d>45:d>200&&d<9000;if(yes){const q=flatten(n.x,n.c?1:14,n.z),w=n.t.length*3.7+8;yes=!!q&&q[0]>w&&q[0]<tela.w-w&&q[1]>10&&q[1]<tela.h-14&&!used.some(u=>Math.abs(u[0]-q[0])<u[2]+w&&Math.abs(u[1]-q[1])<20);
       if(yes){used.push([q[0],q[1],w]);if(!n.el){n.el=el('span',{className:n.c,textContent:n.t});$('lv-nomi').append(n.el)}n.el.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`}}if(n.el)n.el.hidden=!yes}
     const a=flatten(P.x,1,P.z),b=a&&flatten(P.x+Math.sin(P.h)*4,1,P.z+Math.cos(P.h)*4),h=$('lv-qui');h.hidden=!a||api.civic;if(a){h.style.transform=`translate(${a[0]}px,${a[1]}px)`;if(b)h.firstElementChild.style.transform=`rotate(${Math.atan2(b[0]-a[0],a[1]-b[1])}rad)`}
     if(sel&&sel.extra&&sel.extra.mobile){sel.x=sel.extra.x;sel.z=sel.extra.z}
     const c=sel&&flatten(sel.x,1,sel.z),m=$('lv-meta');m.hidden=!c||!!(sel.extra&&sel.extra.mobile);if(c)m.style.transform=`translate(${c[0]}px,${c[1]}px)`;
+    for(const o of extra)if(o.on)o.disegna?.(flatten);
   }
   const show=()=>{root.classList.add('su');paint()},hide=()=>{root.classList.remove('su');sel=null;card();requestAnimationFrame(()=>requestAnimationFrame(paint))};
 

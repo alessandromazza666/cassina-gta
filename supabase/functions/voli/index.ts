@@ -18,7 +18,7 @@ async function chiedi() {
       .filter((a: any) => Number.isFinite(a.lat) && Number.isFinite(a.lon) && Number.isFinite(a.gs) && Number.isFinite(a.track) &&
         a.alt_baro !== 'ground' && Number.isFinite(a.alt_geom ?? a.alt_baro) && (a.seen_pos ?? 0) < 30)
       .map((a: any) => ({
-        id: a.hex, volo: (a.flight ?? '').trim(), tipo: a.desc ?? a.t ?? '', cat: a.category ?? '',
+        id: a.hex, volo: (a.flight ?? '').trim(), tipo: a.desc ?? a.t ?? '', sigla: a.t ?? '', cat: a.category ?? '',
         lat: a.lat, lon: a.lon, piedi: a.alt_geom ?? a.alt_baro, gps: a.alt_geom != null,
         nodi: a.gs, rotta: a.track, gira: a.track_rate ?? 0, sale: a.geom_rate ?? a.baro_rate ?? 0,
         eta: Math.round((a.seen_pos ?? 0) * 1000),

@@ -70,5 +70,7 @@ body.t #lv-spia{font-size:16px}@media(orientation:portrait){body.t #lv-spia{top:
 @media(max-width:760px) and (orientation:portrait),(max-width:500px){#livelli:not(.aperto) .solo-pc{display:none}#livelli #lv-extra h2{margin-top:8px}#lv-extra dl{margin:6px 0;gap:2px 12px}#livelli:not(.aperto) #lv-extra .suolo{display:flex;flex-wrap:wrap;gap:2px 5px;font-size:15px}#livelli:not(.aperto) .suolo dd{margin-right:9px}#livelli:not(.aperto) .suolo s{width:12px;height:12px;margin-right:5px}}
 #livelli:not(.dati) #lv-extra:not([hidden])~#lv-resto #lv-spiega{display:none}
 /* aerei: voli.js */
-#lv-nomi .aereo{background:none;padding:0;color:#fff;text-align:center;line-height:1;text-shadow:0 1px 2px #1d2433,0 0 7px #1d2433,0 0 3px #1d2433}.aereo svg{display:block;width:44px;height:44px;margin:0 auto 1px}.aereo path{fill:#fff;stroke:#1d2433;stroke-width:1.6}
-#livelli #lx-su{width:100%;background:var(--sun);color:var(--ink);font-weight:800;margin-bottom:8px}#lx-voli dd small{font-weight:500}
+#lv-voli{position:absolute;inset:0;width:100%;height:100%}
+#lv-nomi .aereo{background:none;padding:0;color:#fff;line-height:1;text-shadow:0 1px 2px #1d2433,0 0 7px #1d2433,0 0 3px #1d2433}
+#livelli .sole{width:100%;background:var(--sun);color:var(--ink);font-weight:800;font-size:20px;margin:4px 0 8px}#lx-voli dd small{font-weight:500}
+#livelli #lx-segni{display:flex;gap:4px 16px;flex-wrap:wrap;margin:9px 0;font-size:16px}#lx-segni i{display:inline-block;width:26px;border-top:4px solid var(--sun);margin-right:7px;vertical-align:4px}#lx-segni span+span i{border-top:4px dotted #fff}
