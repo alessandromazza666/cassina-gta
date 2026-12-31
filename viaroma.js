@@ -5,7 +5,8 @@
 // I due tratti che l'estratto OSM non aveva: dal cartello di Cassina a est al distributore a ovest
 const ROMA_EAST=[[456,-70],[400,-43.5],[359,-24],[318,-5],[276,16],[256,26],[228,42],[212,53.5]];
 const ROMA_WEST=[[9.5,156.5],[-15,160.5],[-45,166],[-84,175],[-120,183.5],[-161,192],[-207,201],[-242,208.5],[-300,220],[-354,232.5],[-409,244.5],[-455,254.5]];
-for(const p of[ROMA_WEST,ROMA_EAST])MAP.roads.push({t:1,n:MAP.names.indexOf('Via Roma'),p});
+// a est la strada finisce dove comincia la rotatoria di via Trieste
+for(const p of[ROMA_WEST,[...ROMA_EAST.slice(0,6),ROTATORIA.EAST]])MAP.roads.push({t:1,n:MAP.names.indexOf('Via Roma'),p});
 const ROMA_AXIS=[...ROMA_EAST,[186,64.5],[135.5,93.5],[69.5,131],[35.5,147.5],...ROMA_WEST];
 // Fin dove si può andare: il centro del paese, più una fascia lungo via Roma
 function townLimit(x,z){
@@ -369,5 +370,6 @@ const ROMA_TREES=[[34,-8.3,.62,2,PLUM],[27,-8.3,.66,4,PLUM],[20,-8.3,.6,1,PLUM],
   [-298,-15,1.1,8,PINE],[-400,-14,1,3,GREEN],[-411,-13,1.1,6,GREEN],[-422,-14,1,1,GREEN],[-434,-13,1.1,4,GREEN],[-446,-14,1.05,2,GREEN],
   // verso est: cedri a nord, ippocastani e prato a sud
   [396,13,1.25,8,PINE],[385,12,1.35,8,PINE],[373,13,1.2,3,GREEN],[362,12,1.3,8,PINE],[351,13,1.2,6,GREEN],[341,12,1.15,8,PINE],[329,13,1.1,8,PINE],[284,11.5,.8,5,GREEN],
-  [450,-14,1.2,8,PINE],[430,-13,1.3,8,PINE],[394,-18,1.1,8,PINE],[384,-17,1.1,5,GREEN],[320,-15,1.2,0,GREEN],[311,-17,1.15,3,GREEN],[292,-19,1,1,GREEN],[281,-15,1,4,GREEN],[270,-20,1.1,2,GREEN],[262,-13,.9,7,GREEN],[238,-33,1.2,8,PINE],[226,-33,1.1,8,PINE],[205,-15,1,5,GREEN]]
+  [450,-14,1.2,8,PINE],[430,-13,1.3,8,PINE],[394,-18,1.1,8,PINE],[384,-17,1.1,5,GREEN],[320,-15,1.2,0,GREEN],[311,-17,1.15,3,GREEN],[292,-19,1,1,GREEN],[281,-15,1,4,GREEN],[270,-20,1.1,2,GREEN],[262,-13,.9,7,GREEN], // qui le foto del 2020 mostravano un altro cedro: oggi c'è la rotatoria
+  [226,-33,1.1,8,PINE],[205,-15,1,5,GREEN]]
   .map(([x,o,s,m,c])=>[...romaAt(x,o),s,m,c]);

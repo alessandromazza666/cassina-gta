@@ -19,7 +19,8 @@ const SIDEWALK=(()=>{
 
   // Quadrato di lato size con l'angolo in x, z. Rende i passi che posano la superficie: chi carica
   // un riquadro li esegue uno per fotogramma, il centro tutti insieme.
-  function build(key,x,z,size,roads,buildings,parking,crossings){
+  // raised: isole da rialzare per intero, anche dove sono più larghe di un marciapiede.
+  function build(key,x,z,size,roads,buildings,parking,crossings,raised=[]){
     X0=x-EDGE*STEP;Z0=z-EDGE*STEP;NX=NZ=Math.round(size/STEP)+2*EDGE+1;drops=crossings;
     const car=new Float32Array(NX*NZ).fill(99),out=new Float32Array(NX*NZ).fill(-99),wall=new Float32Array(NX*NZ).fill(99);
     // Il campo si calcola a gruppi di strade e di edifici, un gruppo per fotogramma
@@ -36,6 +37,7 @@ const SIDEWALK=(()=>{
       box2(b.p,7,(n,x,z)=>{if(out[n]<-7)return;const d=Math.max(0,-inside(x,z,b.p));if(d<wall[n])wall[n]=d})});
     step(()=>{field=new Float32Array(NX*NZ);
     for(let n=0;n<field.length;n++)field[n]=Math.min(car[n],Math.max(out[n],6-car[n]-wall[n]));
+    for(const p of raised)box2(p,1,(n,x,z)=>{if(inPoly(x,z,p))field[n]=car[n]});
     for(const p of parking)box2(p,3,(n,x,z)=>{field[n]=Math.min(field[n],-inside(x,z,p))});
     // Chiudi i buchi di una cella dove si incontrano strada, muro e larghezza minima
     for(let pass=0;pass<2;pass++){const fill=[];

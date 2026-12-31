@@ -205,7 +205,7 @@ MAP.parking.forEach((g,i)=>flat(g,.06+i*.0015,'#77767c'));
 const RW={1:9,2:7,3:6.5,4:4.5,5:6,6:2.6,7:2.8};
 MAP.roads.push(...COMUNE_CORE.roads);
 MAP.roads=MAP.roads.filter((r,i)=>!MAP.roads.some((q,j)=>j<i&&JSON.stringify(q.p)==JSON.stringify(r.p)));
-MAP.roads.forEach(r=>{r.w=MAP.names[r.n]=='Viale Papa Giovanni XXIII'?5:androne(r)?3.5:RW[r.t];if(androne(r))r.bare=true});
+MAP.roads.forEach(r=>{r.w=MAP.names[r.n]=='Viale Papa Giovanni XXIII'?5:androne(r)?3.5:r.size||RW[r.t];if(androne(r))r.bare=true});
 // la piazza: lastricato chiaro attorno al Municipio e all'aiuola
 const muni=MAP.buildings.find(b=>b.t=='M');
 flat([[52,64],[104,40],[116,62],[62,90]],.085,'#d9b79a','ground',[],2);
@@ -213,7 +213,7 @@ MAP.roads.filter(r=>r.t==7).forEach(r=>ribbon(r.p,r.w,.095,TRACK));
 MAP.roads.filter(r=>r.t==6).forEach(r=>ribbon(r.p,r.w,.105,'#b5694f'));
 MAP.roads.filter(r=>r.t==4).forEach(r=>ribbon(r.p,r.w,.115,'#6a6a72'));
 MAP.roads.filter(r=>r.t<4).forEach(r=>ribbon(r.p,r.w,.125,'#565862'));
-MAP.roads.filter(r=>r.t<3).forEach(r=>along(r.p,7,0,(x,z,ry)=>{const c=Math.sin(ry),s=Math.cos(ry);flat([[x-c*1.5-s*.08,z-s*1.5+c*.08],[x+c*1.5-s*.08,z+s*1.5+c*.08],[x+c*1.5+s*.08,z+s*1.5-c*.08],[x-c*1.5+s*.08,z-s*1.5-c*.08]],.15,'#f4f1e6')}));
+MAP.roads.filter(r=>r.t<3&&!r.giro).forEach(r=>along(r.p,7,0,(x,z,ry)=>{const c=Math.sin(ry),s=Math.cos(ry);flat([[x-c*1.5-s*.08,z-s*1.5+c*.08],[x+c*1.5-s*.08,z+s*1.5+c*.08],[x+c*1.5+s*.08,z+s*1.5-c*.08],[x-c*1.5+s*.08,z-s*1.5-c*.08]],.15,'#f4f1e6')}));
 // strisce pedonali alle due estremità del viale
 const viale=MAP.roads.filter(r=>MAP.names[r.n]=='Viale Papa Giovanni XXIII');
 const crossings=[]; // punti in cui il cordolo scende al livello della strada
@@ -234,7 +234,7 @@ mats.walk=new THREE.MeshLambertMaterial({map:tex(256,256,g=>{g.fillStyle='#a09d9
   let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5200;i++){g.fillStyle=r()<.5?'#0000001c':'#ffffff1f';g.fillRect(r()*256,r()*256,2,2)}})});
 mats.curb=new THREE.MeshLambertMaterial({vertexColors:true});
 for(const c of COMUNE_CORE.crossings)stripes(c,crossings);
-SIDEWALK.build('centro',-450,-450,900,MAP.roads,[...MAP.buildings,...COMUNE_CORE.buildings],[...MAP.parking,...COMUNE_CORE.parking],crossings).forEach(f=>f());
+SIDEWALK.build('centro',-450,-450,900,MAP.roads,[...MAP.buildings,...COMUNE_CORE.buildings],[...MAP.parking,...COMUNE_CORE.parking],crossings,[ROTATORIA.island]).forEach(f=>f());
 
 /* ---- metropolitana: viadotto, terrapieni, stazione ---- */
 const TA=[[-342.5,-76.5],[-285.5,-87],[-227.5,-101],[-173,-117.5],[-104,-141.5],[57.5,-200],[444,-338.5]];
@@ -285,7 +285,7 @@ wallSign(80,40,'MUNICIPIO',9,1.3,4.1,'#f3eee2','#7a2f22',muni);
 // attività presenti su OSM, con insegne generiche (niente marchi)
 for(const [x,z,t,bg] of[[-44,-97,'GELATERIA','#e2688a'],[-97,-90,'PANETTERIA','#b9772d'],[88,3,'BAR','#c7402d'],[62,123,'BAR','#2b5f93'],[215,31,'PUB','#2f5d3a'],[187,46,'PIZZERIA','#c7402d'],[40,76,'MACELLERIA','#a33131'],[47,92,'PANIFICIO','#b9772d'],[59,65,'BANCA','#23557a'],[53,101,'EDICOLA','#d98a1f'],[49,152,'FRUTTA E VERDURA','#3f8b4a'],[-193,138,'POSTE','#d9b21f'],[-88,-148,'TABACCHI','#23365e']])wallSign(x,z,t,4,.75,3.35,bg,'#fff');
 // targhe delle vie
-const done={};MAP.roads.forEach(r=>{if(r.n<0||r.t>3)return;const nm=MAP.names[r.n];for(const e of[0,1]){const a=e?r.p.at(-1):r.p[0],b=e?r.p.at(-2):r.p[1];if((done[nm]||0)>=3||Math.abs(a[0])>290||Math.abs(a[1])>225)continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<14)continue;const dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,o=r.w/2+1.7;let x=a[0]+dx*9-dz*o,z=a[1]+dz*9+dx*o;if(nearRoad(x,z,.3)||solids.some(s=>inPoly(x,z,s.p)))continue;done[nm]=(done[nm]||0)+1;
+const done={};MAP.roads.forEach(r=>{if(r.n<0||r.t>3||r.giro)return;const nm=MAP.names[r.n];for(const e of[0,1]){const a=e?r.p.at(-1):r.p[0],b=e?r.p.at(-2):r.p[1];if((done[nm]||0)>=3||Math.abs(a[0])>290||Math.abs(a[1])>225)continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<14)continue;const dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,o=r.w/2+1.7;let x=a[0]+dx*9-dz*o,z=a[1]+dz*9+dx*o;if(nearRoad(x,z,.3)||solids.some(s=>inPoly(x,z,s.p)))continue;done[nm]=(done[nm]||0)+1;
   box(x,1.45,z,.1,2.9,.1,0,'#6b7078');posts.push([x,z,.15]);const w=Math.max(1.8,nm.length*.115),ry=Math.atan2(dx,dz),m=label(nm,w,.42,'#f6f3ea','#1f3f86',96);plate(x+dx*.07,2.7,z+dz*.07,ry,w,.42,m);plate(x-dx*.07,2.7,z-dz*.07,ry+Math.PI,w,.42,m)}});
 for(const [x,y,z,ry,w,h,t]of SIGNS)plate(x,y,z,ry,w,h,label(t,w,h,'#f4f2ea','#23282d'));
 // totem e insegna della metro
@@ -323,7 +323,7 @@ const treeSites=[...trees.map(([x,z])=>{
   return {x,z,scale,model:8,angle:i*2.1,width:1,depth:1,height:1,
     leaf:new THREE.Color(1,1,1),wood:new THREE.Color(.8,.78,.76)};
 })];
-MAP.roads.filter(r=>r.t<4&&!r.bare).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(x,z,ry)=>{if(Math.abs(x)>450||Math.abs(z)>262||nearRoad(x,z,.2)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p)))return;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
+MAP.roads.filter(r=>r.t<4&&!r.bare&&!r.giro).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(x,z,ry)=>{if(Math.abs(x)>450||Math.abs(z)>262||nearRoad(x,z,.2)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p)))return;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
 for(let i=0;i<7;i++){const t=(i+.5)/7,x=-31.5+t*63+3.4,z=-114.5+t*126.5-1.6;if(free(x,z,.6)){box(x,.48,z,.5,.08,1.8,.456,'#9a6a42');box(x+.25,.8,z-.1,.07,.45,1.8,.456,'#9a6a42');posts.push([x,z,.6])}}
 const CARC=['#a3201f','#eceeed','#27476f','#1b1d21','#8d9297','#e4e5e2','#565b61'];
 const PARKED=[],vacantBays=[]; // i modelli delle auto vengono scelti in drive.js
@@ -339,7 +339,7 @@ MAP.parking.forEach(p=>{const q=p.slice();let bi=0,bl=0;for(let i=1;i<q.length;i
 
 /* ---- mesh finali ---- */
 const toMesh=(b,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));return new THREE.Mesh(g,m)};
-furnishMazzini();placeSignals();furnishSigns();
+furnishMazzini();placeSignals();furnishSigns();ROTATORIA.furnish();
 for(const [p,h]of rails){addSolid(p,h);solids.at(-1).yard=true}
 const surfaces={};
 // Le superfici più pesanti si dividono in riquadri, così fuori campo e fuori dall'ombra non si disegnano

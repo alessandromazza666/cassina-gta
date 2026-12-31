@@ -29,6 +29,10 @@ const driver=(()=>{
   }
   // Agli incroci: se le due traiettorie si toccano entro due secondi, precedenza a destra
   function junction(ag,dt,fx,fz){
+    // In rotatoria vale un'altra regola: chi è dentro passa, chi entra aspetta alla linea
+    if(ag.e.giro){const d=ROTATORIA.dist(ag.x,ag.z),late=ag.gave>15; // dopo una lunga attesa non si aspetta più chi nell'anello è fermo
+      const wait=ag.e.giro=='entra'&&d>16.5&&d<20.5&&(cars.some(o=>o!==ag&&o.e.giro!='esce'&&!(late&&o.v<.5)&&ROTATORIA.busy(ag.e.arm,o.x,o.z,o.e.giro=='entra'?16.5:undefined))||D&&!(late&&Math.abs(D.speed)<.5)&&ROTATORIA.busy(ag.e.arm,D.x,D.z));
+      ag.gave=wait?Math.max(0,ag.gave||0)+dt:0;return wait}
     let give=false;const v=Math.max(ag.v,ag.sp*.55);
     for(const o of cars){
       if(o===ag)continue;const rx=o.x-ag.x,rz=o.z-ag.z;if(rx*rx+rz*rz>324)continue;
@@ -64,7 +68,7 @@ const driver=(()=>{
   function giveBack(ag,dt,fx,fz){
     const front=(o,far)=>{const dx=o.x-ag.x,dz=o.z-ag.z,f=dx*fx+dz*fz;return f>0&&f<far&&Math.abs(dx*fz-dz*fx)<2.1};
     const tail=o=>{const dx=o.x-ag.x,dz=o.z-ag.z,f=dx*fx+dz*fz;return f<0&&f>-7&&Math.abs(dx*fz-dz*fx)<2};
-    const blocked=cars.some(o=>o!==ag&&tail(o))||D&&tail(D)||fleet.some(v=>v.solid&&tail(v))||peds.some(p=>!p.dead&&tail(p))||!D&&tail(P)||ag.t<.6;
+    const blocked=cars.some(o=>o!==ag&&tail(o))||D&&tail(D)||fleet.some(v=>v.solid&&tail(v))||peds.some(p=>!p.dead&&tail(p))||!D&&tail(P)||ag.t<.6||ag.e.giro;
     if(ag.back>0){ag.back-=dt;if(blocked)ag.back=0;else ag.t-=1.9*dt;ag.lane+=clampN(LANE-ag.lane,-.5*dt,.5*dt);return true}
     if(ag.still>4&&!blocked&&!(ag.halt>0)){
       const o=cars.find(o=>o!==ag&&o.still>1.5&&!(o.back>0)&&!(o.halt>0)&&Math.cos(o.h-ag.h)<(ag.still>12?.75:-.6)&&front(o,12));

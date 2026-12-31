@@ -36,9 +36,13 @@ const node=p=>{const a=Math.floor(p[0]/2),b=Math.floor(p[1]/2);
 const ALL_ROADS=[...MAP.roads.filter(r=>!COMUNE_CORE.roads.includes(r)),...COMUNE_ROADS],joints=[];
 for(const r of COMUNE_ROADS)if(r.t<4)joints.push(r.p[0],r.p.at(-1));
 const withJoints=r=>{if(COMUNE_ROADS.includes(r))return r.p;const out=[r.p[0]];for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i];joints.map(q=>[segNear(q[0],q[1],a,b),q]).filter(([d])=>d[0]<1&&d[3]>.001&&d[3]<.999).sort((u,v)=>u[0][3]-v[0][3]).forEach(([,q])=>out.push(q));out.push(b)}return out};
-ALL_ROADS.filter(r=>r.t<4&&!androne(r)).forEach(r=>{const p=withJoints(r);for(let i=1;i<p.length;i++){const a=node(p[i-1]),b=node(p[i]);if(a!=b){adj[a].push({b,w:r.w,bare:r.bare});adj[b].push({b:a,w:r.w,bare:r.bare})}}});
+// foot: tratto solo per chi cammina (controsenso delle strade a senso unico, marciapiedi della rotatoria)
+ALL_ROADS.filter(r=>r.t<4&&!androne(r)&&!r.giro).forEach(r=>{const p=withJoints(r);for(let i=1;i<p.length;i++){const a=node(p[i-1]),b=node(p[i]);if(a!=b){adj[a].push({b,w:r.w,bare:r.bare});adj[b].push({b:a,w:r.w,bare:r.bare,foot:r.oneway})}}});
+for(const {a,b,...l}of ROTATORIA.lanes)adj[node(a)].push({b:node(b),w:7,bare:true,...l});
+for(const p of ROTATORIA.paths)for(let i=1;i<p.length;i++){const a=node(p[i-1]),b=node(p[i]);for(const [u,v]of[[a,b],[b,a]])adj[u].push({b:v,w:-1.6,foot:true})}
+const ways=(n,car)=>adj[n].filter(e=>car?!e.foot:!e.bare),starts=(n,car)=>ways(n,car).filter(e=>!e.giro&&e.w>0); // starts: dove si può comparire, mai in rotatoria
 const IN=n=>n.ok,START=([x,z])=>Math.abs(x)<285&&z>-222&&z<212;
-class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;this.panic=0;this.sp=car?6.5+rnd()*2.5:1+rnd()*.45;this.v=this.sp;this.side=rnd()<.5?-1:1;let a;do a=Math.floor(rnd()*nodes.length);while(!START(nodes[a])||!adj[a].length);this.a=a;this.e=pick(adj[a]);this.t=rnd()*this.len();const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2]}
+class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;this.panic=0;this.sp=car?6.5+rnd()*2.5:1+rnd()*.45;this.v=this.sp;this.side=rnd()<.5?-1:1;let a;do a=Math.floor(rnd()*nodes.length);while(!START(nodes[a])||!starts(a,car).length);this.a=a;this.e=pick(starts(a,car));this.t=rnd()*this.len();const q=this.at();this.x=q[0];this.z=q[1];this.h=q[2]}
   // Chi resta lontano dal giocatore ricompare su una strada vicina, fuori dalla sua vista
   recycle(P,around){
     const d=Math.hypot(this.x-P.x,this.z-P.z),behind=((this.x-P.x)*Math.sin(P.yaw)+(this.z-P.z)*Math.cos(P.yaw))/d<-.2,
@@ -46,7 +50,7 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;
       far=this.car?this.still>25&&(behind&&d>60||d>170)||this.still>40&&(behind&&d>20||d>90)?d:300:this.dead?105:130;if(d<far)return;
     for(let i=0;i<6&&around.length;i++){const a=around[Math.floor(Math.random()*around.length)],n=nodes[a],dx=n[0]-P.x,dz=n[1]-P.z,l=Math.hypot(dx,dz),front=(dx*Math.sin(P.yaw)+dz*Math.cos(P.yaw))/l>.3;
       if(l<(this.car?front?170:60:front?75:25)||l>(this.car?280:far-20))continue;
-      const e=adj[a].filter(q=>IN(nodes[q.b])&&(this.car||!q.bare));if(!e.length)continue;
+      const e=starts(a,this.car).filter(q=>IN(nodes[q.b]));if(!e.length)continue;
       
       const e1=e[Math.floor(Math.random()*e.length)],k=Math.random()*.8,m=nodes[e1.b],X=n[0]+(m[0]-n[0])*k,Z=n[1]+(m[1]-n[1])*k;
       if(this.car&&(cars.some(o=>o!=this&&Math.hypot(o.x-X,o.z-Z)<14)||inTheWay.list.some(o=>Math.hypot(o.x-X,o.z-Z)<19)))continue;
@@ -83,7 +87,7 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;
     }
     if(this.car){const chk=(x,z,r)=>{const dx=x-this.x,dz=z-this.z,f=dx*fx+dz*fz,s=Math.abs(dx*fz-dz*fx);if(f>0&&f<r&&s<1.7)go=0};if(signals.holds(this.x,this.z,fx,fz))go=0;if(D)chk(D.x,D.z,10);for(const o of cars)if(o!=this&&Math.cos(o.h-this.h)>(this.creep>0?.9:.3))chk(o.x,o.z,8);
       const k=overtake(this,dt);if(k<1){go=Math.min(go,this.sp*k);if(this.v>go)hard=Math.max(hard,4)}
-      if(damage.hp(this.m)<45)go*=.65;
+      if(damage.hp(this.m)<45)go*=.65;if(this.e.giro)go=Math.min(go,5.5);
       if(driver.junction(this,dt,fx,fz))go=0;
       const danger=driver.brake(this,fx,fz);
       if(danger===2)go=0;else if(danger)go=Math.min(go,1.1);
@@ -96,7 +100,9 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;
       this.force=this.still>12&&!wait?9:Math.max(0,(this.force||0)-(this.v>.3?dt:0));
       this.still=this.v<.3?(this.still||0)+dt:0}
     if(!this.cross){this.v+=(go-this.v)*Math.min(1,dt*(this.car?(hard<0?0:go>=this.v?1.5:(go?hard:6)):6));this.t+=this.v*dt}
-    while(this.t>this.len()){this.t-=this.len();const from=this.a;this.a=this.e.b;let c=adj[this.a].filter(e=>e.b!=from&&IN(nodes[e.b])&&(this.car||!e.bare));if(!c.length){c=adj[this.a].filter(e=>e.b==from);this.side*=-1}this.e=pick(c)}
+    while(this.t>this.len()){this.t-=this.len();const from=this.a;this.a=this.e.b;const out=this.e;
+      // chi esce dalla rotatoria non ci rientra subito dallo stesso ramo
+      let c=ways(this.a,this.car).filter(e=>e.b!=from&&IN(nodes[e.b])&&!(e.giro=='entra'&&out.giro=='esce'&&e.arm==out.arm));if(!c.length){c=adj[this.a].filter(e=>e.b==from);this.side*=-1}this.e=pick(c)}
     const q=this.at(),k=1-Math.exp(-dt*(this.car?3.2:this.cross?14:2.5));if(this.car&&this.v>.4)q[2]-=Math.atan2(this.drift||0,Math.max(2,this.v));this.x+=(q[0]-this.x)*k;this.z+=(q[1]-this.z)*k;let d=q[2]-this.h;d=Math.atan2(Math.sin(d),Math.cos(d));this.h+=d*k;if(!this.car){dodge(this,dt);this.up=(this.up||0)+(stepUp(this.x,this.z)-(this.up||0))*Math.min(1,dt*12);this.m.position.set(this.x,.12+this.up,this.z);this.m.rotation.y=this.h}else updateTrafficCar(this,go,dt)}}
 const cars=[],peds=[],signals=makeSignals(scene);
 const SK=['#e2b08c','#c98d66','#8a5a3c','#f0c8a4'];
@@ -212,7 +218,7 @@ function step(dt){
   const lim=townLimit(P.x,P.z);if(lim[0]!=P.x||lim[1]!=P.z){P.x=lim[0];P.z=lim[1];say("Qui finisce il comune di Cassina de' Pecchi.")}
   const gr=P.y<=0;if(gr&&keys.jump&&on)P.vy=5.4;P.vy-=15*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y==0)P.vy=Math.max(0,P.vy);}
   signals.update(dt);TOWN.update(P.x,P.z);sosta.update(dt,P.x,P.z);inTheWay.update(dt);surprise.update(dt);
-  if((nearT-=dt)<0){nearT=1.2;const ring=[];nodes.forEach((n,i)=>{if(n.ok&&Math.abs(n[0]-P.x)<300&&Math.abs(n[1]-P.z)<300&&adj[i].length)ring.push(i)});for(const a of[...cars,...peds])if(!a.m.recoil)a.recycle(P,ring)}
+  if((nearT-=dt)<0){nearT=1.2;const ring=[];nodes.forEach((n,i)=>{if(n.ok&&Math.abs(n[0]-P.x)<300&&Math.abs(n[1]-P.z)<300&&(starts(i,true).length||starts(i).length))ring.push(i)});for(const a of[...cars,...peds])if(!a.m.recoil)a.recycle(P,ring)}
   for(const c of cars)c.step(dt,P);
   driver.update();
   for(const p of peds)if(!p.m.recoil&&!p.dead)p.step(dt,P);
@@ -293,7 +299,7 @@ for(let i=0;i<9;i++){const a=new Agent(null,true);a.m=addCar(pickType(),a.x,a.z,
  if(riverStart)Object.assign(P,riverStart);
  TOWN.update(P.x,P.z,150);sosta.plan();sosta.update(0,P.x,P.z,true);collide(P,.42);inTheWay.update(1);
  // chi del traffico partirebbe dentro una fila di auto ferme parte da un'altra strada
- for(const c of cars)for(let i=0;i<40&&inTheWay.list.some(o=>Math.hypot(o.x-c.x,o.z-c.z)<19);i++){let a;do a=Math.floor(Math.random()*nodes.length);while(!START(nodes[a])||!adj[a].length);c.a=a;c.e=adj[a][0];c.t=Math.random()*c.len()*.8;const q=c.at();c.x=c.m.x=q[0];c.z=c.m.z=q[1];c.h=c.m.h=q[2]}}
+ for(const c of cars)for(let i=0;i<40&&inTheWay.list.some(o=>Math.hypot(o.x-c.x,o.z-c.z)<19);i++){let a;do a=Math.floor(Math.random()*nodes.length);while(!START(nodes[a])||!starts(a,true).length);c.a=a;c.e=starts(a,true)[0];c.t=Math.random()*c.len()*.8;const q=c.at();c.x=c.m.x=q[0];c.z=c.m.z=q[1];c.h=c.m.h=q[2]}}
 // Se il dispositivo non regge, si abbassa la nitidezza un gradino alla volta; se avanza margine, risale.
 // Aprendo il gioco con ?fps in fondo all'indirizzo si leggono fotogrammi al secondo e nitidezza in uso.
 const pace=(()=>{
