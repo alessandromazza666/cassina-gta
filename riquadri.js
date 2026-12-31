@@ -31,17 +31,19 @@ const TOWN=(()=>{
   }
   const roofed=(p,H,wall,tile,depth)=>roofOver(p,H,{strip:p.length!=4,depth,tile,wall});
   function building(b){
+    // Altezza misurata dalla Regione dove c'è (b.m). I piani letti nelle foto restano, se tornano con la misura
     const {p,kind,id}=b,s=id%9973,real=SEEN[id],of=a=>a[s%a.length];
-    if(real||kind==0||kind==1||kind==7){
-      const [fl,style,color]=real||(kind==0?[b.fl,'villa',of(HOME)]:kind==7?[b.fl,...FLATS[5+s%3]]:[b.fl,...of(FLATS)]);
-      raise({p,t:''},0,{fl,style,color,own:true,seed:s+1,rail:style=='brick'?'#d9cdb8':['#a65f3f','#54504c','#e9e4d6'][s%3],pitch:TILES[s%3]});return}
-    if(kind==2){const H=5.5+s%3*1.2;hall(p,H,'shed'+(id==BLUE?'#e6e8ea':of(SHED)),8);flat(p,H+.02,'#a7a8a4','solid');
+    if(real||kind==0||kind==1||kind==7||kind==8&&b.m>4.5){
+      const meas=storeys(b.m,real&&real[0]);
+      const [fl,style,color]=real||(kind==8?[meas.fl,'villa',of(HOME)]:kind==0&&b.fl<4?[b.fl,'villa',of(HOME)]:kind==7?[b.fl,...FLATS[5+s%3]]:[b.fl,...of(FLATS)]);
+      raise({p,t:''},0,{fl,style,color,own:true,seed:s+1,rail:style=='brick'?'#d9cdb8':['#a65f3f','#54504c','#e9e4d6'][s%3],pitch:TILES[s%3]},meas);return}
+    if(kind==2){const H=b.m||5.5+s%3*1.2;hall(p,H,'shed'+(id==BLUE?'#e6e8ea':of(SHED)),8);flat(p,H+.02,'#a7a8a4','solid');
       p.forEach((a,j)=>{const c=p[(j+1)%p.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);box((a[0]+c[0])/2,H+.1,(a[1]+c[1])/2,l+.3,id==BLUE?2.4:.6,.3,-Math.atan2(c[1]-a[1],c[0]-a[0]),id==BLUE?'#2860a8':'#8d9397')});return}
-    if(kind==3){const H=6.2,c=of(FARM);hall(p,H,'cascina'+c,7);roofed(p,H,c,TILES[s%3],9);return}
-    if(kind==4){const H=b.size>250?11:6;hall(p,H,'chiesa'+CHURCH,6);roofed(p,H,CHURCH,TILES[0],14);return}
+    if(kind==3){const H=b.m||6.2,c=of(FARM);hall(p,H,'cascina'+c,7);roofed(p,H,c,TILES[s%3],9);return}
+    if(kind==4){const H=b.m||(b.size>250?11:6);hall(p,H,'chiesa'+CHURCH,6);roofed(p,H,CHURCH,TILES[0],14);return}
     if(kind==5){slab(p,4.4,4.8,'#d5d7d6');p.forEach(a=>{const x=a[0]+(b.c[0]-a[0])*.08,z=a[1]+(b.c[1]-a[1])*.08;box(x,2.2,z,.3,4.4,.3,0,'#9aa0a3');tilePosts.push([x,z,.3])});return}
     if(kind==6){const r=Math.sqrt(b.size/Math.PI),q=[];for(let i=0;i<14;i++)q.push([b.c[0]+r*Math.cos(i*Math.PI/7),b.c[1]+r*Math.sin(i*Math.PI/7)]);slab(q,0,9,'#cfd3d4');addSolid(q,9);return}
-    const H=2.6;hall(p,H,'door'+of(HOME),4.5);flat(p,H+.05,'#8b8780','solid');
+    const H=b.m||2.6;hall(p,H,'door'+of(HOME),4.5);flat(p,H+.05,'#8b8780','solid');
   }
 
   /* ---- ferrovia oltre il tratto della stazione: terrapieno, aperto dove passa una strada ---- */
