@@ -188,7 +188,7 @@ const townBridge=(x,z)=>COMUNE_ROADS.some(r=>lineNear(x,z,r.p)[0]<r.w/2+.6);
 function blockedWater(x,z){return inPoly(x,z,W)&&!isBridge(x,z)||inCanal(x,z)&&!townBridge(x,z)}
 // thin: solo muri e recinzioni, i pali li controlla chi chiama
 function collide(o,r,thin){for(let n=0;n<3;n++){let hit=false;
-  for(const s of solids){if(o.x<s.bb[0]-r||o.x>s.bb[2]+r||o.z<s.bb[1]-r||o.z>s.bb[3]+r||o.y>s.h-.05)continue;const q=[...s.p,s.p[0]],d=lineNear(o.x,o.z,q),ins=inPoly(o.x,o.z,s.p);if(!ins&&d[0]>=r)continue;const l=d[0]||1e-6,k=ins?-(r+d[0]):r-d[0];o.x+=(o.x-d[1])/l*k;o.z+=(o.z-d[2])/l*k;hit=true}
+  for(const list of[solids,RECINTI.near(o.x,o.z)])for(const s of list){if(o.x<s.bb[0]-r||o.x>s.bb[2]+r||o.z<s.bb[1]-r||o.z>s.bb[3]+r||o.y>s.h-.05)continue;const q=[...s.p,s.p[0]],d=lineNear(o.x,o.z,q),ins=inPoly(o.x,o.z,s.p);if(!ins&&d[0]>=r)continue;const l=d[0]||1e-6,k=ins?-(r+d[0]):r-d[0];o.x+=(o.x-d[1])/l*k;o.z+=(o.z-d[2])/l*k;hit=true}
   if(!thin)for(const [x,z,q] of posts){let dx=o.x-x;const dz=o.z-z;if(Math.abs(dx)>3||Math.abs(dz)>3)continue;const l=Math.hypot(dx,dz)||1e-6;if(l<r+q){if(l<1e-4)dx=l;o.x+=dx/l*(r+q-l);o.z+=dz/l*(r+q-l);hit=true}}
   if(!hit)break}}
 const camHit=(x,y,z)=>y<.25||solids.some(s=>y<s.h+.3&&x>s.bb[0]-.3&&x<s.bb[2]+.3&&z>s.bb[1]-.3&&z<s.bb[3]+.3&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<.25));
@@ -277,7 +277,7 @@ function step(dt){
 const S=1.7,MM=document.createElement('canvas'),MC=[1e9,0];MM.width=MM.height=1100;
 const boxed=p=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of p){a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1])}return{p,bb:[a,b,c,d]}};
 const SHEET={green:[...MAP.green.map(q=>q.p),...COMUNE_AREAS.filter(a=>a.k!=5&&a.k!=3).map(a=>a.p)].map(boxed),lots:[...MAP.parking,...COMUNE_AREAS.filter(a=>a.k==5).map(a=>a.p)].map(boxed),
-  roads:ALL_ROADS.map(r=>({...boxed(r.p),w:r.w,t:r.t})),blocks:[...MAP.buildings.filter(b=>!b.canopy),...COMUNE_BUILDINGS].map(b=>({...boxed(b.p),t:b.t})),
+  roads:ALL_ROADS.map(r=>({...boxed(r.p),w:r.w,t:r.t})),blocks:[...MAP.buildings.filter(b=>!b.canopy),...COMUNE_BUILDINGS,...RECINTI.all].map(b=>({...boxed(b.p),t:b.t})),
   water:[W,...CANAL.slice(1).map((b,i)=>[CANAL[i],b]).filter(([a,b])=>b[0]-a[0]<20).map(([a,b])=>[[a[0],a[1]],[b[0],b[1]],[b[0],b[2]],[a[0],a[2]]])].map(boxed),rail:[TOWN.RAIL[0],TC,TOWN.RAIL[1]].map(boxed)};
 function drawSheet(x,z){
   MC[0]=x;MC[1]=z;const g=MM.getContext('2d'),R=550/S,on=v=>v.bb[0]<x+R&&v.bb[2]>x-R&&v.bb[1]<z+R&&v.bb[3]>z-R;

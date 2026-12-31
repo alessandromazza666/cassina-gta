@@ -21,6 +21,7 @@ const LUCE=(()=>{
       suolo.strokeStyle=wide?pave:r.t==6?red:r.t==7?path:lane;suolo.lineWidth=r.w+(wide?4.4:0);trace(suolo,r.p);suolo.stroke()}
     const blocks=[];
     for(const b of MAP.buildings)if(!b.canopy&&!b.station)blocks.push([b.p,b.h||7,b.tint||'#d9b98f']);
+    for(const b of RECINTI.all)blocks.push([b.p,b.h,'#cfc4ae']);
     const FLAT=[...PAL.condo,...PAL.brick],of=(a,b)=>a[b.id%9973%a.length];
     for(const b of COMUNE_BUILDINGS){if(b.kind==5||inCore(...b.c))continue;
       blocks.push([b.p,b.m?b.m:b.kind==0||b.kind==1||b.kind==7?3.8+3.1*((b.fl||2)-1):b.kind==2?6.5:6,b.kind==0?of(PAL.villa,b):b.kind==1||b.kind==7?of(FLAT,b):b.kind==2?'#c9ccca':'#d9c39a'])}

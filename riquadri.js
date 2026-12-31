@@ -91,7 +91,7 @@ const TOWN=(()=>{
     const roads=[...near.flatMap(([a,b])=>PIECES.get(a+','+b)||[]),...MAP.roads].filter(r=>around(x0,z0,14,bbOf(r.p)));
     if(!roads.some(r=>r.t<4&&!r.bare))return;
     const drops=[];for(const c of COMUNE_CROSSINGS)if(around(x0,z0,10,[c.x,c.z,c.x,c.z]))tileKeyOf(c.x,c.z)==key?stripes(c,drops):(muted=true,stripes(c,drops),muted=false);
-    const B=[...near.flatMap(([a,b])=>BUILD.get(a+','+b)||[]).filter(b=>b.kind!=5),...MAP.buildings].filter(b=>around(x0,z0,8,bbOf(b.p)));
+    const B=[...near.flatMap(([a,b])=>BUILD.get(a+','+b)||[]).filter(b=>b.kind!=5),...near.flatMap(([a,b])=>RECINTI.plans(a+','+b)),...MAP.buildings].filter(b=>around(x0,z0,8,bbOf(b.p)));
     const laying=SIDEWALK.build(key,x0,z0,TILE,roads,B,COMUNE_AREAS.filter(a=>a.k==5&&around(x0,z0,4,a.bb)).map(a=>a.p),drops);
     unit.steps.splice(unit.done,0,...laying);unit.laying=laying.length;
     // lampioni e targhe delle vie
@@ -109,6 +109,7 @@ const TOWN=(()=>{
   for(let i=Math.floor((Math.min(...xs)-FAR)/TILE);i*TILE<Math.max(...xs)+FAR;i++)for(let j=Math.floor((Math.min(...zs)-FAR)/TILE);j*TILE<Math.max(...zs)+FAR;j++){
     const key=i+','+j,list=BUILD.get(key)||[],steps=[()=>surface(i,j,key),u=>kerbs(i,j,key,u)];
     for(let k=0;k<list.length;k+=2)steps.push(()=>list.slice(k,k+2).forEach(building));
+    steps.push(...RECINTI.steps(key,building,()=>tilePosts));
     units.push({key,steps,bb:[i*TILE,j*TILE,(i+1)*TILE,(j+1)*TILE]})}
   COMUNE_AREAS.forEach((a,n)=>{if(!small.includes(a))units.push({key:'area'+n,steps:[()=>areaMesh(a,n)],bb:a.bb})});
   const dist=(u,x,z)=>Math.hypot(Math.max(u.bb[0]-x,0,x-u.bb[2]),Math.max(u.bb[1]-z,0,z-u.bb[3]));

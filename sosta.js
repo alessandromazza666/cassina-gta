@@ -23,7 +23,7 @@ const sosta=(()=>{
   }
   const spot=(s,t,o)=>[nodes[s.a][0]+s.dx*t-s.dz*o,nodes[s.a][1]+s.dz*t+s.dx*o];
   const fits=v=>{const q=hull(v,.12);
-    if([...q,[v.x,v.z]].some(([x,z])=>solids.some(s=>x>s.bb[0]&&x<s.bb[2]&&z>s.bb[1]&&z<s.bb[3]&&inPoly(x,z,s.p))||blockedWater(x,z)))return false;
+    if([...q,[v.x,v.z]].some(([x,z])=>RECINTI.hits(x,z,.1)||solids.some(s=>x>s.bb[0]&&x<s.bb[2]&&z>s.bb[1]&&z<s.bb[3]&&inPoly(x,z,s.p))||blockedWater(x,z)))return false;
     if(posts.some(([x,z,r])=>Math.hypot(x-v.x,z-v.z)<4&&(inPoly(x,z,q)||lineNear(x,z,[...q,q[0]])[0]<r)))return false;
     // non davanti a passi carrai, ciclabili e vialetti
     return !ALL_ROADS.some(r=>r.t>=4&&lineNear(v.x,v.z,r.p)[0]<r.w/2+2.3)};
