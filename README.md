@@ -72,11 +72,21 @@ La carrozzeria si accartoccia dal lato colpito, i vetri si incrinano, i fari rot
 
 Le auto del traffico distrutte restano ferme in strada e ne arrivano altre da fuori vista. I relitti spariscono quando ti allontani. Non c'è incendio né esplosione. Soglie e danni sono inventati, non misurati.
 
+## Ora, luce e meteo veri
+
+Nel gioco è l'ora che è adesso a Cassina, con il tempo che fa. Il sole segue il suo arco vero per data, ora e posizione: a gennaio sorge a sud-est e a mezzogiorno arriva a 21 gradi, a giugno a 68. Alba e tramonto calcolati distano al massimo due minuti da quelli di MET Norway. Di notte ci sono la luna nella sua fase, le stelle del Bright Star Catalogue e cinque pianeti, tutti dove stanno davvero; se ne vedono poche perché attorno a Milano il cielo è chiaro. Lampioni, fari e finestre si accendono.
+
+Nebbia, pioggia, neve, vento e nuvole basse sono quelli osservati ogni mezz'ora all'aeroporto di Linate, a 10 km, letti dall'archivio IEM; il resto delle nuvole e la temperatura vengono dalla previsione di MET Norway su Cassina. Se Linate tace da 75 minuti vale la sola previsione, se tacciono entrambi il cielo è sereno e l'etichetta dice "meteo non disponibile". A Cassina può esserci nebbia quando a Linate non c'è, e viceversa.
+
+L'etichetta con l'ora, toccandola, passa alla luce fissa di fine pomeriggio e torna indietro. Dall'alto, e con un livello di dati acceso, la luce è sempre quella fissa. Per un altro momento: `?ora=2027-06-21T21:00` o `?ora=18:30`, con `&meteo=sereno`, `coperto`, `nebbia`, `pioggia` o `neve`.
+
+Inventati o semplificati: quali finestre sono accese, quanti metri quadri di pozzanghere e di neve a terra, la luce dei lampioni (la posizione è quella del gioco, non un censimento). Il sole e la luna sono disegnati più grandi del vero. Sotto i 3 gradi di altezza del sole le ombre non si allungano più. Piove anche sotto i portici. I fari non fanno ombra. Le chiome restano verdi tutto l'anno. Le nuvole e il vento vanno sempre nella stessa direzione, cambia solo la forza.
+
 ## Aerei veri
 
 Gli aerei che si vedono in cielo sono quelli che stanno passando davvero, entro 46 km da Cassina. Alza lo sguardo per leggere volo e quota; sulla minimappa stanno sul bordo, nella direzione in cui guardare. Dall'alto, "Aerei adesso" sotto "Altri dati" li elenca e li disegna in volo. Collegamento diretto: `?strato=aerei`.
 
-Direzione, altezza nel cielo e grandezza sono vere. In crociera un aereo di linea è un puntino di pochi pixel: l'etichetta dice dove guardare. Apertura alare e lunghezza sono quelle del modello (`voli-misure.js`, dalla banca dati FAA, rigenerato da `tools/build-voli-misure.py`); se il modello non c'è, si usa una misura tipica della sua categoria. Dall'alto, con "Aerei adesso", la telecamera sale fino a mostrarli tutti: in giallo il percorso fatto da quando il gioco riceve i dati, a punti la rotta dei prossimi 90 secondi stimata da direzione e velocità attuali. Scendendo verso il paese la quota si schiaccia per tenerli nella vista e la sagoma è in scala con le case; quando sarebbe troppo piccola diventa un simbolo. I nomi di città e aeroporti sono in `voli.js`. La sagoma è una sola per gli aerei e una per gli elicotteri. I dati arrivano ogni 10 secondi e in mezzo si prosegue con rotta e velocità trasmesse. Se la fonte tace per 45 secondi gli aerei spariscono: non se ne inventano. Mancano quelli che non trasmettono la posizione; partenza e arrivo non sono nei dati. L'ora del gioco resta fissa, gli aerei sono quelli di adesso.
+Direzione, altezza nel cielo e grandezza sono vere. In crociera un aereo di linea è un puntino di pochi pixel: l'etichetta dice dove guardare. Apertura alare e lunghezza sono quelle del modello (`voli-misure.js`, dalla banca dati FAA, rigenerato da `tools/build-voli-misure.py`); se il modello non c'è, si usa una misura tipica della sua categoria. Dall'alto, con "Aerei adesso", la telecamera sale fino a mostrarli tutti: in giallo il percorso fatto da quando il gioco riceve i dati, a punti la rotta dei prossimi 90 secondi stimata da direzione e velocità attuali. Scendendo verso il paese la quota si schiaccia per tenerli nella vista e la sagoma è in scala con le case; quando sarebbe troppo piccola diventa un simbolo. I nomi di città e aeroporti sono in `voli.js`. La sagoma è una sola per gli aerei e una per gli elicotteri. I dati arrivano ogni 10 secondi e in mezzo si prosegue con rotta e velocità trasmesse. Se la fonte tace per 45 secondi gli aerei spariscono: non se ne inventano. Mancano quelli che non trasmettono la posizione; partenza e arrivo non sono nei dati.
 
 I dati sono di [adsb.fi](https://adsb.fi), per uso personale e non commerciale. Il browser non può chiederli direttamente: passa da `supabase/functions/voli`, che accetta solo la pagina del gioco e interroga la fonte al massimo ogni 8 secondi per tutti. Da un altro indirizzo, anche in locale, il servizio rifiuta: per le prove si imposta `window.VOLI_URL`.
 
@@ -123,7 +133,10 @@ I dati si rigenerano con `tools/build-strati.py`, da rilanciare ogni volta che c
 - `world.js` costruisce edifici, strade e metro e posiziona gli alberi
 - `vegetation.js` genera il prato e gli alberi e li anima con il vento
 - `naviglio.js` disegna argini, acqua e fondale e aggiorna i riflessi lungo il canale
-- `sky.js`: cielo, sole e nuvole generati nel browser
+- `ora.js`: ora di Cassina, posizione di sole e luna, lettura del meteo e valori di luce che ne derivano
+- `meteo.js`: porta quei valori in luci, foschia, pioggia, neve, lampioni e fari
+- `stelle.js` e `stelle-dati.js`: stelle e pianeti; il catalogo si rigenera con `tools/build-stelle.py`
+- `sky.js`: cielo, sole, luna e nuvole generati nel browser
 - `people.js`: scheletro, materiali e animazione di protagonista e passanti
 - `people/` e `people-data.js`: undici personaggi (forma, pesi, immagini) a tre livelli di dettaglio, generati da `python3 tools/build-people.py`; chi sono e come sono vestiti sta in `tools/people-cast.py`
 - `combat.js`: portata, animazione dei pugni e reazioni dei passanti
@@ -169,6 +182,8 @@ Fuori dal centro e dalle vie citate sono reali il tracciato delle strade, la pia
 Per tutto il resto colori, facciate e balconi sono inventati, compresi l'altezza e gli altri lati del Municipio: vanno corretti con le foto.
 
 ## Crediti
+
+Meteo: previsione di [MET Norway](https://api.met.no/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), rielaborata; bollettini di Linate dall'[Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/), Iowa State University. Stelle: Bright Star Catalogue, quinta edizione, Hoffleit e Warren 1991. Pianeti: elementi orbitali del [JPL](https://ssd.jpl.nasa.gov/planets/approx_pos.html).
 
 Foto aerea: [ortofoto AGEA 2024](https://geoportale.agea.gov.it/), licenza CC BY 4.0, raddrizzata e ritoccata nei parcheggi. Altezza degli alberi: [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/), Meta e World Resources Institute, immagini © 2016 Vantor, CC BY 4.0, rielaborata.
 

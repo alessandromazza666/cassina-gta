@@ -130,7 +130,7 @@ function makeMotorPool(scene,fleet,specs){
     uniform samplerCube streetA,streetB;
     uniform sampler2D registrationMap,grilleMap,rubberMap;
     uniform vec3 originA,originB;
-    uniform float transition;
+    uniform float transition,oGiorno;
     varying vec4 vMode;
     varying vec2 vDetail;
     varying vec3 vSurface;
@@ -160,7 +160,7 @@ function makeMotorPool(scene,fleet,specs){
       transparent:glazed&&!distant,depthWrite:!glazed||distant});
     m.customProgramCacheKey=()=>wheels?'ruote':glazed?(distant?'cristallo-lontano':'cristallo'):'smalto';
     m.onBeforeCompile=shader=>{
-      Object.assign(shader.uniforms,uniforms);
+      Object.assign(shader.uniforms,uniforms,{oGiorno:ORA.u.oGiorno});
       shader.vertexShader=(wheels?'#define CAR_WHEELS\n':'')+names+carInputs+(wheels?'':crumple)+shader.vertexShader
         .replace('#include <beginnormal_vertex>',`
           #include <beginnormal_vertex>
@@ -269,7 +269,7 @@ function makeMotorPool(scene,fleet,specs){
               vec3 grain=fract(floor(vSurface*683.)*vec3(.1071,.1099,.11369));
               grain+=dot(grain,grain.zyx+31.37);
               float speck=fract((grain.x+grain.y)*grain.z);
-              outgoingLight+=nearPaint*(.8*pearl+.2)*(speck*speck*speck-.23)*.034;
+              outgoingLight+=oGiorno*nearPaint*(.8*pearl+.2)*(speck*speck*speck-.23)*.034;
             }
           }else if(typeId==CAR_METAL){
             vec3 env=reflectedStreet(normal,1.3);
@@ -287,17 +287,17 @@ function makeMotorPool(scene,fleet,specs){
           }else if(typeId==CAR_STOP || typeId==CAR_THIRD){
             float lit=typeId==CAR_THIRD?.04:(.21+.49*lampOn)*(.3+.7*whole);
             float core=1.-smoothstep(.05,.46,abs(vDetail.y-.5));
-            outgoingLight=vec3(.91,.006,.008)*lit+
+            outgoingLight=vec3(.91,.006,.008)*lit*max(oGiorno,.35+.65*lampOn)+
               vec3(1.7,.065+.067*core,.024)*vMode.y*whole+reflectedLight.directSpecular;
           }else if(typeId==CAR_REVERSE){
-            outgoingLight=outgoingLight*.34+vec3(.021,.031,.048)+vec3(1.,.982,.886)*vMode.z;
+            outgoingLight=outgoingLight*.34+vec3(.021,.031,.048)*oGiorno+vec3(1.,.982,.886)*vMode.z;
           }else if(typeId==CAR_DAYLIGHT){
-            outgoingLight=mix(outgoingLight*.35,vec3(.46,.61,.85)+vec3(.59,.62,.55)*lampOn+outgoingLight*.22,whole);
+            outgoingLight=mix(outgoingLight*.35,vec3(.46,.61,.85)*max(oGiorno,lampOn)+vec3(.59,.62,.55)*lampOn+outgoingLight*.22,whole);
             outgoingLight=mix(outgoingLight,vec3(1.,.42,.03),.92*blink);
           }else if(typeId==CAR_DRIVER || typeId==CAR_HANDS){
             outgoingLight*=.75;
           }else if(typeId==CAR_PLATE){
-            outgoingLight+=diffuseColor.rgb*.14;
+            outgoingLight+=diffuseColor.rgb*.14*oGiorno;
           }
           #ifdef CAR_WHEELS
             // Parafango sopra la ruota e zona piatta in ombra vicino all'asfalto.
@@ -335,9 +335,9 @@ function makeMotorPool(scene,fleet,specs){
       const o=mesh.clone();
       o.receiveShadow=o.castShadow=false;street.add(o);
     }
-    const skyCopy=sky.clone(),light=new THREE.DirectionalLight('#ffd9a0',3.3);
+    const skyCopy=sky.clone(),light=new THREE.DirectionalLight('#ffd9a0',3.3),dome=new THREE.HemisphereLight('#b9d2f2','#a08a6c',1.32);ORA.specchio=[light,dome];
     light.position.copy(sun);
-    street.add(skyCopy,light,light.target,new THREE.HemisphereLight('#b9d2f2','#a08a6c',1.32));
+    street.add(skyCopy,light,light.target,dome);
     // Volumi economici per includere nel riflesso anche il verde dietro l'auto.
     const treeGeo=new THREE.IcosahedronGeometry(1,1);
     const treeBatch=new THREE.InstancedMesh(treeGeo,new THREE.MeshLambertMaterial({color:'#437032'}),treeSites.length*3);

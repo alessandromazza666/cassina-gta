@@ -258,7 +258,7 @@ function makeNaviglio(scene, core, outer, sky, sun, people) {
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
     waveMap:{value:waves},silt:{value:bed},clockRiver:time,
-    sunDir:{value:sun.clone().normalize()},
+    sunDir:ORA.u.oSole,oGiorno:ORA.u.oGiorno,oForza:ORA.u.oForza,oNubi:ORA.u.oNubi,
     mirrored:{value:null},mirrorVP:{value:new THREE.Matrix4()},reliability:{value:0}
   };
   const vertexShader=`
@@ -296,7 +296,7 @@ function makeNaviglio(scene, core, outer, sky, sun, people) {
     #include <dithering_pars_fragment>
     uniform sampler2D waveMap,silt,mirrored;
     uniform mat4 mirrorVP;
-    uniform vec3 sunDir;
+    uniform vec3 sunDir;uniform float oGiorno,oForza,oNubi;
     uniform float clockRiver,reliability;
     varying vec2 vBanks;
     varying vec3 vFlow;
@@ -345,7 +345,7 @@ function makeNaviglio(scene, core, outer, sky, sun, people) {
       hue+=.147*(1.-smoothstep(0.,.057+aa,abs(side)));
       float fade=1.-smoothstep(9.,22.,dist);
       water*=1.-.33*fade*(1.-smoothstep(.0,.19+aa,edge));
-      return mix(water,hue*(.44+.56*light),fade*alpha);
+      return mix(water,hue*oGiorno*(.44+.56*light*oForza),fade*alpha);
     }
 
     // Corrente verso ovest. Le onde minute sollevate dalla brezza incrociano
@@ -388,6 +388,7 @@ function makeNaviglio(scene, core, outer, sky, sun, people) {
       vec2 coord=.5+.5*mix(base,rippled,(.22+.43*openWater)*(.52+.48*detail));
       vec3 reflected=texture2D(mirrored,clamp(coord,.002,.998)).rgb;
       vec3 haze=mix(vec3(.58,.58,.54),vec3(.22,.41,.61),smoothstep(0.,.57,bounce.y));
+      haze=mix(haze,vec3(dot(haze,vec3(.33))),oNubi*oNubi)*oGiorno;
       reflected=mix(haze,reflected,reliability);
       // Rifrazione e assorbimento. Il fondo ghiaioso scompare gradualmente
       // nella parte più profonda, con una tinta verde azzurra sotto il cielo.
@@ -405,7 +406,7 @@ function makeNaviglio(scene, core, outer, sky, sun, people) {
       vec3 scatter=mix(vec3(.017,.068,.064),vec3(.035,.155,.132),.28+.58*swirl.x+.24*sand.r);
       vec3 clarity=exp(-vec3(3.35,1.86,2.4)*depth/max(.58,-down.y));
       vec3 body=mix(scatter,floorTint,clarity);
-      body*=mix(vec3(.46,.60,.71),vec3(1.),sunlit);
+      body*=mix(vec3(.46,.60,.71),vec3(1.),sunlit*oForza)*oGiorno;
       float facing=clamp(mix(eye.y,cosine,.79),0.,1.);
       float fresnel=.044+.916*pow(1.-facing,4.35);
       // I riflessi restano leggibili anche sotto il viadotto.
@@ -414,7 +415,7 @@ function makeNaviglio(scene, core, outer, sky, sun, people) {
       result*=.55+.45*contact;
       float hot=max(dot(bounce,sunDir),0.);
       float sparkle=.066*pow(hot,52.)+.42*pow(hot,490.)+1.55*pow(hot,3150.);
-      result+=vec3(1.,.839,.575)*sparkle*sunlit*(.64+.36*contact);
+      result+=vec3(1.,.839,.575)*sparkle*sunlit*oForza*(.64+.36*contact);
       if(dist<22.)result=drift(result,p.x,t,dist,sunlit);
       gl_FragColor=vec4(result,1.);
       #include <colorspace_fragment>

@@ -30,7 +30,7 @@
       for(let i=0;i<N*N;i++)out[4*i+c]=Math.max(0,Math.min(255,(.5+(v[i]-s)*k)*255))});
     const t=new THREE.DataTexture(out,N,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})()};
   // Un secondo campione molto più largo rompe la ripetizione; su telefono si risparmia
-  const grain=`
+  const grain=ORA.glsl+`
     varying vec3 dPos;varying vec3 dNor;
     vec2 facing(){
       if(abs(dNor.y)>.7)return dPos.xz;
@@ -52,7 +52,7 @@
   const SOIL='if(abs(dNor.y)<.5)diffuseColor.rgb*=1.-.42*exp(-max(dPos.y,0.)*3.2)-.14*exp(-max(dPos.y,0.)*.55);';
   function patch(m,key,uniforms,head,body){
     m.onBeforeCompile=s=>{
-      Object.assign(s.uniforms,uniforms,{noise});
+      Object.assign(s.uniforms,uniforms,{noise},ORA.u);
       s.vertexShader='varying vec3 dPos;varying vec3 dNor;varying float dKind;\n'+s.vertexShader
         .replace('#include <begin_vertex>','#include <begin_vertex>\ndPos=position;dNor=normal;dKind=uv.x;');
       s.fragmentShader=s.fragmentShader
@@ -94,17 +94,22 @@
       vec3 vera=alto.rgb*mix(vec3(a.r*a.r*1.45),mix(vec3(1.),s*2.,.8),verde(alto.rgb));
       diffuseColor.rgb=mix(diffuseColor.rgb*d,vera,alto.a);d=vec3(1.);
     }
-    diffuseColor.rgb*=d;`);
+    diffuseColor.rgb*=d;
+    if(oBagnato>0.){ // strada bagnata: più scura, con il cielo nelle pozze guardandola di taglio
+      float duro=dKind>.5&&dKind<1.5?.25:1.,pozza=smoothstep(.5,.72,n.g)*duro,g=1.-clamp(normalize(cameraPosition-dPos).y,0.,1.);
+      diffuseColor.rgb*=1.-oBagnato*(.38+.2*pozza)*max(duro,.5);
+      totalEmissiveRadiance+=oBasso*oBagnato*duro*(.3+.7*pozza)*(.02+.6*pow(g,5.));}
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.83,.88),oManto*step(.6,dNor.y)*smoothstep(.62,.38,n.g-oManto*.35+.1));`);
   patch(mats.walk,'marciapiede',{asphalt:photo.asphalt},'uniform sampler2D asphalt;',
     `vec4 n=texture2D(noise,dPos.xz/23.);
-     diffuseColor.rgb*=carve(asphalt,dPos.xz,2.7,.9)*mix(vec3(.76,.77,.8),vec3(1.18,1.16,1.11),n.r)*(1.-.2*smoothstep(.62,.85,n.b)*n.g*2.);`);
+     diffuseColor.rgb*=carve(asphalt,dPos.xz,2.7,.9)*mix(vec3(.76,.77,.8),vec3(1.18,1.16,1.11),n.r)*(1.-.2*smoothstep(.62,.85,n.b)*n.g*2.)*(1.-.35*oBagnato);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.83,.88),oManto*step(.6,dNor.y)*smoothstep(.62,.38,n.g-oManto*.35+.1));`);
   for(const k of['solid','curb'])patch(mats[k],'cemento',{plaster:photo.plaster},'uniform sampler2D plaster;',
     `vec4 n=texture2D(noise,facing()/19.+dPos.y*.013);
      diffuseColor.rgb*=carve(plaster,facing(),3.1,.6)*mix(vec3(.88,.89,.9),vec3(1.1,1.09,1.07),n.g);`);
   // Tetti piani: guaina, ghiaia, lamiere e pannelli sono quelli della foto
   patch(mats.tetto,'tetto',{plaster:photo.plaster,...FOTO.uniforms},'uniform sampler2D plaster;'+FOTO.glsl,
     `vec4 n=texture2D(noise,dPos.xz/19.),alto=dallAlto(dPos.xz);vec3 d=carve(plaster,dPos.xz,3.1,.6);
-     diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(.88,.89,.9),vec3(1.1,1.09,1.07),n.g),alto.rgb,alto.a)*d;`);
+     diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(.88,.89,.9),vec3(1.1,1.09,1.07),n.g),alto.rgb,alto.a)*d;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.83,.88),oManto*step(.6,dNor.y)*smoothstep(.62,.38,n.g-oManto*.35+.1));`);
   patch(mats.roof,'coppi',{roof:photo.roof,...FOTO.uniforms},'uniform sampler2D roof;'+FOTO.glsl,
     `vec4 n=texture2D(noise,dPos.xz/29.+dPos.y*.07);
      // coppi più chiari e più cotti, colature scure e licheni a chiazze
@@ -113,7 +118,7 @@
      diffuseColor.rgb*=d*(1.-.3*smoothstep(.7,.9,n.b));
      // colore vero dalla foto; il rilievo dei coppi resta pieno dove il tetto è rosso, leggero su lamiere e pannelli
      vec4 alto=dallAlto(dPos.xz);float cotto=smoothstep(.02,.12,alto.r-alto.b);float t=texture2D(roof,vMapUv*2./2.5).r;t*=t*2.;
-     diffuseColor.rgb=mix(diffuseColor.rgb,alto.rgb*mix(1.,t,.25+.6*cotto),alto.a);bumped*=mix(1.,.3+.7*cotto,alto.a);`);
+     diffuseColor.rgb=mix(diffuseColor.rgb,alto.rgb*mix(1.,t,.25+.6*cotto),alto.a);bumped*=mix(1.,.3+.7*cotto,alto.a);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.83,.88),oManto*step(.3,dNor.y)*smoothstep(.62,.38,n.g-oManto*.35+.1));`);
 
   // Finestre incassate. Il raggio entra nel muro fino al vetro: se prima incontra lo stipite si vede
   // quello, altrimenti si legge l'infisso spostato. Poi l'ombra del bordo e il riflesso del cielo.
@@ -129,8 +134,8 @@
       if(back.a>.75){diffuseColor.rgb=vec3(.5,.47,.42)*(.55+.45*step(0.,vMapUv.y-at.y));hole=2.;}
       else{
         diffuseColor.rgb=back.rgb;
-        vec3 S=vec3(-.6456,.6456,.4077);float ns=dot(S,wNor);
-        if(ns>.05)diffuseColor.rgb*=1.-.55*smoothstep(.6,.88,textureGrad(map,at+perM*vec2(dot(S.xz,T),S.y)/ns*deep,ux,uy).a);
+        vec3 S=oSole;float ns=dot(S,wNor);
+        if(ns>.05&&oForza>.1)diffuseColor.rgb*=1.-.55*smoothstep(.6,.88,textureGrad(map,at+perM*vec2(dot(S.xz,T),S.y)/ns*deep,ux,uy).a);
         else diffuseColor.rgb*=.8;
         pane=smoothstep(.01,.06,back.b-back.r);
         if(pane>.0){
@@ -139,15 +144,15 @@
           vec3 r=reflect(-V,normalize(wNor+vec3(h-.5,(h2-.5)*.6,.5-h2)*.035));
           float az=atan(r.x,r.z)*3.4,block=floor(az),skyline=.1+.2*fract(sin(block*91.7)*437.5)*step(.12,fract(az));
           vec3 sky=mix(vec3(.66,.74,.84),vec3(.1,.27,.62),smoothstep(0.,.7,r.y));
-          sky=mix(sky,vec3(.95,.92,.88),.7*smoothstep(.25,.7,sin(az*2.3+r.y*9.)*sin(r.y*17.-az)));
-          sky+=vec3(1.,.72,.4)*pow(max(dot(r,S),0.),40.)*1.6;
-          vec3 seen=mix(vec3(.2,.165,.13)*(.6+.8*fract(block*.37)),sky,smoothstep(skyline-.006,skyline+.006,r.y));
+          sky=mix(sky,vec3(.6,.64,.69),smoothstep(.45,1.,oNubi));sky=mix(sky,vec3(.95,.92,.88),(1.-smoothstep(.6,1.,oNubi))*.7*smoothstep(.25,.7,sin(az*2.3+r.y*9.)*sin(r.y*17.-az)));
+          sky=sky*oGiorno+vec3(1.,.72,.4)*pow(max(dot(r,S),0.),40.)*1.6*oForza;
+          vec3 seen=mix(vec3(.2,.165,.13)*(.6+.8*fract(block*.37))*oGiorno,sky,smoothstep(skyline-.006,skyline+.006,r.y));
           float fold=.75+.25*sin((m.x+h)*38.+sin(m.y*2.)*.6);
           vec3 inside=h<.42?vec3(.34,.32,.28)*fold:vec3(.028,.03,.034)*(1.+h2);
           float F=.17+.83*pow(1.-nv,4.);
           diffuseColor.rgb=mix(diffuseColor.rgb,inside*(1.-F),pane);
-          // fine pomeriggio: qualche stanza e molte vetrine hanno già la luce accesa
-          float lit=step(m.y<3.6?.45:.8,h2)*(.55+.45*smoothstep(.0,3.,mod(m.y,3.1)));
+          // quante stanze e vetrine hanno la luce accesa lo dice l'ora (ora.js)
+          float lit=oStanze.z*step(m.y<3.6?oStanze.x:oStanze.y,h2)*(.55+.45*smoothstep(.0,3.,mod(m.y,3.1)));
           totalEmissiveRadiance+=(seen*F+vec3(.3,.2,.1)*lit*(h<.42?.9:.5)*fold)*pane;
         }
       }

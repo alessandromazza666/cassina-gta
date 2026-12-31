@@ -17,9 +17,9 @@ const cam=new THREE.PerspectiveCamera(62,1,.2,900);
 const tela={w:0,h:0},fit=()=>{const w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight;if(w===tela.w&&h===tela.h)return;tela.w=w;tela.h=h;
   R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?74:60;cam.updateProjectionMatrix();VOLO.redraw()};fit();new ResizeObserver(fit).observe(cv);addEventListener('resize',fit);
 
-/* luce di fine pomeriggio */
+/* luce: qui i valori di partenza, poi li muove meteo.js secondo ora.js */
 scene.fog=new THREE.Fog('#f3c79a',130,430);
-scene.add(new THREE.HemisphereLight('#b9d2f2','#a08a6c',1.32));
+const hemi=new THREE.HemisphereLight('#b9d2f2','#a08a6c',1.32);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#ffd9a0',3.7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:320});sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;scene.add(sun,sun.target);
 const SUN=new THREE.Vector3(-95,95,60);
 const sky=makeSky(SUN,scene.fog);
@@ -297,7 +297,7 @@ function step(dt){
   if(on)free=vegetation.clearance(P.x+sx,P.z+sz,dir,free);
   C.d+=(free-C.d)*(free<C.d?1-Math.exp(-dt*22):1-Math.exp(-dt*4));
   cam.position.set(P.x+sx+dir[0]*C.d,Math.max(.4,ty+dir[1]*C.d),P.z+sz+dir[2]*C.d);cam.lookAt(P.x+sx-dir[0]*8,ty-dir[1]*8,P.z+sz-dir[2]*8);
-  hero.visible=!D&&C.d>1.1;window.VOLI?.update();sky.update(cam,dt);vegetation.update(cam,P);motorPool.update(cam,dt);
+  hero.visible=!D&&C.d>1.1;window.VOLI?.update();window.METEO?.update(dt);sky.update(cam,dt);vegetation.update(cam,P);motorPool.update(cam,dt);
   const gx=Math.round((P.x+Math.sin(P.yaw)*28)/2)*2,gz=Math.round((P.z+Math.cos(P.yaw)*28)/2)*2;sun.target.position.set(gx,0,gz);sun.position.set(gx+SUN.x,SUN.y,gz+SUN.z);
   stT-=dt;if(on&&stT<0){stT=.4;const nc=!D&&nearCar();$('hint').textContent=nc?(touch?'':'E: sali in auto'):D?damage.dead(D)?(touch?'Auto distrutta: scendi':'E: scendi, l’auto è distrutta'):'':nearCar(true)?'Auto distrutta':'';document.body.classList.toggle('near',!!nc);$('use').textContent=D?'Scendi':'Sali';$('jump').textContent=D?'Freno':'Salta';const w=where();if(w&&w[0]!=street){street=w[0];$('via').textContent=w[0];const s=document.createElement('small');s.textContent=w[1];$('via').append(s);$('via').style.opacity=1;clearTimeout(step.t);step.t=setTimeout(()=>$('via').style.opacity=0,4200)}}
 }

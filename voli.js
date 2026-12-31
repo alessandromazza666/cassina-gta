@@ -6,7 +6,7 @@ const VOLI=window.VOLI=(()=>{
   const URL_VOLI=window.VOLI_URL??'https://kljkpoiukbdakbauwxac.supabase.co/functions/v1/voli',EVERY=1e4,GONE=45,FAR=600,MAX=24,LABELS=5,GROUND=130,GEOID=45;
   const M=new Map(),now=()=>performance.now(),deg=Math.PI/180,num=n=>n.toLocaleString('it-IT');
   const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-  let state='attesa',busy=false,next=0;
+  let state='attesa',busy=false,next=0,VOLI_LUCE;
 
   /* ---- nomi ---- */
   const LINEE={ITY:'ITA Airways',RYR:'Ryanair',RUK:'Ryanair UK',EZY:'easyJet',EJU:'easyJet',EZS:'easyJet',WZZ:'Wizz Air',WMT:'Wizz Air',NOS:'Neos',DLA:'Air Dolomiti',DLH:'Lufthansa',AFR:'Air France',BAW:'British Airways',KLM:'KLM',SWR:'Swiss',AUA:'Austrian',VLG:'Vueling',IBE:'Iberia',TAP:'TAP',THY:'Turkish Airlines',ETD:'Etihad',UAE:'Emirates',QTR:'Qatar Airways',SAS:'SAS',AEE:'Aegean',LOT:'LOT',EIN:'Aer Lingus',FIN:'Finnair',BEL:'Brussels Airlines',DAL:'Delta',UAL:'United',AAL:'American Airlines',FDX:'FedEx',UPS:'UPS',BCS:'DHL',DHK:'DHL'};
@@ -72,6 +72,7 @@ const VOLI=window.VOLI=(()=>{
   const paint=new THREE.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false});
   // luce fissa nei colori: pancia più scura, così la sagoma si legge contro il cielo
   for(const g of[plane,heli]){const n=g.attributes.normal,c=g.attributes.color;for(let i=0;i<n.count;i++){const l=.74+.3*Math.max(-.6,n.getY(i)*.8-n.getX(i)*.3);c.setXYZ(i,c.getX(i)*l,c.getY(i)*l,c.getZ(i)*l)}}
+  VOLI_LUCE=k=>paint.color.setScalar(Math.max(.14,k));
   const pool=[plane,heli].map(g=>{const m=new THREE.InstancedMesh(g,paint,MAX);m.frustumCulled=false;m.count=0;m.visible=false;m.name='Aerei';scene.add(m);return m});
   const tags=[...Array(LABELS)].map(()=>{
     const c=Object.assign(document.createElement('canvas'),{width:384,height:96}),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
@@ -175,5 +176,5 @@ const VOLI=window.VOLI=(()=>{
   }
   setInterval(beat,120);
   if(new URLSearchParams(location.search).get('strato')==='aerei'&&!window.NOLOOP)layer.set(true);
-  return{update,map,all:M,get state(){return state}};
+  return{update,map,luce:k=>VOLI_LUCE(k),all:M,get state(){return state}};
 })();
