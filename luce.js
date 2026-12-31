@@ -23,7 +23,7 @@ const LUCE=(()=>{
     for(const b of MAP.buildings)if(!b.canopy&&!b.station)blocks.push([b.p,b.h||7,b.tint||'#d9b98f']);
     const FLAT=[...PAL.condo,...PAL.brick],of=(a,b)=>a[b.id%9973%a.length];
     for(const b of COMUNE_BUILDINGS){if(b.kind==5||inCore(...b.c))continue;
-      blocks.push([b.p,b.kind==0||b.kind==1||b.kind==7?3.8+3.1*((b.fl||2)-1):b.kind==2?6.5:6,b.kind==0?of(PAL.villa,b):b.kind==1||b.kind==7?of(FLAT,b):b.kind==2?'#c9ccca':'#d9c39a'])}
+      blocks.push([b.p,b.m?b.m:b.kind==0||b.kind==1||b.kind==7?3.8+3.1*((b.fl||2)-1):b.kind==2?6.5:6,b.kind==0?of(PAL.villa,b):b.kind==1||b.kind==7?of(FLAT,b):b.kind==2?'#c9ccca':'#d9c39a'])}
     velo.globalCompositeOperation='multiply';muri.globalCompositeOperation='lighter';
     for(const t of treeSites){velo.fillStyle='rgb(120,215,255)';const r=2.2*t.scale;velo.beginPath();velo.arc(t.x+3.5*t.scale,t.z-2.2*t.scale,r,0,7);velo.fill()}
     for(const [p0,h,tint]of blocks){

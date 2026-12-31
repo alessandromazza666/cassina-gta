@@ -95,7 +95,8 @@ const edges=[];const line=(a,b)=>edges.push(...a,...b);
 const seen=new Set();
 MAP.buildings=MAP.buildings.filter(b=>{const k=centroid(b.p).map(v=>Math.round(v/2)).join();if(seen.has(k))return false;seen.add(k);return true});
 const rnd0=rnd;
-function raise(b,i,real){
+// meas: piani e altezze misurati (altezze.js). Colore e stile restano quelli già estratti per l'edificio.
+function raise(b,i,real,meas){
   let p=b.p;if(area(p)<0)p=b.p=p.slice().reverse();
   const A=area(p),L=Math.max(...p.map((a,j)=>Math.hypot(a[0]-p[(j+1)%p.length][0],a[1]-p[(j+1)%p.length][1]))),[cx,cz]=centroid(p);
   // edifici della stazione: pensiline sopra il viadotto, biglietteria sotto
@@ -104,18 +105,21 @@ function raise(b,i,real){
   // Consuma le estrazioni che faceva prima, così il resto della città non cambia
   if(isCurvy(b)){for(let k=0;k<CURVY_DRAWS;k++)rnd0();curvyCondo(b);return}
   // Le case riprese dal vero usano estrazioni proprie; due restano consumate come prima
-  let rnd=rnd0;if(real){if(!real.own){rnd0();rnd0()}let q=real.seed||97;rnd=()=>(q=q*16807%2147483647)/2147483647}
+  const look=!real&&meas&&b.look;
+  let rnd=rnd0;if(look){let q=211+i;rnd=()=>(q=q*16807%2147483647)/2147483647}
+  if(real){if(!real.own){rnd0();rnd0()}let q=real.seed||97;rnd=()=>(q=q*16807%2147483647)/2147483647}
   const pick=a=>a[Math.floor(rnd()*a.length)];
   // Dettagli scelti dalla posizione, senza toccare le estrazioni casuali della città
   const odd=k=>{const v=Math.sin(cx*12.9898+cz*78.233+k*37.719)*43758.5453;return v-Math.floor(v)};
   // I piani noti vengono da OSM; gli altri sono stimati dalla pianta
-  const fl=b.fl=real?real.fl:b.t=='M'?3:b.t=='C'?3:b.station?1:b.l||(L>70?6:A>420?4:A>230?3:2);
-  const style=real?real.style:b.t=='M'?'muni':b.station?'glass':b.t=='C'?'brick':L>70?(i%2?'condo':'brick'):fl>=4?'condo':fl==3?pick(['condo','brick']):'villa';
-  const color=real?real.color:b.t=='M'?'#b9654a':b.t=='C'?'#c98a62':b.station?'#8f979c':pick(PAL[style]);
+  const fl=b.fl=look?meas.fl:real?real.fl:b.t=='M'?3:b.t=='C'?3:b.station?1:b.l||(L>70?6:A>420?4:A>230?3:2);
+  const style=look?(fl>=4&&look.style=='villa'?'condo':look.style):real?real.style:b.t=='M'?'muni':b.station?'glass':b.t=='C'?'brick':L>70?(i%2?'condo':'brick'):fl>=4?'condo':fl==3?pick(['condo','brick']):'villa';
+  const color=look?look.color:real?real.color:b.t=='M'?'#b9654a':b.t=='C'?'#c98a62':b.station?'#8f979c':pick(PAL[style]);
   b.tint=color;
-  const shops=real?!!real.awning:!b.station&&!b.t&&(L>70||fl>=3&&A>300);b.shops=shops;
-  const gh=b.station?4.2:3.8,fh=3.1,H=b.h=gh+(fl-1)*fh;addSolid(p,H);
-  const up=fac(style,color),lo=b.station?up:b.t?up:fac(shops?'shop':'door',real?real.awning||color:shops?pick(['#c7402d','#2f7d5b','#2b5f93','#d98a1f']):color);
+  const shops=look?look.shops:real?!!real.awning:!b.station&&!b.t&&(L>70||fl>=3&&A>300);b.shops=shops;
+  const gh=meas?meas.gh:b.station?4.2:3.8,fh=meas?meas.fh:3.1,H=b.h=gh+(fl-1)*fh;addSolid(p,H);
+  const up=fac(style,color),lo=b.station?up:b.t?up:fac(shops?'shop':'door',b.sign=look?b.sign:real?real.awning||color:shops?pick(['#c7402d','#2f7d5b','#2b5f93','#d98a1f']):color);
+  if(!real&&!look)b.look={style,color,shops};
   p.forEach((a,j)=>{const c=p[(j+1)%p.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.3)return;const n=Math.max(1,Math.round(l/(style=='condo'?6.4:3.8))),ng=Math.max(1,Math.round(l/4.2));
     const w=(k,y0,y1,n,v)=>quad(k,[c[0],y0,c[1]],[a[0],y0,a[1]],[a[0],y1,a[1]],[c[0],y1,c[1]],'#fff',[[0,0],[n,0],[n,v],[0,v]]);
     const dx=(c[0]-a[0])/l,dz=(c[1]-a[1])/l,nx=dz,nz=-dx,ry=-Math.atan2(dz,dx);
@@ -175,9 +179,16 @@ function raise(b,i,real){
 const rebuilt=[];
 MAP.buildings.forEach((b,i)=>{
   const key=b.p[0].join(),real=ROMA_REAL[key],made=ROMA_HOUSES[key];
-  if(!real&&!made&&!TOWERS[key]){raise(b,i,VIA_MAZZINI[key]);return}
+  const tall=heightOf(key),seen=VIA_MAZZINI[key];
+  if(!real&&!made&&!TOWERS[key]){
+    // Con una misura della Regione l'edificio si rifà alla sua altezza; la prima passata, muta, consuma
+    // le stesse estrazioni di prima. Restano com'erano stazione, Municipio, chiesa e palazzo curvo.
+    const [x,z]=centroid(b.p),metro=x>-112&&x<60&&z<-135&&z>-206&&b.l>0;
+    if(seen||!tall||b.t||metro||isCurvy(b)){raise(b,i,seen,seen&&storeys(tall,seen.fl));return}
+    const s=solids.length,e=edges.length;muted=true;raise(b,i);muted=false;solids.length=s;edges.length=e;
+    raise(b,i,null,storeys(tall,b.l)||storeys(tall));return}
   const s=solids.length,e=edges.length;muted=true;raise(b,i);muted=false;solids.length=s;edges.length=e;
-  rebuilt.push(()=>{if(real)raise(b,i,{...real,own:true});else if(TOWERS[key])kennedyTower(b);else{MAP.buildings.splice(MAP.buildings.indexOf(b),1);made(b).forEach(house)}});
+  rebuilt.push(()=>{if(real)raise(b,i,{...real,own:true},storeys(tall,real.fl));else if(TOWERS[key])kennedyTower(b);else{MAP.buildings.splice(MAP.buildings.indexOf(b),1);made(b).forEach(house)}});
 });
 rebuilt.forEach(f=>f());romaExtras();
 

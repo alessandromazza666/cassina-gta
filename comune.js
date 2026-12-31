@@ -22,7 +22,9 @@ const COMUNE_ROADS=COMUNE.roads.map(([k,n,p])=>({t:k%10,n,bare:k>9,w:TOWN_W[k%10
 const androne=r=>r.n>=0&&MAP.names[r.n]=='Via Giuseppe Garibaldi'&&r.p.every(q=>q[1]>137);
 for(const r of COMUNE_ROADS)if(androne(r))Object.assign(r,{w:3.5,bare:true});
 const COMUNE_BUILDINGS=COMUNE.buildings.map(([kind,fl,id,p])=>{p=pairs(p);let s=0;p.forEach((a,i)=>{const b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1]});if(s<0)p.reverse();
-  return{kind,fl,id,p,size:Math.abs(s/2),c:[p.reduce((t,a)=>t+a[0],0)/p.length,p.reduce((t,a)=>t+a[1],0)/p.length]}});
+  // m: altezza misurata dalla Regione, dove c'è; i piani si ricavano da quella
+  const m=heightOf(id);if(m&&(kind<2||kind==7))fl=storeys(m).fl;
+  return{kind,fl,id,p,m,size:Math.abs(s/2),c:[p.reduce((t,a)=>t+a[0],0)/p.length,p.reduce((t,a)=>t+a[1],0)/p.length]}});
 const COMUNE_TREES=pairs(COMUNE.trees);
 const COMUNE_AREAS=COMUNE.areas.map(([k,p])=>{p=pairs(p);const xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);return{k,p,bb:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}});
 const COMUNE_CROSSINGS=[];for(let i=0;i<COMUNE.crossings.length;i+=4){const [x,z,a,t]=COMUNE.crossings.slice(i,i+4);COMUNE_CROSSINGS.push({x:x/10,z:z/10,a:a*Math.PI/180,w:TOWN_W[t]})}
