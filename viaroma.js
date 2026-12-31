@@ -278,7 +278,7 @@ function romaEnds(){
   flat(romaLot(256,216,-13,-29),.07,'#77767c');
   fuel(153,139,-11,-20,'#2b5fb0');
   // cartello di inizio paese, per chi arriva da est
-  {const [x,z]=romaAt(438,-7),a=romaAt(440,0),b=romaAt(436,0),ry=Math.atan2(a[0]-b[0],a[1]-b[1]);
+  {const [x,z]=romaAt(438,-9),a=romaAt(440,0),b=romaAt(436,0),ry=Math.atan2(a[0]-b[0],a[1]-b[1]);
     for(const s of[-1,1])box(x+Math.cos(ry)*s,1.2,z-Math.sin(ry)*s,.09,2.4,.09,ry,'#8a8f93');
     box(x,2.3,z,2.6,1.1,.06,ry,'#8a8f93');SIGNS.push([x+Math.sin(ry)*.05,2.3,z+Math.cos(ry)*.05,ry,2.5,1,"CASSINA DE' PECCHI"]);posts.push([x,z,1])}
   // --- ovest, lato nord
@@ -372,7 +372,7 @@ const ROMA_TREES=[[34,-8.3,.62,2,PLUM],[27,-8.3,.66,4,PLUM],[20,-8.3,.6,1,PLUM],
   [-245,13,1.2,8,PINE],[-256,12,1.1,3,GREEN],[-270,11,1,1,GREEN],[-288,11,1.15,6,GREEN],[-306,11,1.1,4,GREEN],[-322,11,1,2,GREEN],[-362,11,1.1,5,GREEN],[-374,11,1.2,0,GREEN],[-386,11,1.05,7,GREEN],
   [-298,-15,1.1,8,PINE],[-400,-14,1,3,GREEN],[-411,-13,1.1,6,GREEN],[-422,-14,1,1,GREEN],[-434,-13,1.1,4,GREEN],[-446,-14,1.05,2,GREEN],
   // verso est: cedri a nord, ippocastani e prato a sud
-  [396,13,1.25,8,PINE],[385,12,1.35,8,PINE],[373,13,1.2,3,GREEN],[362,12,1.3,8,PINE],[351,13,1.2,6,GREEN],[341,12,1.15,8,PINE],[329,13,1.1,8,PINE],[284,11.5,.8,5,GREEN],
+  [396,13,1.25,8,PINE],[385,12,1.35,8,PINE],[373,13,1.2,3,GREEN],[362,12,1.3,8,PINE],[351,13,1.2,6,GREEN],[341,12,1.15,8,PINE],[322.5,13,1.1,8,PINE],[284,11.5,.8,5,GREEN],
   [450,-14,1.2,8,PINE],[430,-13,1.3,8,PINE],[394,-18,1.1,8,PINE],[384,-17,1.1,5,GREEN],[320,-15,1.2,0,GREEN],[311,-17,1.15,3,GREEN],[292,-19,1,1,GREEN],[281,-15,1,4,GREEN],[270,-20,1.1,2,GREEN],[262,-13,.9,7,GREEN], // qui le foto del 2020 mostravano un altro cedro: oggi c'è la rotatoria
   [226,-33,1.1,8,PINE],[205,-15,1,5,GREEN]]
   .map(([x,o,s,m,c])=>[...romaAt(x,o),s,m,c]);

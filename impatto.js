@@ -151,7 +151,7 @@ const impact=(()=>{
     if(c!==D&&!D&&!P.down&&P.y<1&&v>1.8&&near(c,P.x,P.z)){punch.cancel();hero.position.set(P.x,P.y+(P.up||0)+.12,P.z);P.down={b:kill(hero,null,c),t:0};P.down.b.hero=true;say('Ti hanno investito.')}
     for(const p of peds){if(p.dead||Math.abs(p.x-c.x)>4||Math.abs(p.z-c.z)>4)continue;
       if(v>1.8&&near(c,p.x,p.z))kill(p.m,p,c);else{const b=trafficContact(p.x,p.z,box);if(b){p.x+=b.x;p.z+=b.z}}}
-    for(const p of prams)if(!p.loose&&(c===D||v>.6)){const b=trafficContact(p.x,p.z,box);if(b){knock(p,c);if(c.agent)driver.stop(c.agent,4)}}
+    if(!VOLO.quiet)for(const p of prams)if(!p.loose&&(c===D||v>.6)){const b=trafficContact(p.x,p.z,box);if(b){knock(p,c);if(c.agent)driver.stop(c.agent,4)}}
     // i gruppetti fermi sono ostacoli solidi: a velocità d'urto si toglie l'ostacolo prima che fermi l'auto
     if(v>2)for(const g of chat){if(g.dead)continue;const dx=g.position.x-c.x,dz=g.position.z-c.z,s=Math.sign(pace),f=(dx*S+dz*C)*s,u=Math.abs(dx*C-dz*S);
       if(u<SPEC[c.id].width/2+.25&&f>-1&&f<SPEC[c.id].length/2+.45+(c===D?v*.05:0))kill(g,null,c)}

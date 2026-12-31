@@ -21,6 +21,8 @@ const COMUNE_ROADS=COMUNE.roads.map(([k,n,p])=>({t:k%10,n,bare:k>9,w:TOWN_W[k%10
 // L'androne di via Garibaldi: strada privata larga 3,5 metri che passa sotto due corpi di fabbrica
 const androne=r=>r.n>=0&&MAP.names[r.n]=='Via Giuseppe Garibaldi'&&r.p.every(q=>q[1]>137);
 for(const r of COMUNE_ROADS)if(androne(r))Object.assign(r,{w:3.5,bare:true});
+// Il vialetto dietro la casa di via Roma passava attraverso la casa: si ferma al muro
+for(const r of COMUNE_ROADS)if(r.t==4){const e=r.p.at(-1);if(e[0]==75.3&&e[1]==156)r.p[r.p.length-1]=[58,163.1]}
 const COMUNE_BUILDINGS=COMUNE.buildings.map(([kind,fl,id,p])=>{p=pairs(p);let s=0;p.forEach((a,i)=>{const b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1]});if(s<0)p.reverse();
   // m: altezza misurata dalla Regione, dove c'è; i piani si ricavano da quella
   const m=heightOf(id);if(m&&(kind<2||kind==7))fl=storeys(m).fl;

@@ -141,14 +141,14 @@ function dodge(p,dt){
 }
 // A piedi i passanti sono corpi: ci si urta e ci si scansa, non ci si attraversa.
 // Chi viene urtato cede in parte e poi riprende la sua strada; chi mi trova fermo mi gira attorno.
+// Sposta il passante di quanto può: contro un muro o un'auto resta dov'è, e a cedere è l'altro
+function shove(p,x,z){
+  const q={x:p.x+x,z:p.z+z,y:0};collide(q,.3);
+  for(const v of fleet)if(v!==D&&Math.abs(v.x-q.x)<4&&Math.abs(v.z-q.z)<4){const b=trafficContact(q.x,q.z,{x:v.x,z:v.z,h:v.h,m:v});if(b)return}
+  p.x=q.x;p.z=q.z;p.m.position.x=q.x;p.m.position.z=q.z;
+}
 const jostle=(()=>{
   const NEAR=.58,PRAM=.66;
-  // Sposta il passante di quanto può: contro un muro o un'auto resta dov'è, e a cedere sono io
-  function shove(p,x,z){
-    const q={x:p.x+x,z:p.z+z,y:0};collide(q,.3);
-    for(const v of fleet)if(v!==D&&Math.abs(v.x-q.x)<4&&Math.abs(v.z-q.z)<4){const b=trafficContact(q.x,q.z,{x:v.x,z:v.z,h:v.h,m:v});if(b)return}
-    p.x=q.x;p.z=q.z;p.m.position.x=q.x;p.m.position.z=q.z;
-  }
   // Mi vede arrivare, o mi trova davanti: fa un passo di lato. Se da quella parte c'è un muro prova dall'altra
   function sidestep(p,dt){
     const S=Math.sin(p.h),C=Math.cos(p.h),dx=P.x-p.x,dz=P.z-p.z,d=Math.hypot(dx,dz),f=dx*S+dz*C,l=dx*C-dz*S;
@@ -188,3 +188,21 @@ const jostle=(()=>{
     collide(P,.42);if(blockedWater(P.x,P.z)){P.x=ox;P.z=oz}
   };
 })();
+// Tra loro i passanti tengono la destra, girano attorno a chi è fermo o più lento e non si compenetrano.
+// Solo entro 70 metri dal giocatore: più lontano non si distingue.
+function makeWay(dt){
+  const KEEP=.3,GAP=.5,near=[];
+  for(const p of peds)if(!p.dead&&!p.m.recoil&&Math.abs(p.x-P.x)<70&&Math.abs(p.z-P.z)<70)near.push({p,x:p.x,z:p.z,v:p.v,h:p.h,free:!p.lurk});
+  const all=[...near];for(const g of chat)if(!g.dead&&Math.abs(g.position.x-P.x)<70&&Math.abs(g.position.z-P.z)<70)all.push({x:g.position.x,z:g.position.z,v:0,h:0});
+  near.forEach((a,i)=>{
+    const p=a.p,S=Math.sin(p.h),C=Math.cos(p.h);let want=KEEP,first=2.2;
+    for(let j=0;j<all.length;j++){const b=all[j];if(b===a)continue;const dx=b.x-p.x,dz=b.z-p.z;if(Math.abs(dx)>2.2||Math.abs(dz)>2.2)continue;
+      const d=Math.hypot(dx,dz),f=dx*S+dz*C,r=dz*S-dx*C; // r: metri alla mia destra
+      if(f>.05&&f<first&&Math.abs(r)<.62&&b.v*Math.cos(b.h-p.h)<p.v-.05){first=f;want=clampN((p.sway||0)+(r>0?-1:1)*(.7-Math.abs(r)),-.75,.75)}
+      if(d<GAP&&(b.p?j>i:true)){ // si toccano: ognuno cede metà, chi è fermo per conto suo non cede
+        const nx=d>.01?dx/d:C,nz=d>.01?dz/d:-S,e=GAP-d,k=b.p&&b.free?a.free?.5:0:1;
+        if(k)shove(p,-(nx-nz*.3)*e*k,-(nz+nx*.3)*e*k);if(k<1)shove(b.p,(nx-nz*.3)*e*(1-k),(nz+nx*.3)*e*(1-k));
+      }}
+    if(!p.pram)p.sway=(p.sway||0)+clampN(want-(p.sway||0),-1.4*dt,1.4*dt);
+  });
+}
