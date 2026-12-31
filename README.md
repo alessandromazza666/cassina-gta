@@ -72,6 +72,14 @@ La carrozzeria si accartoccia dal lato colpito, i vetri si incrinano, i fari rot
 
 Le auto del traffico distrutte restano ferme in strada e ne arrivano altre da fuori vista. I relitti spariscono quando ti allontani. Non c'è incendio né esplosione. Soglie e danni sono inventati, non misurati.
 
+## Aerei veri
+
+Gli aerei che si vedono in cielo sono quelli che stanno passando davvero, entro 46 km da Cassina. Alza lo sguardo per leggere volo e quota; sulla minimappa stanno sul bordo, nella direzione in cui guardare. Dall'alto, "Aerei adesso" sotto "Altri dati" li elenca e segna il punto a terra sotto ciascuno. Collegamento diretto: `?strato=aerei`.
+
+Direzione e altezza nel cielo sono vere, la grandezza no: a 11 km un aereo sarebbe un puntino, quindi sullo schermo non scende mai sotto i 34 pixel. La sagoma è una sola per gli aerei e una per gli elicotteri. I dati arrivano ogni 10 secondi e in mezzo si prosegue con rotta e velocità trasmesse. Se la fonte tace per 45 secondi gli aerei spariscono: non se ne inventano. Mancano quelli che non trasmettono la posizione; partenza e arrivo non sono nei dati. L'ora del gioco resta fissa, gli aerei sono quelli di adesso.
+
+I dati sono di [adsb.fi](https://adsb.fi), per uso personale e non commerciale. Il browser non può chiederli direttamente: passa da `supabase/functions/voli`, che accetta solo la pagina del gioco e interroga la fonte al massimo ogni 8 secondi per tutti. Da un altro indirizzo, anche in locale, il servizio rifiuta: per le prove si imposta `window.VOLI_URL`.
+
 ## Livelli di dati
 
 Energia, abitanti, riscaldamento e piene del Molgora si accendono nella vista dall'alto e colorano gli stessi palazzi del gioco, anche scendendo in strada. Per aprirli da un collegamento: `?strato=energia`, `abitanti`, `riscaldamento` o `piene`. Le vecchie pagine `energia/` e `strati/` portano lì.
@@ -132,6 +140,7 @@ I dati si rigenerano con `tools/build-strati.py`, da rilanciare ogni volta che c
 - `lontano.js`: tutto il comune in versione leggera, per la vista dall'alto
 - `tinte.js`: colore di ogni edificio secondo i dati accesi
 - `livelli-extra.js` e `livelli-dati.js`: uso del suolo, farmacie e negozi, aria e meteo; i dati si rigenerano con `tools/build-livelli.py`
+- `voli.js`: aerei veri in cielo, sulla minimappa e nella vista dall'alto; `supabase/functions/voli` è il servizio che li passa al gioco
 - `livelli.js` e `livelli.css`: pannello, ricerca, schede e livelli di dati; i dati stanno in `energia/dati.js` e `strati/dati.js`
 - `game.js`: giocatore, telecamera, traffico, passanti, treni, minimappa
 
