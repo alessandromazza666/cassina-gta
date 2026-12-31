@@ -86,7 +86,7 @@ const VOLI=window.VOLI=(()=>{
     refresh();const street=VOLO.k===0,n=[0,0];for(const m of pool)m.visible=false;for(const s of tags)s.visible=false;
     if(!M.size)near=[];if(!street||!M.size)return;
     near=[...M.values()].filter(a=>above(a)>.05).sort((a,b)=>above(b)-above(a)).slice(0,MAX);
-    const px=cam.fov*deg/innerHeight,up=P.pitch<.02;let shown=0;
+    const px=cam.fov*deg/tela.h,up=P.pitch<.02;let shown=0;
     for(const a of near){
       dir.set(a.x,a.y,a.z).sub(cam.position);const R=dir.length(),r=Math.min(R,FAR),heli=a.cat==='A7'?1:0,ang=Math.max((SPAN[a.cat]||30)/R,PX*px);
       O.position.copy(cam.position).addScaledVector(dir,r/R);O.rotation.set(0,-a.h,0);O.scale.setScalar(ang*r);O.updateMatrix();pool[heli].setMatrixAt(n[heli]++,O.matrix);

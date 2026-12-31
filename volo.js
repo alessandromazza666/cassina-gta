@@ -162,7 +162,7 @@ const VOLO=window.VOLO=(()=>{
   const ray=new THREE.Vector3();
   // punto a terra sotto un punto dello schermo; verso l'orizzonte ci si ferma a una distanza ragionevole
   function ground(X,Y){
-    ray.set(X/innerWidth*2-1,1-Y/innerHeight*2,.5).unproject(cam).sub(cam.position).normalize();
+    ray.set(X/tela.w*2-1,1-Y/tela.h*2,.5).unproject(cam).sub(cam.position).normalize();
     const p=cam.position,t=ray.y<-.02?Math.min(-p.y/ray.y,F.d*4):F.d*4;return{x:p.x+ray.x*t,z:p.z+ray.z*t,dir:ray.clone(),t};
   }
   const fingers=new Map();let grab=null,turning=false,moved=0,pinch=null;
