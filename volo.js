@@ -1,71 +1,212 @@
-// Vista dall'alto: la telecamera sale sopra il giocatore e lascia il posto alla mappa a strati (strati/),
-// aperta dentro il gioco dalla stessa inquadratura. Da lì si torna giù nello stesso punto o in un altro.
-// Il gioco disegna solo i dintorni del giocatore: tutto il comune insieme lo sa disegnare solo la mappa.
+// Vista dall'alto. È la stessa scena del gioco: la telecamera si stacca dal giocatore, sale sopra il paese e scende
+// fino alla strada senza cambiare mondo. Vicino al punto inquadrato ci sono i riquadri completi, oltre c'è la
+// versione leggera di lontano.js. Quando niente si muove non si ridisegna.
 const VOLO=window.VOLO=(()=>{
-  const HIGH=150,TILT=Math.atan2(.68,.72),UP=1.25,DOWN=1.2,WAIT=20000;
-  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,ease=t=>t*t*(3-2*t),body=document.body;
-  // k: 0 in strada, 1 in quota; way: verso del moto; still: gioco fermo dietro la mappa
-  let k=0,way=0,still=false,open=false,box=null,map=null,late=0,drop=0;
-  const eye=new THREE.PerspectiveCamera(),from=new THREE.Vector3();
+  const MIN=16,MAX=4300,RISE=230,UP=1.3,DOWN=1.4,NEAR=340,DETAIL=950; // metri dal punto inquadrato, secondi
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,ease=t=>t*t*(3-2*t),body=document.body,mix=(a,b,t)=>a+(b-a)*t;
+  const $c=document.getElementById('c'),lim=(v,a,b)=>Math.min(b,Math.max(a,v));
+  // k: 0 in strada, 1 in volo; way: verso del moto
+  let k=0,way=0,open=false,busy=false,dirty=0,down=DOWN;
+  // F: dove si guarda adesso; G: dove si sta andando. d distanza, az direzione, tilt correzione data a mano all'inclinazione
+  const F={x:0,z:0,d:RISE,az:0,tilt:0},G={...F},eye=new THREE.PerspectiveCamera(),bb=[1e9,1e9,-1e9,-1e9];
+  for(const q of COMUNE_BOUND){bb[0]=Math.min(bb[0],q[0]);bb[1]=Math.min(bb[1],q[1]);bb[2]=Math.max(bb[2],q[0]);bb[3]=Math.max(bb[3],q[1])}
+
   /* ---- telecamera ---- */
-  // La stessa posa la usano gioco e mappa, così il passaggio dall'uno all'altra non si vede
-  const pose=(s=P)=>({x:s.x,z:s.z,d:HIGH,polar:TILT,az:Math.atan2(-Math.sin(s.yaw),-Math.cos(s.yaw)),fov:cam.fov});
+  // Più si scende più lo sguardo si alza verso le facciate: 0 a terra, 1 da millecinquecento metri in su
+  const height=d=>lim(Math.log(d/MIN)/Math.log(1500/MIN),0,1);
+  const polar=s=>lim(1.3-.72*height(s.d)+s.tilt,.04,1.42);
+  let lift=0;
+  function aim(o,s,rest){
+    const h=height(s.d),p=polar(s),r=s.d*Math.sin(p),y=mix(5,0,Math.min(1,h*2)),x=s.x+r*Math.sin(s.az),z=s.z+r*Math.cos(s.az);
+    // mai dentro un palazzo: se la telecamera ci finisce, si alza sopra il tetto
+    let up=Math.max(2,y+s.d*Math.cos(p)),top=up;if(up<100)for(const b of near(x,z))if(up<b.h+3&&inPoly(x,z,b.p))top=Math.max(top,b.h+3);
+    lift=rest?top-up:lift+(top-up-lift)*.18;if(Math.abs(top-up-lift)>.05)dirty=Math.max(dirty,2);
+    o.position.set(x,up+lift,z);o.lookAt(s.x,y,s.z);o.updateMatrixWorld();
+  }
+  const grid=new Map();let filled=false;
+  function near(x,z){
+    if(!filled){filled=true;for(const b of CASE)if(b&&b.p){const h=b.h||b.m||12,q=boxed(b.p).bb;for(let i=Math.floor((q[0]-2)/40);i*40<q[2]+2;i++)for(let j=Math.floor((q[1]-2)/40);j*40<q[3]+2;j++){const g=i+','+j;grid.has(g)||grid.set(g,[]);grid.get(g).push({p:b.p,h,b})}}}
+    return grid.get(Math.floor(x/40)+','+Math.floor(z/40))||[];
+  }
+  // foschia, profondità e ombre crescono con la quota; e: quanto si è in volo
+  function air(d,e){
+    scene.fog.near=mix(130,130+d*1.15,e);scene.fog.far=mix(430,900+d*5,e);
+    cam.near=mix(.2,Math.max(.3,d*.02),e);cam.far=mix(900,scene.fog.far+300,e);cam.updateProjectionMatrix();
+  }
+  const shade={x:1e9,z:0,s:70,t:0};
+  function shadows(x,z,s){
+    const q=sun.shadow.camera,l=SUN.length(),far=s*1.6+120;
+    Object.assign(q,{left:-s,right:s,top:s,bottom:-s,near:1,far:2*far});q.updateProjectionMatrix();
+    sun.shadow.normalBias=Math.max(.06,s/1024*.8);sun.target.position.set(x,0,z);sun.position.set(x+SUN.x/l*far,SUN.y/l*far,z+SUN.z/l*far);
+    Object.assign(shade,{x,z,s,t:performance.now()});R.shadowMap.needsUpdate=true;
+  }
+  function landed(){ // tutto come lo vuole il gioco
+    air(0,0);if(cables)cables.visible=true;FOTO.mode.x=0;LONTANO.root.visible=false;R.shadowMap.autoUpdate=true;
+    Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:320});sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.06;
+  }
   const time=dt=>k?Math.max(1e-4,dt*(1-ease(k))):dt; // salendo il gioco rallenta fino a fermarsi, scendendo riparte
+  // Passaggio fra la telecamera del gioco e quella in volo: si chiama dopo il gioco, a ogni fotogramma
   function view(dt){
     if(!way&&!k)return;
-    k=Math.min(1,Math.max(0,k+way*dt/(way>0?UP:DOWN)));if(calm&&way)k=way>0?1:0;
-    const e=ease(k),q=pose(),r=HIGH*Math.sin(TILT);
-    from.set(q.x+r*Math.sin(q.az),HIGH*Math.cos(TILT),q.z+r*Math.cos(q.az));eye.position.copy(from);eye.lookAt(q.x,0,q.z);
+    k=lim(k+way*dt/(way>0?UP:down),0,1);if(calm&&way)k=way>0?1:0;
+    if(way>0)LONTANO.prepare(9);
+    const e=ease(k);aim(eye,F,true);
     // prima in alto e poi indietro: non si attraversano i palazzi alle spalle
-    cam.position.set(cam.position.x+(from.x-cam.position.x)*e*e,cam.position.y+(from.y-cam.position.y)*e,cam.position.z+(from.z-cam.position.z)*e*e);
-    cam.quaternion.slerp(eye.quaternion,e);cam.updateMatrixWorld();
-    scene.fog.near=130+110*e;hero.visible=!D&&(k>0||hero.visible);
-    if(way<0&&!k){way=0;body.classList.remove('volo')}
-    if(way>0&&k==1){way=0;meet()}
+    const p=cam.position,q=eye.position;p.set(mix(p.x,q.x,e*e),mix(p.y,q.y,e),mix(p.z,q.z,e*e));
+    cam.quaternion.slerp(eye.quaternion,e);cam.updateMatrixWorld();air(F.d,e);hero.visible=!D&&(k>0||hero.visible);
+    vegetation.update(cam,P);LONTANO.sync();
+    if(way<0&&!k){way=0;body.classList.remove('volo');landed();if(!LIVELLI.lit&&!LIVELLI.civic)calmDown(false);LIVELLI.paint()}
+    if(way>0&&k===1)arrive();
   }
-  /* ---- mappa: si carica la prima volta che serve ---- */
-  function load(){
-    clearTimeout(drop);if(box)return;
-    box=document.createElement('iframe');box.id='alta';box.title="Cassina dall'alto";box.src='strati/?v=volo';body.append(box);
-    late=setTimeout(()=>{if(!map){fail()}},WAIT);box.onerror=fail;
+  function arrive(){
+    way=0;LONTANO.prepare(1e9);LONTANO.sync();calmDown(true);R.shadowMap.autoUpdate=false;shade.x=1e9;dirty=3;body.classList.add('alto');
+    sound.ctx&&sound.ctx.suspend().catch(()=>{});LIVELLI.show();
   }
-  function fail(){clearTimeout(late);if(map)return;unload();if(!open)return;open=false;way=-1;say("La vista dall'alto non si è caricata. Controlla la connessione e riprova.")}
-  function unload(){if(!box)return;try{map&&map.close()}catch{}box.remove();box=map=null}
-  const ready=m=>{clearTimeout(late);map=m;meet()};
-  function meet(){
-    if(!open||k<1||way)return;
-    if(!map){say("Carico la vista dall'alto…");return}
-    map.enter(pose(),{x:P.x,z:P.z,h:P.h,car:!!D});box.classList.add('su');box.contentWindow.focus();
-    setTimeout(()=>{if(open){still=true;sound.ctx&&sound.ctx.suspend().catch(()=>{})}},450);
+
+  /* ---- fotogrammi in volo ---- */
+  let last=0,parked=[1e9,0],trip=null,slow=0,soft=false,rested=true;const held=new Set();
+  // vero se il fotogramma è suo; il gioco intanto sta fermo
+  function frame(t){
+    if(k<1||way)return false;
+    const dt=Math.min(.05,(t-last)/1000||.016),gap=t-last;last=t;
+    if(held.size&&!typing()){
+      const on=(...c)=>c.some(q=>held.has(q))?1:0,s=G.d*.9*dt,f=on('KeyW','ArrowUp')-on('KeyS','ArrowDown'),r=on('KeyD','ArrowRight')-on('KeyA','ArrowLeft');
+      G.x+=(-Math.sin(G.az)*f+Math.cos(G.az)*r)*s;G.z+=(-Math.cos(G.az)*f-Math.sin(G.az)*r)*s;G.az+=(on('KeyQ')-on('KeyE'))*dt*1.3;
+      if(on('Equal','NumpadAdd','BracketRight'))zoom(1-dt*1.6);if(on('Minus','NumpadSubtract','Slash'))zoom(1+dt*1.6);
+    }
+    if(trip){const u=lim((t-trip.t0)/trip.ms,0,1),e=ease(u),a=trip.from,b=trip.to;
+      F.x=mix(a.x,b.x,e);F.z=mix(a.z,b.z,e);F.d=a.d*(b.d/a.d)**e*(1+trip.hop*Math.sin(Math.PI*e));F.az=mix(a.az,b.az,e);F.tilt=mix(a.tilt,b.tilt,e);Object.assign(G,b);dirty=2;
+      if(u===1){Object.assign(F,b);const f=trip.done;trip=null;f()}}
+    else{
+      G.x=lim(G.x,bb[0],bb[2]);G.z=lim(G.z,bb[1],bb[3]);const c=calm?1:1-Math.exp(-dt*11);let off=0;
+      for(const q of['x','z','az','tilt']){const v=G[q]-F[q];F[q]+=v*c;off+=Math.abs(v)/(q=='x'||q=='z'?F.d*.0008:.0008)}
+      const v=Math.log(G.d/F.d);F.d*=Math.exp(v*c);off+=Math.abs(v)/.0008;if(off>1)dirty=Math.max(dirty,2);else Object.assign(F,G)}
+    const moving=dirty>0;
+    aim(cam,F);air(F.d,1);FOTO.mode.x=1;LONTANO.root.visible=true;
+    const s=lim(F.d*.95,90,2700),grown=TOWN.update(F.x,F.z,0,{ms:moving?5:11,reach:F.d<DETAIL?NEAR:0,shade:s});
+    if(grown){LONTANO.sync();dirty=Math.max(dirty,1)}
+    if(FOTO.news){FOTO.news=false;dirty=Math.max(dirty,1)}
+    if(F.d<700&&Math.hypot(F.x-parked[0],F.z-parked[1])>25){parked=[F.x,F.z];sosta.update(0,F.x,F.z,true)}
+    if(!dirty){if(!rested){rested=true;if(soft){soft=false;R.setPixelRatio(SHARP)}shadows(F.x,F.z,s);paint()}return true}
+    dirty--;rested=false;
+    // le ombre si rifanno quando ci si è spostati abbastanza, non a ogni fotogramma
+    if(shade.x>1e8||t-shade.t>220&&(Math.hypot(F.x-shade.x,F.z-shade.z)>shade.s*.22||s/shade.s>1.3||s/shade.s<.72))shadows(F.x,F.z,s);
+    // se il telefono non regge, mentre ci si muove si abbassa la nitidezza; da fermi torna piena
+    if(gap<200)slow=slow*.9+gap*.1;if(slow>24&&!soft){soft=true;R.setPixelRatio(SHARP*.68)}
+    paint();return true;
   }
-  /* ---- comandi ---- */
-  const hush=()=>{for(const n in keys)keys[n]=0;$('run').style.background='';joy=[0,0];drag=tap=null;punch.cancel()};
-  function rise(){
-    if(!on||open||way||k||window.NOLOOP)return;
+  let cables=null;
+  function paint(){(cables||=scene.getObjectByName('Cavi')).visible=F.d<600;sky.update(cam,0);vegetation.update(cam);motorPool.mirror=false;motorPool.update(cam,0);motorPool.mirror=true;R.render(scene,cam);LIVELLI.draw()}
+
+  /* ---- spostamenti ---- */
+  // vola fino a un punto; hop: quanto ci si alza a metà strada
+  function go(to,ms){
+    const b={x:lim(to.x??F.x,bb[0],bb[2]),z:lim(to.z??F.z,bb[1],bb[3]),d:lim(to.d??F.d,MIN,MAX),az:to.az??F.az,tilt:to.tilt??0};
+    b.az=F.az+Math.atan2(Math.sin(b.az-F.az),Math.cos(b.az-F.az));if(trip)trip.done();
+    const way=Math.hypot(b.x-F.x,b.z-F.z);ms??=lim(500+way*.6+Math.abs(Math.log(b.d/F.d))*350,500,2200);
+    return new Promise(done=>{trip={t0:performance.now(),ms:calm?1:ms,from:{...F},to:b,hop:Math.min(1.2,way/Math.max(F.d,b.d)*.18),done};last=performance.now()});
+  }
+  const wide=()=>innerWidth<=760?1900:1450;
+  const home=ms=>go({x:380,z:330,d:wide(),az:0},ms);
+  let push=0;
+  function zoom(q,at){
+    trip&&trip.done();trip=null;
+    // già in basso e si continua ad avvicinare: si scende in strada
+    if(q<1&&G.d<=MIN*1.01){push+=1-q;if(push>.45){push=0;fall(spot(F.x,F.z,facing()))}return}
+    push=0;const d=lim(G.d*q,MIN,MAX),r=d/G.d;if(at){G.x=at.x+(G.x-at.x)*r;G.z=at.z+(G.z-at.z)*r}G.d=d;G.tilt*=.96;dirty=Math.max(dirty,2);
+  }
+  const facing=()=>Math.atan2(-Math.sin(F.az),-Math.cos(F.az));
+
+  /* ---- salire e scendere ---- */
+  function hush(){for(const n in keys)keys[n]=0;$('run').style.background='';joy=[0,0];drag=tap=null;punch.cancel()}
+  // now: senza salita, per chi arriva da un collegamento alla mappa
+  function rise(now){
+    if(!on||open||way||k||window.NOLOOP||typeof LIVELLI==='undefined')return;
     if(P.down){say('Prima rialzati.');return}
-    open=true;way=1;hush();sound.engine(0,false);body.classList.add('volo');
-    if(document.pointerLockElement)document.exitPointerLock();load();
+    open=true;hush();sound.engine(0,false);body.classList.add('volo');if(document.pointerLockElement)document.exitPointerLock();
+    LIVELLI.load();FOTO.wide();FOTO.mode.x=1;LONTANO.root.visible=LONTANO.ready;
+    Object.assign(F,{x:P.x,z:P.z,d:RISE,az:Math.atan2(-Math.sin(P.yaw),-Math.cos(P.yaw)),tilt:0});Object.assign(G,F);parked=[1e9,0];
+    if(now===true){k=1;Object.assign(F,{x:380,z:330,d:wide(),az:0});Object.assign(G,F);arrive()}else way=1;
   }
   // to: dove scendere, come lo restituisce spot(); senza, si torna dov'eri
-  let busy=false;
   async function fall(to){
     if(!open||busy)return;
-    if(!still&&k<1){open=false;way=-1;return} // ci ha ripensato mentre saliva
-    busy=true;
-    if(map)await map.leave(pose(to?{x:to.x,z:to.z,yaw:to.h}:P));
-    if(to)move(to);
-    // il gioco riparte dietro la mappa, qualche fotogramma perché la scena sia completa
-    if(still){still=false;requestAnimationFrame(loop)}
-    for(let i=0;i<(to?24:4);i++)await new Promise(requestAnimationFrame);
-    box.classList.remove('su');cv.focus();
-    setTimeout(()=>{open=busy=false;way=-1;if(to&&to.name)street=''},calm?0:300);
-    // sui telefoni la memoria è poca: la mappa non usata si chiude
-    if(touch)drop=setTimeout(()=>{if(!open)unload()},60000);
+    if(k<1){open=false;way=-1;down=DOWN;return} // ci ha ripensato mentre saliva
+    busy=true;const p=to||P,yaw=to?to.h:P.yaw,az=Math.atan2(-Math.sin(yaw),-Math.cos(yaw)),there=Math.hypot(p.x-F.x,p.z-F.z);
+    LIVELLI.hide();
+    if(there>30||F.d>90)await go({x:p.x,z:p.z,d:Math.min(F.d,70),az});
+    // si aspetta che i palazzi attorno siano completi, senza bloccare il telefono
+    for(const t0=performance.now();performance.now()-t0<4000&&TOWN.units.some(u=>!u.group&&p.x>u.bb[0]-120&&p.x<u.bb[2]+120&&p.z>u.bb[1]-120&&p.z<u.bb[3]+120);)await new Promise(requestAnimationFrame);
+    if(to)move(to);else{TOWN.update(P.x,P.z,120);sosta.update(0,P.x,P.z,true)}
+    if(!LIVELLI.lit&&!LIVELLI.civic)calmDown(false);
+    if(soft){soft=false;R.setPixelRatio(SHARP)}
+    const x=F.x,z=F.z,d=F.d,a=F.az,tl=F.tilt;landed();Object.assign(F,{x,z,d,az:a,tilt:tl});FOTO.mode.x=1;LONTANO.root.visible=true;air(F.d,1);
+    body.classList.remove('alto');sound.ctx&&sound.ctx.resume().catch(()=>{});cv.focus();held.clear();down=DOWN;way=-1;open=busy=false;
   }
-  addEventListener('keydown',e=>{
-    if(open||way>0){e.stopImmediatePropagation();if(!e.repeat&&(e.code=='KeyV'||e.code=='Escape'))fall()}
-    else if(e.code=='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)rise();
+
+  /* ---- niente violenza con i dati accesi o in volo: passanti e traffico escono di scena, i pugni non partono ---- */
+  let away=null;
+  function calmDown(yes){
+    if(yes===!!away)return;api.quiet=yes;body.classList.toggle('quieto',yes);
+    if(yes){
+      punch.cancel();away={cars:cars.splice(0),peds:peds.splice(0),chat:chat.splice(0),shown:[]};
+      for(const c of away.cars){const i=fleet.indexOf(c.m);if(i>=0)fleet.splice(i,1)}
+      scene.traverse(o=>{if((o.userData.folla||crowd.includes(o)||prams.some(p=>p.g===o)||o.name==='Sangue')&&o.visible){o.visible=false;away.shown.push(o)}});
+    }else{
+      cars.push(...away.cars);peds.push(...away.peds);chat.push(...away.chat);fleet.push(...away.cars.map(c=>c.m));for(const o of away.shown)o.visible=true;away=null;
+    }
+  }
+
+  /* ---- comandi in volo ---- */
+  const typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
+  const ray=new THREE.Vector3();
+  // punto a terra sotto un punto dello schermo; verso l'orizzonte ci si ferma a una distanza ragionevole
+  function ground(X,Y){
+    ray.set(X/innerWidth*2-1,1-Y/innerHeight*2,.5).unproject(cam).sub(cam.position).normalize();
+    const p=cam.position,t=ray.y<-.02?Math.min(-p.y/ray.y,F.d*4):F.d*4;return{x:p.x+ray.x*t,z:p.z+ray.z*t,dir:ray.clone(),t};
+  }
+  const fingers=new Map();let grab=null,turning=false,moved=0,pinch=null;
+  const shift=(dx,dz)=>{for(const q of[F,G]){q.x=lim(q.x+dx,bb[0],bb[2]);q.z=lim(q.z+dz,bb[1],bb[3])}dirty=2};
+  const pair=()=>{const [a,b]=[...fingers.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,l:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x)}};
+  const mine=e=>e.target===$c&&(open||k>0),stop=e=>{e.stopImmediatePropagation();e.preventDefault()};
+  addEventListener('pointerdown',e=>{
+    if(!mine(e))return;stop(e);if(k<1||way||busy)return;if(typing())document.activeElement.blur();
+    trip&&trip.done();trip=null;Object.assign(G,F);
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});try{$c.setPointerCapture(e.pointerId)}catch{}
+    if(fingers.size===1){moved=0;turning=e.button===2||e.shiftKey||e.ctrlKey;grab=ground(e.clientX,e.clientY)}else{moved=99;pinch=pair()}
   },true);
+  addEventListener('pointermove',e=>{
+    const f=fingers.get(e.pointerId);if(!f)return;stop(e);if(busy||k<1)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;moved+=Math.hypot(dx,dy);
+    if(fingers.size===1){if(moved<6)return;
+      if(turning){G.az=F.az-=dx*.006;G.tilt=F.tilt=lim(F.tilt-dy*.005,-1.2,1);dirty=2;return}
+      const g=ground(f.x,f.y);shift(grab.x-g.x,grab.z-g.z);aim(cam,F);
+    }else if(fingers.size===2){
+      const q=pair(),a=ground(pinch.x,pinch.y),turn=Math.atan2(Math.sin(q.a-pinch.a),Math.cos(q.a-pinch.a));
+      zoom(pinch.l/Math.max(20,q.l),a);if(busy)return;F.d=G.d;F.x=G.x;F.z=G.z;G.az=F.az+=turn;aim(cam,F);
+      const b=ground(q.x,q.y),c=ground(pinch.x,pinch.y);shift(c.x-b.x,c.z-b.z);aim(cam,F);pinch=q}
+  },true);
+  for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{
+    if(!fingers.delete(e.pointerId))return;stop(e);
+    if(n==='pointerup'&&!fingers.size&&moved<6&&!turning&&!busy&&k===1)LIVELLI.tap(e.clientX,e.clientY);
+    if(fingers.size===1){const [f]=fingers.values();grab=ground(f.x,f.y)}
+  },true);
+  addEventListener('contextmenu',e=>{if(mine(e))e.preventDefault()});
+  let outward=0;
+  addEventListener('wheel',e=>{
+    if(mine(e)){stop(e);if(k<1||way||busy)return;const y=e.deltaY*(e.deltaMode===1?30:1);zoom(Math.exp(lim(y,-160,160)*(e.ctrlKey?.008:.0019)),ground(e.clientX,e.clientY));return}
+    // in strada: oltre la distanza massima la rotella porta sopra il paese
+    if(e.target!==$c||!on)return;outward=e.deltaY>0&&P.dist>=11?outward+e.deltaY:0;if(outward>260){outward=0;stop(e);P.dist=5;rise()}
+  },{capture:true,passive:false});
+  addEventListener('keydown',e=>{
+    if(open||way>0){e.stopImmediatePropagation();
+      if(typing()){if(e.code=='Escape')document.activeElement.blur();return}
+      if(e.ctrlKey||e.metaKey||e.altKey)return;
+      if(!e.repeat&&(e.code=='KeyV'||e.code=='Escape'&&!LIVELLI.close()))return void fall();
+      if(k===1&&!/BUTTON|SUMMARY|A/.test(document.activeElement.tagName)&&/^(Key[WASDQE]|Arrow|Equal|Minus|Numpad(Add|Sub)|BracketRight|Slash)/.test(e.code)){held.add(e.code);e.preventDefault()}
+    }else if(e.code=='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)rise();
+  },true);
+  addEventListener('keyup',e=>held.delete(e.code),true);addEventListener('blur',()=>{held.clear();fingers.clear()});
+  addEventListener('resize',()=>{dirty=3});
 
   /* ---- dove si può scendere ---- */
   const built=(x,z)=>SHEET.blocks.some(b=>x>b.bb[0]-.5&&x<b.bb[2]+.5&&z>b.bb[1]-.5&&z<b.bb[3]+.5&&(inPoly(x,z,b.p)||lineNear(x,z,[...b.p,b.p[0]])[0]<.5));
@@ -115,5 +256,6 @@ const VOLO=window.VOLO=(()=>{
     nearT=0;street='';C.d=1.5; // passanti e traffico ricompaiono qui attorno
   }
   const places=[...COMUNE.places.filter(p=>inPoly(p[1],p[2],COMUNE_BOUND)),['Municipio',82,42],['Stazione metro',(V0[0]+V1[0])/2,(V0[1]+V1[1])/2]];
-  return{places,rise,fall,spot,ready,view,time,get still(){return still},get flying(){return k>0||way!=0},get open(){return open},get k(){return k}};
+  const api={places,near,rise,fall,spot,view,time,frame,go,home,zoom,look:F,ground,quiet:false,hush:calmDown,redraw(){dirty=3},get flying(){return k>0||way!=0},get open(){return open},get k(){return k}};
+  return api;
 })();

@@ -30,7 +30,9 @@ const TOWN=(()=>{
     addSolid(p,H);
   }
   const roofed=(p,H,wall,tile,depth)=>roofOver(p,H,{strip:p.length!=4,depth,tile,wall});
-  function building(b){
+  for(const b of COMUNE_BUILDINGS)numbered(b,()=>{}); // il numero serve anche a chi non è ancora disegnato
+  const building=b=>numbered(b,()=>draw(b));
+  function draw(b){
     // Altezza misurata dalla Regione dove c'è (b.m). I piani letti nelle foto restano, se tornano con la misura
     const {p,kind,id}=b,s=id%9973,real=SEEN[id],of=a=>a[s%a.length];
     if(real||kind==0||kind==1||kind==7||kind==8&&b.m>4.5){
@@ -140,22 +142,44 @@ const TOWN=(()=>{
     if(g){scene.remove(g);g.traverse(m=>m.geometry&&m.geometry.dispose())}
     SIDEWALK.drop(u.key);vegetation.dropTurf(u.key);if(u.laying){u.steps.splice(2,u.laying);u.laying=0}u.done=undefined;u.group=u.b=u.solids=u.posts=null;
   }
-  const IN=340,OUT=470,SHADE=70; // metri dal giocatore: si carica, si libera, fa ombra
+  const IN=340,OUT=470;let SHADE=70; // metri dal giocatore: si carica, si libera, fa ombra
   // all: costruisce subito tutto quello che è entro radius (avvio e spostamenti lontani)
   let turn=false;
-  function update(x,z,radius=0){
+  // air, dall'alto: millisecondi di lavoro per fotogramma e raggio in cui servono le ombre; restituisce se la scena è cambiata
+  let grown=false;
+  function update(x,z,radius=0,air){
     plantPosts(x,z);FOTO.update(x,z);
+    if(air){
+      SHADE=air.shade;grown=false;const t0=performance.now();
+      while(performance.now()-t0<air.ms&&!pass(x,z,0,air.reach,true));
+      return grown}
+    SHADE=70;return pass(x,z,radius,IN);
+  }
+  function pass(x,z,radius,IN,air){
     let best=null,bd=IN;
     for(const u of units){const d=dist(u,x,z);
-      if(u.done!==undefined&&d>OUT){close(u);continue}
-      if(u.group&&u.shade!=(d<SHADE)){u.shade=d<SHADE;for(const m of u.casters)m.castShadow=u.shade}
+      if(u.done!==undefined&&d>OUT){close(u);grown=true;continue}
+      if(u.group&&u.shade!=(d<SHADE)){u.shade=d<SHADE;grown=true;for(const m of u.casters)m.castShadow=u.shade}
       if(d>=IN||u.group)continue;
-      if(d<=radius){if(u.done===undefined)open(u);while(!u.group)run(u);continue}
+      if(d<=radius){if(u.done===undefined)open(u);while(!u.group)run(u);grown=true;continue}
       const rank=d-(u.done!==undefined?60:0);if(rank<bd){bd=rank;best=u}}
     // un fotogramma sì e uno no, finché la zona da costruire non è vicina
-    if(best&&(bd<100||(turn=!turn))){if(best.done===undefined)open(best);run(best)}
+    if(best&&(air||bd<100||(turn=!turn))){if(best.done===undefined)open(best);run(best);if(best.group)grown=true}
     return!best;
   }
   const loaded=()=>units.filter(u=>u.group).length;
-  return{update,loaded,units,RAIL,close};
+  // La versione leggera di un riquadro: gli stessi muri e tetti, senza balconi, cornici e arredi.
+  // Terreno compreso: tiene il canale scavato, e la foto aerea ci disegna sopra strade e prati
+  function distant(key){
+    const [i,j]=key.split(',').map(Number),s0=solids.length,e0=edges.length,kept={};
+    for(const k in buckets){kept[k]=buckets[k];delete buckets[k]}
+    const old=tilePosts;tilePosts=[];
+    if(!inCore(i*TILE+1,j*TILE+1))bankedGround(i*TILE,(i+1)*TILE,j*TILE,(j+1)*TILE);
+    (BANK.get(key)||[]).forEach(railPiece);
+    for(const b of BUILD.get(key)||[]){lite=b.kind==5||b.kind==6?1:2;building(b)}
+    lite=1;for(const f of RECINTI.sheds(key,building))f();lite=0;
+    solids.length=s0;edges.length=e0;tilePosts=old;
+    const out={...buckets};for(const k in buckets)delete buckets[k];Object.assign(buckets,kept);return out;
+  }
+  return{update,loaded,units,RAIL,close,distant};
 })();

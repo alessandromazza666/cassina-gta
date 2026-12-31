@@ -90,9 +90,10 @@ function passage(p,k,H,color){
     for(const f of THREE.ShapeUtils.triangulateShape(roof.map(q=>new THREE.Vector2(...q)),[])){const [a,b,c]=f.map(n=>[roof[n][0],k.top,roof[n][1]]),up=(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])>0;up?tri('solid',a,c,b,color):tri('solid',a,b,c,color)}
   }
 }
-function house(s){
+const house=s=>numbered(s,()=>buildHouse(s));
+function buildHouse(s){
   let p=s.p;if(area(p)<0)p=p.slice().reverse();
-  const fl=s.fl||2,G=s.gh||3.6,FH=s.fh||3,H=G+(fl-1)*FH,shut=s.shut||'#4a3730';
+  const fl=s.fl||2,G=s.gh||3.6,FH=s.fh||3,H=s.h??=G+(fl-1)*FH,shut=s.shut||'#4a3730';
   const pass=s.pass;if(pass)passage(p,pass,H,'#b5a88f');else addSolid(p,H);
   p.forEach((a,j)=>{const c=p[(j+1)%p.length],l=Math.hypot(c[0]-a[0],c[1]-a[1]);if(l<.3)return;
     const dx=(c[0]-a[0])/l,dz=(c[1]-a[1])/l,nx=dz,nz=-dx,ry=-Math.atan2(dz,dx),m=[(a[0]+c[0])/2,(a[1]+c[1])/2],r=lineNear(...m,ROMA_AXIS);

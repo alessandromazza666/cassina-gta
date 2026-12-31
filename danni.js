@@ -127,7 +127,7 @@ const damage=(()=>{
     const hidden=(d,v)=>d>170||d>60&&((v.x-P.x)*Math.sin(P.yaw)+(v.z-P.z)*Math.cos(P.yaw))/d<-.2;
     loose.forEach(([d,v],i)=>{if(d>330||v.towed&&time-v.deadAt>60&&hidden(d,v)||d>120&&loose.length-i>24){unpark(v);fleet.splice(fleet.indexOf(v),1)}});
     // Il traffico si rimpiazza, sempre fuori vista
-    if(cars.length<SPARE)for(let i=0;i<25;i++){
+    if(!VOLO.quiet&&cars.length<SPARE)for(let i=0;i<25;i++){
       const a=new Agent(null,true);
       if(Math.hypot(a.x-P.x,a.z-P.z)<170||cars.some(c=>Math.hypot(c.x-a.x,c.z-a.z)<16)||fleet.some(v=>!v.agent&&Math.hypot(v.x-a.x,v.z-a.z)<8))continue;
       a.m=addCar(pickType(),a.x,a.z,a.h,CARC[Math.floor(Math.random()*7)]);a.m.number%=96;a.m.agent=a;cars.push(a);break;
