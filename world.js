@@ -34,7 +34,7 @@ function box(x,y,z,sx,sy,sz,ry,color,k='solid'){
   const v=[P(-1,-1,-1),P(1,-1,-1),P(1,1,-1),P(-1,1,-1),P(-1,-1,1),P(1,-1,1),P(1,1,1),P(-1,1,1)];
   for(const f of[[4,5,6,7],[1,0,3,2],[5,1,2,6],[0,4,7,3],[7,6,2,3],[0,1,5,4]])quad(k,v[f[0]],v[f[1]],v[f[2]],v[f[3]],color);
 }
-// kind: 0 asfalto, 1 terreno, 2 lastricato (materials.js sceglie l'immagine)
+// kind: 0 asfalto, 1 terreno, 2 lastricato, 3 parcheggio (terreno e parcheggi prendono la foto aerea; materials.js sceglie l'immagine)
 function flat(p,y,color,k='ground',holes=[],kind=0){
   const u=[kind,0];
   const V=a=>a.map(q=>new THREE.Vector2(q[0],q[1]));let q=p.slice();if(q.length>3&&q[0][0]==q.at(-1)[0]&&q[0][1]==q.at(-1)[1])q.pop();if(area(q)<0)q.reverse();
@@ -76,6 +76,7 @@ const FAC=matchMedia('(pointer:coarse)').matches?256:512; // su telefono metà l
 function fac(style,color){const k=style+color;if(!mats[k])mats[k]=new THREE.MeshLambertMaterial({map:tex(FAC,FAC,g=>{g.scale(FAC/256,FAC/256);cutOut(g,g=>STY[style](g,color))})});return k}
 mats.solid=new THREE.MeshLambertMaterial({vertexColors:true});
 mats.ground=new THREE.MeshLambertMaterial({vertexColors:true});
+mats.tetto=new THREE.MeshLambertMaterial({vertexColors:true}); // tetti piani, con la foto aerea (materials.js)
 mats.roof=new THREE.MeshLambertMaterial({vertexColors:true,map:tex(4,4,g=>{g.fillStyle='#fff';g.fillRect(0,0,4,4)})});
 
 /* Ombra di contatto: una fascia scura e sfumata attorno a ogni edificio, dove il cielo arriva meno */
@@ -171,7 +172,7 @@ function raise(b,i,real,meas){
     box(cx+1,H+rh,cz+1,.8,1.6,.8,0,'#9c5a40');box(cx+1,H+rh+.86,cz+1,1,.1,1,0,'#8b8780');box(cx+1,H+rh+1.02,cz+1,.5,.24,.5,0,'#6b4a3a');
     if(odd(3)<.6){box(cx-1,H+rh+.9,cz-.6,.05,2.2,.05,0,'#6a6d70');for(const e of[0,.22,.44])box(cx-1,H+rh+1.45+e,cz-.6,1.1-e,.025,.025,.6,'#6a6d70')}
   }else if(real&&real.pitch&&fl<=3)roofOver(p,H,{strip:true,depth:7,tile:real.pitch,wall:color});
-  else{flat(p,H+.2,fl<=3&&!b.station?'#b05a38':'#8b8780','solid');
+  else{flat(p,H+.2,fl<=3&&!b.station?'#b05a38':'#8b8780',b.station?'solid':'tetto');
     if(fl>3)for(let q=0;q<Math.min(5,L/14);q++){const e=p[0],f=p[1],t=.15+q*.19,x=cx+(f[0]-e[0])*(t-.5)*.8,z=cz+(f[1]-e[1])*(t-.5)*.8;if(inPoly(x,z,p)){box(x,H+1.3,z,3,2.4,3,-Math.atan2(f[1]-e[1],f[0]-e[0]),'#cfc3ae');box(x+1,H+3.4,z,.08,2.6,.08,0,'#444')}}}
 }
 // Gli edifici ricostruiti dalle foto ripetono prima, senza disegnare, le estrazioni di quello
@@ -201,7 +202,7 @@ const W=MAP.water[0].slice(0,-1);W[1]=[-316,W[1][1]];
  bankedGround(-450,-316,-450,450)}
 mats.lawn=mats.bank=new THREE.MeshLambertMaterial({vertexColors:true});
 MAP.green.forEach((g,i)=>PIAZZA.inside(...g.p[0])||flat(g.p,.03+i*.0015,i%2?'#f1f5df':'#fff','lawn')); // l'aiuola della piazza la disegna piazza.js
-MAP.parking.forEach((g,i)=>flat(g,.06+i*.0015,'#77767c'));
+MAP.parking.forEach((g,i)=>flat(g,.06+i*.0015,'#77767c','ground',[],3));
 const RW={1:9,2:7,3:6.5,4:4.5,5:6,6:2.6,7:2.8};
 MAP.roads.push(...COMUNE_CORE.roads);
 MAP.roads=MAP.roads.filter((r,i)=>!MAP.roads.some((q,j)=>j<i&&JSON.stringify(q.p)==JSON.stringify(r.p)));
@@ -297,27 +298,38 @@ const free=(x,z,m)=>!nearRoad(x,z,m,7)&&!inPoly(x,z,W)&&!solids.some(s=>x>s.bb[0
 const trees=MAP.trees.filter(t=>free(t[0],t[1],.8));
 MAP.green.forEach(g=>{if(g.t=='p')return;const xs=g.p.map(a=>a[0]),zs=g.p.map(a=>a[1]),n=Math.min(60,Math.abs(area(g.p))/95);for(let i=0;i<n;i++){const x=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),z=Math.min(...zs)+rnd()*(Math.max(...zs)-Math.min(...zs));if(Math.abs(x)<330&&Math.abs(z)<250&&inPoly(x,z,g.p)&&free(x,z,1.6)&&!trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<5))trees.push([x,z])}});
 viale.forEach(r=>along(r.p,11,r.w/2+3.6,(x,z)=>{if(free(x,z,1.2)&&!trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<5))trees.push([x,z])}));
-// Undici estrazioni per pianta come prima, così parcheggi, traffico e passanti
-// mantengono le stesse posizioni anche se cambia il dettaglio delle chiome.
-const treeSites=[...trees.map(([x,z])=>{
-  posts.push([x,z,.35]);
-  return {x,z,scale:.85+rnd()*.6,model:Math.floor(rnd()*8),angle:rnd()*Math.PI*2,
-    width:.88+rnd()*.25,depth:.88+rnd()*.25,height:.94+rnd()*.15,
-    leaf:new THREE.Color().setRGB(.72+rnd()*.47,.79+rnd()*.31,.68+rnd()*.52),
-    wood:new THREE.Color().setRGB(.84+rnd()*.28,.95,.8+rnd()*.28)};
-}).filter(t=>!CEDARS.some(c=>Math.hypot(c[0]-t.x,c[1]-t.z)<6)).filter(t=>{ // in piazza De Gasperi ci sono quelli veri
-  if(!PIAZZA.inside(t.x,t.z))return true;
-  posts.splice(posts.findIndex(p=>p[0]==t.x&&p[1]==t.z),1);return false;
-}),
+// Gli alberi inventati e quelli della vecchia mappa non si piantano più, ma le loro undici estrazioni restano,
+// così auto in sosta, traffico e passanti mantengono le stesse posizioni.
+trees.forEach(()=>{for(let i=0;i<11;i++)rnd()});
+// Alberi veri (alberi.js): posizione, altezza e tinta dalla foto aerea e dalla mappa delle chiome.
+// Dove le piante sono già state messe a mano dalle fotografie restano quelle.
+const REAL_TREES=(()=>{
+  const bin=atob(ALBERI_VERI),view=new DataView(Uint8Array.from(bin,c=>c.charCodeAt(0)).buffer),out=[];
+  const near=[...ROMA_TREES,...MAZZINI_TREES,...CEDARS,...PIAZZA.trees],[rx,rz]=ROTATORIA.C;
+  for(let i=0,n=view.byteLength/8;i<n;i++){
+    const x=view.getInt16(8*i,true)/5,z=view.getInt16(8*i+2,true)/5,h=view.getUint8(8*i+4)/10;
+    if(PIAZZA.inside(x,z)||Math.hypot(x-rx,z-rz)<26.4||near.some(t=>Math.abs(t[0]-x)<4&&Math.abs(t[1]-z)<4))continue;
+    const k=(i*7919)%97/97,q=(i*5737)%89/89,scale=(h/5.7)**.8,c=j=>view.getUint8(8*i+j)/150*.95;
+    out.push({x,z,scale,model:i%8,angle:i*2.4,width:.9+k*.2,depth:.9+q*.2,height:h/(5.7*scale),
+      leaf:new THREE.Color().setRGB(c(5),c(6),c(7)),wood:new THREE.Color(.84+k*.24,.95,.82+q*.2)});
+  }
+  return out;
+})();
+// I tronchi fermano persone e auto solo vicino al giocatore: undicimila insieme rallenterebbero ogni urto
+const trunkPosts=REAL_TREES.map(t=>[t.x,t.z,.16+.1*t.scale]);
+let plantedAt=null,planted=new Set();
+function plantPosts(x,z){
+  if(plantedAt&&Math.hypot(plantedAt[0]-x,plantedAt[1]-z)<60)return;
+  plantedAt=[x,z];let n=0;for(const p of posts)if(!planted.has(p))posts[n++]=p;posts.length=n;
+  planted=new Set(trunkPosts.filter(p=>Math.abs(p[0]-x)<330&&Math.abs(p[1]-z)<330));posts.push(...planted);
+}
+plantPosts(0,0);
+const underTree=(x,z)=>REAL_TREES.some(t=>Math.abs(t.x-x)<1.6&&Math.abs(t.z-z)<1.6);
+const treeSites=[...REAL_TREES,
 ...[...ROMA_TREES,...MAZZINI_TREES].map(([x,z,scale,model,c],i)=>{
   posts.push([x,z,.35]);
   return {x,z,scale,model,angle:i*1.7,width:1,depth:1,height:1,
     leaf:new THREE.Color(...c),wood:new THREE.Color(.8,.78,.76)};
-}),
-...COMUNE_TREES.map(([x,z],i)=>{
-  posts.push([x,z,.35]);const k=(i*7919)%97/97;
-  return {x,z,scale:.6+k*.55,model:i%8,angle:i*2.4,width:1,depth:1,height:1,
-    leaf:new THREE.Color().setRGB(.72+k*.4,.84+k*.25,.7+k*.4),wood:new THREE.Color(.9,.92,.88)};
 }),
 ...CEDARS.map(([x,z,scale],i)=>{
   posts.push([x,z,.6]);
@@ -334,9 +346,9 @@ for(let i=0;i<7;i++){const t=(i+.5)/7,x=-31.5+t*63+3.4,z=-114.5+t*126.5-1.6;if(f
 const CARC=['#a3201f','#eceeed','#27476f','#1b1d21','#8d9297','#e4e5e2','#565b61'];
 const PARKED=[],vacantBays=[]; // i modelli delle auto vengono scelti in drive.js
 MAP.parking.forEach(p=>{const q=p.slice();let bi=0,bl=0;for(let i=1;i<q.length;i++){const l=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);if(l>bl){bl=l;bi=i}}const e=[q[bi-1],q[bi]],s=area(p)>0?1:-1;
-  along(e,2.9,s*3.1,(x,z,ry,dx,dz)=>{const c=[x,z],r=ry+Math.PI/2;for(const m of[-1.35,1.35])flat([[x+dx*m-dz*2.3-dx*.06,z+dz*m+dx*2.3-dz*.06],[x+dx*m-dz*2.3+dx*.06,z+dz*m+dx*2.3+dz*.06],[x+dx*m+dz*2.3+dx*.06,z+dz*m-dx*2.3+dz*.06],[x+dx*m+dz*2.3-dx*.06,z+dz*m-dx*2.3-dz*.06]],.1,'#e9e6dc');
+  along(e,2.9,s*3.1,(x,z,ry,dx,dz)=>{const c=[x,z],r=ry+Math.PI/2;if(!underTree(x,z))for(const m of[-1.35,1.35])flat([[x+dx*m-dz*2.3-dx*.06,z+dz*m+dx*2.3-dz*.06],[x+dx*m-dz*2.3+dx*.06,z+dz*m+dx*2.3+dz*.06],[x+dx*m+dz*2.3+dx*.06,z+dz*m-dx*2.3+dz*.06],[x+dx*m+dz*2.3-dx*.06,z+dz*m-dx*2.3-dz*.06]],.1,'#e9e6dc');
     const taken=rnd()<.55;
-    if(Math.abs(x)<310&&inPoly(x,z,p)&&free(x,z,1.6)){
+    if(Math.abs(x)<310&&inPoly(x,z,p)&&free(x,z,1.6)&&!underTree(x,z)){
       if(taken)PARKED.push([x,z,r+(rnd()<.5?Math.PI:0)]);
       else vacantBays.push({x,z,lot:p});
     }

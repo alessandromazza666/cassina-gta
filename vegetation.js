@@ -86,11 +86,12 @@ function makeVegetation(scene,sites,surfaces,time,sun){
   const field=surfaces.lawn.material;
   field.map=maps.grass;
   animate(field,'prato',shader=>{
-    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+    shader.uniforms.foto=FOTO.uniform;
+    shader.vertexShader='varying vec2 pianta;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npianta=position.xz;').replace('#include <uv_vertex>',`
       #include <uv_vertex>
       vMapUv=position.xz+position.y*vec2(.31,1.05); // segue il pendio
     `);
-    shader.fragmentShader=wind+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.fragmentShader='varying vec2 pianta;\n'+FOTO.glsl+wind+shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 p=vMapUv;
       vec3 fine=texture2D(map,p*.46).rgb;
       vec3 mediumGrass=texture2D(map,mat2(.8,.6,-.6,.8)*p*.067+vec2(.34,.59)).rgb;
@@ -102,6 +103,9 @@ function makeVegetation(scene,sites,surfaces,time,sun){
       diffuseColor.r+=max(0.,large-.57)*.082;
       // da lontano si schiarisce verso il verde del terreno intorno: niente gradino sul bordo del prato
       diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.25,.65,.1))*vec3(1.62,1.72,.72),.6*smoothstep(8.,40.,dist));
+      // tinta vera del prato dalla foto aerea, con la trama dell'erba sopra
+      vec4 alto=dallAlto(pianta);
+      diffuseColor.rgb=mix(diffuseColor.rgb,alto.rgb*clamp(dot(diffuseColor.rgb,vec3(.25,.65,.1))/.13,.6,1.5),alto.a*.85);
     `);
   });
 
@@ -382,6 +386,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
 
   // Otto sagome condivise, più il cedro. La sfera include la proiezione dell'ombra, così
   // un albero appena fuori campo può ancora fare ombra nel fotogramma.
+  const phone=matchMedia('(pointer:coarse)').matches;
   const groups=[],view=new THREE.Frustum(),pv=new THREE.Matrix4();
   for(let i=0;i<9;i++){
     const batch=sites.filter(s=>s.model===i);
@@ -412,23 +417,27 @@ function makeVegetation(scene,sites,surfaces,time,sun){
       const p=new V(s.x,0,s.z).addScaledVector(light,-3.6*s.scale/light.y);
       p.y=3.5*s.scale;
       return {matrix:o.matrix.clone(),bound:new THREE.Sphere(p,12*s.scale),
-        wood:s.wood,leaf:s.leaf,x:s.x,z:s.z,state:0};
+        wood:s.wood,leaf:s.leaf,x:s.x,z:s.z,state:0,
+        far:Math.min(400,(170+130*s.scale)*(phone?.75:1))}; // le piante piccole spariscono prima nella foschia
     });
     groups.push({items,sets});
   }
-  const FULL=matchMedia('(pointer:coarse)').matches?24:45,CAST=125;
+  const FULL=phone?24:45,CAST=125,MANY=phone?12:26,SHADED=phone?45:90;
+  // Nei boschi le piante intere e le ombre si fermano più vicino: il numero resta quello di un viale
+  let full=FULL,cast=CAST;
   function updateTrees(cam){
     cam.updateMatrixWorld();
     view.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-    const X=cam.position.x,Z=cam.position.z;
+    const X=cam.position.x,Z=cam.position.z;let whole=0,shaded=0;
     for(const {items,sets} of groups){
       // state: 0 fuori campo, 1 intero, 2 leggero con ombra, 3 leggero oltre il raggio delle ombre
       let changed=false;
       for(const s of items){
         const c=s.bound.center;let state=0;
-        if(Math.abs(c.x-X)<400&&Math.abs(c.z-Z)<400&&view.intersectsSphere(s.bound)){ // oltre c'è la foschia
+        if(Math.abs(c.x-X)<s.far&&Math.abs(c.z-Z)<s.far&&view.intersectsSphere(s.bound)){ // oltre c'è la foschia
           const d=Math.hypot(s.x-X,s.z-Z);
-          state=d<FULL+(s.state===1?2:0)?1:d<CAST+(s.state===2?4:0)?2:3;
+          state=d<full+(s.state===1?2:0)?1:d<cast+(s.state===2?4:0)?2:3;
+          if(state===1)whole++;else if(state===2)shaded++;
         }
         if(state!==s.state){changed=true;s.state=state}
       }
@@ -450,6 +459,8 @@ function makeVegetation(scene,sites,surfaces,time,sun){
         }
       }
     }
+    if(whole>MANY)full=Math.max(14,full-1);else if(whole<MANY*.8)full=Math.min(FULL,full+.5);
+    if(shaded>SHADED)cast=Math.max(45,cast-2);else if(shaded<SHADED*.8)cast=Math.min(CAST,cast+1);
   }
 
   // Erba fine in ciuffi incrociati e incurvati. Il ritaglio comprende piccole
@@ -625,6 +636,10 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     return out;
   }
   const patches=new Map();
+  // Piante per quadrati di 24 metri: chi cerca le vicine non le scorre tutte
+  const plots=new Map(),plot=(i,j)=>i*4096+j;
+  for(const s of sites){const k=plot(Math.floor(s.x/24),Math.floor(s.z/24));plots.has(k)?plots.get(k).push(s):plots.set(k,[s])}
+  function around(x,z){const I=Math.floor(x/24),J=Math.floor(z/24),out=[];for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const q=plots.get(plot(I+i,J+j));if(q)out.push(...q)}return out}
   addTurf('centro',surfaces);
   const heightAt=(s,x,z)=>s?s.y+s.sx*(x-s.x)+s.sz*(z-s.z):-1;
   function topAt(x,z,list){
@@ -669,7 +684,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
     const attempts=grass.some(s=>s.bank)?2*samples:samples;
     const blocks=solids.filter(({bb})=>X+cell/2>bb[0]&&X-cell/2<bb[2]&&Z+cell/2>bb[1]&&Z-cell/2<bb[3]);
     const poles=posts.filter(([x,z])=>Math.abs(X-x)<cell/2+1&&Math.abs(Z-z)<cell/2+1);
-    const roots=sites.filter(({x,z})=>Math.abs(X-x)<cell/2+2&&Math.abs(Z-z)<cell/2+2);
+    const roots=around(X,Z).filter(({x,z})=>Math.abs(X-x)<cell/2+2&&Math.abs(Z-z)<cell/2+2);
     const rand=random(517169+key*7),origins=[],growth=[],slopes=[];
     const startX=rand(),startZ=rand();
     let low=Infinity,high=-Infinity;
@@ -684,6 +699,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
       const y=heightAt(face,x,z);
       if(heightAt(topAt(x,z,paving),x,z)>=y)continue;
       if(!face.bank&&(blocks.some(s=>inPoly(x,z,s.p))||inPoly(x,z,W)||inCanal(x,z)))continue;
+      if(!face.bank&&FOTO.bare(x,z))continue;
       if(poles.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r))continue;
       low=Math.min(low,y);high=Math.max(high,y);
       const patch=Math.sin(.69*x+.27*z+Math.sin(.81*z))*Math.sin(.57*z-.22*x);
@@ -737,7 +753,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
   function clearance(x,z,dir,length){
     const dx=dir[0],dz=dir[2],d2=dx*dx+dz*dz;
     if(d2<.0001)return length;
-    for(const s of sites){
+    for(const s of around(x,z)){
       const vx=s.x-x,vz=s.z-z;
       if(Math.abs(vx)>length+1||Math.abs(vz)>length+1)continue;
       const t=(vx*dx+vz*dz)/d2;
@@ -767,5 +783,7 @@ function makeVegetation(scene,sites,surfaces,time,sun){
       }
     }
   }
-  return {update,clearance,addTurf,dropTurf};
+  // Arrivata la foto di un riquadro, i ciuffi già nati lì si rifanno: niente erba dove c'è cemento
+  function regrow(x0,z0,x1,z1){for(const [key,p]of[...patches])if(!p||p.X>x0-cell&&p.X<x1+cell&&p.Z>z0-cell&&p.Z<z1+cell)dropPatch(key)}
+  return {update,clearance,addTurf,dropTurf,regrow};
 }

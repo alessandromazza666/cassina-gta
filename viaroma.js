@@ -135,7 +135,7 @@ function house(s){
 function b2(s,p,fl,H){MAP.buildings.push({l:fl,c:'',t:'',p,fl,h:H,shops:true,roma:true})}
 function roofOver(p,H,s){
   const c=s.tile||'#a4583a',o=.75;
-  if(s.roof=='flat'){flat(p,H+.26,'#8b8780','solid');return}
+  if(s.roof=='flat'){flat(p,H+.26,'#8b8780','tetto');return}
   if(p.length==4&&!s.strip){ // due falde con il colmo sul lato lungo
     const d=(m,n)=>Math.hypot(p[m][0]-p[n][0],p[m][1]-p[n][1]),k=d(0,1)>=d(1,2)?0:1,q=[0,1,2,3].map(i=>p[(i+k)%4]);
     pitched(q[0],q[1],q[2],q[3],H,Math.min(2.6,Math.min(d(0,1),d(1,2))*.22),o,c,s.wall);return}

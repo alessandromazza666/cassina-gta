@@ -21,7 +21,9 @@ const sun=new THREE.DirectionalLight('#ffd9a0',3.7);sun.castShadow=true;sun.shad
 const SUN=new THREE.Vector3(-95,95,60);
 const sky=makeSky(SUN,scene.fog);
 scene.add(sky);
+FOTO.init(R);
 const vegetation=makeVegetation(scene,treeSites,surfaces,sky.material.uniforms.time,SUN);
+FOTO.changed=vegetation.regrow;
 motorPool.init(R,sky,SUN);
 
 // il protagonista: personaggio originale, uno di Cassina a dicembre

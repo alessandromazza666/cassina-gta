@@ -64,7 +64,7 @@ body.t.near.notice #via,body.t.car.notice #via{visibility:hidden;transition:none
 <canvas id="c" tabindex="0" aria-label="Gioco 3D"></canvas>
 <canvas id="map" width="352" height="352" aria-label="Minimappa"></canvas>
 <div id="hint"></div><div id="kmh"></div><div id="dmg" role="meter" aria-label="Stato dell’auto" aria-valuemin="0" aria-valuemax="100"><i></i></div><div id="via"></div><div id="msg"></div>
-<div id="osm"><a href="https://www.openstreetmap.org/copyright">Mappa © OpenStreetMap contributors</a> · <a href="https://www.geoportale.regione.lombardia.it/stato-database-topografici">Altezze: Regione Lombardia</a> · <a href="https://github.com/alessandromazza666/cassina-gta#crediti">Crediti</a></div>
+<div id="osm"><a href="https://www.openstreetmap.org/copyright">Mappa © OpenStreetMap contributors</a> · <a href="https://www.geoportale.regione.lombardia.it/stato-database-topografici">Altezze: Regione Lombardia</a> · <a href="https://geoportale.agea.gov.it/">Foto aerea: AGEA 2024</a> · <a href="https://github.com/alessandromazza666/cassina-gta#crediti">Crediti</a></div>
 <div id="touch"><div id="joy"><i></i></div><button class="b" id="run">Corri</button><button class="b" id="jump">Salta</button><button class="b" id="punch">Pugno</button><button class="b" id="use">Sali</button></div>
 <div id="start"><h1>Cassina<br>GTA</h1><p id="help">WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare. J o clic sinistro per dare un pugno, E per salire in auto, B per ballare.</p><button id="go">Entra in paese</button></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -76,11 +76,13 @@ body.t.near.notice #via,body.t.car.notice #via{visibility:hidden;transition:none
 <script src="comune.js?v=altezze"></script>
 <script src="landmarks.js?v=pali"></script>
 <script src="sidewalks.js?v=rotatoria"></script>
-<script src="viaroma.js?v=rotatoria"></script>
+<script src="viaroma.js?v=foto"></script>
 <script src="arredo.js?v=rotatoria"></script>
-<script src="world.js?v=piazza"></script>
-<script src="riquadri.js?v=altezze"></script>
-<script src="materials.js?v=rilievo"></script>
+<script src="alberi.js"></script>
+<script src="foto.js"></script>
+<script src="world.js?v=foto"></script>
+<script src="riquadri.js?v=foto"></script>
+<script src="materials.js?v=foto"></script>
 <script src="anim.js"></script>
 <script src="people-data.js"></script>
 <script src="people.js?v=invii"></script>
@@ -92,11 +94,11 @@ body.t.near.notice #via,body.t.car.notice #via{visibility:hidden;transition:none
 <script src="danni.js?v=traffico"></script>
 <script src="combat.js?v=traffico"></script>
 <script src="sky.js"></script>
-<script src="vegetation.js?v=rilievo"></script>
+<script src="vegetation.js?v=foto"></script>
 <script src="naviglio.js?v=leggero"></script>
 <script src="traffico.js?v=rotatoria"></script>
 <script src="passanti.js?v=rotatoria"></script>
 <script src="luce.js?v=4"></script>
-<script src="game.js?v=piazza"></script>
+<script src="game.js?v=foto"></script>
 </body>
 </html>
