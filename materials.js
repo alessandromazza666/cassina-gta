@@ -1,21 +1,48 @@
 // Materiali fotografici (Poly Haven, CC0) sopra i colori del gioco.
 // Ogni immagine in textures/ è una variazione di tono: il grigio medio lascia il colore com'è.
+// Nei file *-n.jpg il rosso è la radice del tono, verde e blu il rilievo: una lettura per tutto.
 // Finché un'immagine non è arrivata, o se manca, il gioco resta con i colori pieni.
 (()=>{
   const blank=new THREE.DataTexture(new Uint8Array([186,186,186,255]),1,1);
   blank.colorSpace=THREE.SRGBColorSpace;blank.needsUpdate=true;
   const small=matchMedia('(pointer:coarse)').matches;
   const photo={},loader=new THREE.TextureLoader();
+  const flat=new THREE.DataTexture(new Uint8Array([180,128,128,255]),1,1);flat.needsUpdate=true;
   for(const name of['asphalt','soil','paving','plaster','brick','roof']){
-    const u=photo[name]={value:blank};
-    loader.load('textures/'+name+'.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=small?2:4;u.value=t});
+    const relief=name!=='soil',u=photo[name]={value:relief?flat:blank};
+    loader.load('textures/'+name+(relief?'-n':'')+'.jpg',t=>{if(!relief)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=small?2:4;u.value=t});
   }
+  // Rumore procedurale, calcolato una volta: rosso macchie larghe, verde medie, blu aloni, alfa grana.
+  // Letto in metri del mondo su misure diverse dalle foto, così due tratti di muro o di strada non sono mai uguali.
+  const noise={value:(()=>{
+    const N=256,out=new Uint8Array(4*N*N);let seed=20261231;const rand=()=>(seed=seed*16807%2147483647)/2147483647;
+    const layer=n=>{const g=Float32Array.from({length:n*n},rand),k=N/n;return(x,y)=>{
+      const u=x/k,v=y/k,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,s=a*a*(3-2*a),t=b*b*(3-2*b),at=(p,q)=>g[(q%n)*n+p%n];
+      return(at(i,j)*(1-s)+at(i+1,j)*s)*(1-t)+(at(i,j+1)*(1-s)+at(i+1,j+1)*s)*t}};
+    const sum=(...ns)=>{const l=ns.map(layer);return(x,y)=>l.reduce((s,f,i)=>s+f(x,y)*.55**i,0)};
+    const large=sum(4,8,16,32,64),mid=sum(16,32,64,128),dust=sum(64,128,256);
+    // aloni: distanza dal centro più vicino, su una griglia con centri spostati e bordi mossi
+    const C=9,pts=Array.from({length:C*C},()=>[rand(),rand(),.35+rand()*.65]),warp=sum(12,24,48);
+    const spots=(x,y)=>{const u=x/N*C+(warp(x,y)-.9)*.9,v=y/N*C+(warp(y,x)-.9)*.9,i=Math.floor(u),j=Math.floor(v);let m=0;
+      for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const p=pts[((j+b+C)%C)*C+(i+a+C)%C],d=Math.hypot(i+a+p[0]-u,j+b+p[1]-v);m=Math.max(m,1-d/p[2])}return m};
+    [large,mid,spots,dust].forEach((f,c)=>{const v=new Float32Array(N*N);let s=0,q=0;
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++)s+=v[y*N+x]=f(x,y);s/=N*N;for(const a of v)q+=(a-s)**2;const k=.18/Math.sqrt(q/N/N);
+      for(let i=0;i<N*N;i++)out[4*i+c]=Math.max(0,Math.min(255,(.5+(v[i]-s)*k)*255))});
+    const t=new THREE.DataTexture(out,N,N);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})()};
   // Un secondo campione molto più largo rompe la ripetizione; su telefono si risparmia
   const grain=`
     varying vec3 dPos;varying vec3 dNor;
     vec2 facing(){
       if(abs(dNor.y)>.7)return dPos.xz;
       vec2 n=normalize(dNor.xz+vec2(1e-5));return vec2(dot(dPos.xz,vec2(n.y,-n.x)),dPos.y);
+    }
+    uniform sampler2D noise;vec3 bumped=vec3(0.);
+    // tono e rilievo insieme; il rilievo sposta la normale che riceve la luce
+    vec3 carve(sampler2D t,vec2 p,float size,float depth){
+      vec3 s=texture2D(t,p/size).rgb;vec2 b=(s.gb-.502)*2.*depth;
+      vec3 T=abs(dNor.y)>.95?vec3(1.,0.,0.):normalize(vec3(dNor.z+1e-5,0.,-dNor.x));
+      bumped=T*b.x+(abs(dNor.y)>.95?vec3(0.,0.,1.):cross(dNor,T))*b.y;
+      return vec3(s.r*s.r*2.);
     }
     vec3 grain(sampler2D t,vec2 p,float size,float wide){
       return texture2D(t,p/size).rgb*2.${small?'':'*mix(1.,texture2D(t,p.yx*.137/size+.31).g*2.,wide)'};
@@ -25,12 +52,13 @@
   const SOIL='if(abs(dNor.y)<.5)diffuseColor.rgb*=1.-.42*exp(-max(dPos.y,0.)*3.2)-.14*exp(-max(dPos.y,0.)*.55);';
   function patch(m,key,uniforms,head,body){
     m.onBeforeCompile=s=>{
-      Object.assign(s.uniforms,uniforms);
+      Object.assign(s.uniforms,uniforms,{noise});
       s.vertexShader='varying vec3 dPos;varying vec3 dNor;varying float dKind;\n'+s.vertexShader
         .replace('#include <begin_vertex>','#include <begin_vertex>\ndPos=position;dNor=normal;dKind=uv.x;');
       s.fragmentShader=s.fragmentShader
         .replace('#include <common>','#include <common>\nvarying float dKind;\n'+head+grain)
-        .replace('#include <color_fragment>','#include <color_fragment>\n{'+body+(ROOTED.has(key)?SOIL:'')+'}');
+        .replace('#include <color_fragment>','#include <color_fragment>\n{'+body+(ROOTED.has(key)?SOIL:'')+'}')
+        .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(normal+mat3(viewMatrix)*bumped);');
     };
     m.customProgramCacheKey=()=>'materiali-'+key;m.needsUpdate=true;
   }
@@ -38,17 +66,17 @@
   // Suolo: flat() scrive nella coordinata u il tipo di superficie
   patch(mats.ground,'suolo',{asphalt:photo.asphalt,soil:photo.soil,paving:photo.paving},
     'uniform sampler2D asphalt,soil,paving;',`
-    vec3 d;
-    if(dKind>1.5)d=grain(paving,dPos.xz,1.8,.35);
+    vec3 d;vec4 n=texture2D(noise,dPos.xz/61.);
+    if(dKind>1.5)d=carve(paving,dPos.xz,1.8,1.)*(.86+.28*n.g);
     else if(dKind>.5){ // terreno: erba a chiazze, più verde o più secca
-      d=grain(soil,dPos.xz,2.6,.75);float patchy=smoothstep(.36,.6,texture2D(soil,dPos.xz/41.).g*.6+texture2D(soil,dPos.zx/13.7).g*.4);
-      d*=mix(vec3(.62,.86,.47),vec3(.9,.92,.72),patchy);}
+      d=grain(soil,dPos.xz,2.6,.75);float patchy=smoothstep(.3,.72,n.r*.6+n.g*.4);
+      d*=mix(vec3(.62,.86,.47),vec3(.9,.92,.72),patchy);d=mix(d,d.ggg*vec3(1.,.86,.66),.6*smoothstep(.72,.9,n.b)*n.a*2.);}
     else{
-      d=grain(asphalt,dPos.xz,3.6,.55);
+      d=carve(asphalt,dPos.xz,3.6,1.);
       // Strada vissuta: chiazze, rappezzi, crepe e macchie d'olio dallo stesso campione sfocato.
       // La vernice bianca si consuma e lascia vedere l'asfalto.
       vec2 q=dPos.xz;float tone=dot(diffuseColor.rgb,vec3(.33)),dark=1.-smoothstep(.12,.3,tone),paint=smoothstep(.55,.75,tone);
-      float wide=texture2D(asphalt,q/47.,5.).g,mid=texture2D(asphalt,q.yx/19.+wide*.4,4.5).g,fine=d.g*.5;
+      float wide=.5+(n.r-.5)*.2,mid=texture2D(asphalt,q.yx/19.+wide*.4,4.5).r;mid*=mid;float fine=d.g*.5;
       float age=clamp((wide-.5)*7.+(mid-.5)*4.,-1.,1.);
       d*=mix(vec3(1.),vec3(1.1,1.05,.95)*(1.+.24*age),dark);
       float vein=abs(mid-.49+(fine-.5)*.035),crack=(1.-smoothstep(.0012,.0045+fwidth(mid),vein))*smoothstep(.15,.6,age);
@@ -61,11 +89,17 @@
     }
     diffuseColor.rgb*=d;`);
   patch(mats.walk,'marciapiede',{asphalt:photo.asphalt},'uniform sampler2D asphalt;',
-    'diffuseColor.rgb*=grain(asphalt,dPos.xz,2.7,.4);');
+    `vec4 n=texture2D(noise,dPos.xz/23.);
+     diffuseColor.rgb*=carve(asphalt,dPos.xz,2.7,.9)*mix(vec3(.76,.77,.8),vec3(1.18,1.16,1.11),n.r)*(1.-.2*smoothstep(.62,.85,n.b)*n.g*2.);`);
   for(const k of['solid','curb'])patch(mats[k],'cemento',{plaster:photo.plaster},'uniform sampler2D plaster;',
-    'diffuseColor.rgb*=grain(plaster,facing(),3.1,.4);');
+    `vec4 n=texture2D(noise,facing()/19.+dPos.y*.013);
+     diffuseColor.rgb*=carve(plaster,facing(),3.1,.6)*mix(vec3(.88,.89,.9),vec3(1.1,1.09,1.07),n.g);`);
   patch(mats.roof,'coppi',{roof:photo.roof},'uniform sampler2D roof;',
-    'diffuseColor.rgb*=grain(roof,vMapUv*2.,2.5,0.);');
+    `vec4 n=texture2D(noise,dPos.xz/29.+dPos.y*.07);
+     // coppi più chiari e più cotti, colature scure e licheni a chiazze
+     vec3 d=carve(roof,vMapUv*2.,2.5,.9);d*=d.g>1.?1.:d.g*.4+.6;d*=mix(vec3(.5,.62,.74),vec3(1.05,1.16,1.18),clamp(n.r+(n.a-.5)*.9,0.,1.));
+     d=mix(d,d.ggg*vec3(.62,1.25,1.5),.75*smoothstep(.55,.85,n.g)*smoothstep(.4,.7,n.a+n.r-.5));
+     diffuseColor.rgb*=d*(1.-.3*smoothstep(.7,.9,n.b));`);
 
   // Finestre incassate. Il raggio entra nel muro fino al vetro: se prima incontra lo stipite si vede
   // quello, altrimenti si legge l'infisso spostato. Poi l'ombra del bordo e il riflesso del cielo.
@@ -105,7 +139,12 @@
       }
     }`;
   // Colature di pioggia: strisce verticali, da un campione stirato
-  const STREAKS='float run=texture2D(TEX,vec2(facing().x/1.9,facing().y/23.)).g*2.;diffuseColor.rgb*=mix(1.,clamp(run,.55,1.15),.45*(1.-min(hole,1.)));';
+  const STREAKS='float run=texture2D(TEX,vec2(facing().x/1.9,facing().y/23.)).r;run*=run*2.;diffuseColor.rgb*=mix(1.,clamp(run,.55,1.15),.45*(1.-min(hole,1.)));';
+
+  const AGED=`
+        // l'intonaco invecchia a zone: toni diversi, aloni d'umidità dal basso, rappezzi appena più chiari
+        vec4 n=texture2D(noise,facing()/27.+dNor.xz*.37);float bare=(1.-min(hole,1.));
+        diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.76,.78,.82),vec3(1.17,1.13,1.06),n.r)*(1.-.3*smoothstep(.0,.5,n.g*2.6-max(dPos.y,0.)*.9-.4)),bare);`;
 
   // Muri: l'intonaco evita i vetri, i mattoni coprono solo il colore di fondo della facciata
   const BRICKS=[...PAL.brick,'#b2553a'];
@@ -114,11 +153,10 @@
     const curvy=k==='curvyLong'||k==='curvyEnd'||k.startsWith('casa');
     if(!curvy&&(!style||style==='glass'))continue;
     if(style==='brick'||style==='muni'||style==='door'&&BRICKS.includes(color))
-      patch(mats[k],'mattoni',{brick:photo.brick,base:{value:new THREE.Color(color)}},'uniform sampler2D brick;uniform vec3 base;',REVEAL+STREAKS.replace('TEX','brick').replace('.45*','.2*')+`
-        float wall=(1.-smoothstep(.05,.16,distance(diffuseColor.rgb,base)))*step(hole,.5);
-        diffuseColor.rgb*=mix(vec3(1.),grain(brick,facing(),2.6,.3),wall);`);
-    else patch(mats[k],'intonaco',{plaster:photo.plaster},'uniform sampler2D plaster;',REVEAL+STREAKS.replace('TEX','plaster')+`
+      patch(mats[k],'mattoni',{brick:photo.brick,base:{value:new THREE.Color(color)}},'uniform sampler2D brick;uniform vec3 base;',REVEAL+'float wall=(1.-smoothstep(.05,.16,distance(diffuseColor.rgb,base)))*step(hole,.5);'+STREAKS.replace('TEX','brick').replace('.45*','.2*')+AGED+`
+        diffuseColor.rgb*=mix(vec3(1.),carve(brick,facing(),2.6,1.2)*mix(vec3(.94,.97,1.03),vec3(1.06,1.02,.95),n.g),wall);bumped*=wall;`);
+    else patch(mats[k],'intonaco',{plaster:photo.plaster},'uniform sampler2D plaster;',REVEAL+STREAKS.replace('TEX','plaster')+AGED+`
         if(hole<.5)pane=smoothstep(.01,.06,diffuseColor.b-diffuseColor.r);
-        diffuseColor.rgb*=mix(grain(plaster,facing(),4.,.5),vec3(1.),pane);`);
+        diffuseColor.rgb*=mix(carve(plaster,facing(),4.,.6)*(1.+.1*smoothstep(.62,.66,n.b)),vec3(1.),pane);bumped*=step(hole,.5)*(1.-pane);`);
   }
 })();
