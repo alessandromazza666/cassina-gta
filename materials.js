@@ -64,11 +64,13 @@
   }
 
   // Suolo: flat() scrive nella coordinata u il tipo di superficie
-  patch(mats.ground,'suolo',{asphalt:photo.asphalt,soil:photo.soil,paving:photo.paving},
-    'uniform sampler2D asphalt,soil,paving;',`
+  patch(mats.ground,'suolo',{asphalt:photo.asphalt,soil:photo.soil,paving:photo.paving,foto:FOTO.uniform},
+    'uniform sampler2D asphalt,soil,paving;'+FOTO.glsl,`
     vec3 d;vec4 n=texture2D(noise,dPos.xz/61.);
-    if(dKind>1.5)d=carve(paving,dPos.xz,1.8,1.)*(.86+.28*n.g);
-    else if(dKind>.5){ // terreno: erba a chiazze, più verde o più secca
+    // la foto dà il colore, le immagini da vicino la grana: erba dove è verde, asfalto dove è grigia
+    vec4 alto=dKind>.5&&(dKind<1.5||dKind>2.5)?dallAlto(dPos.xz+(n.ga-.5)*.5):vec4(0.);
+    if(dKind>1.5&&dKind<2.5)d=carve(paving,dPos.xz,1.8,1.)*(.86+.28*n.g);
+    else if(dKind>.5&&dKind<1.5){ // terreno: erba a chiazze, più verde o più secca
       d=grain(soil,dPos.xz,2.6,.75);float patchy=smoothstep(.3,.72,n.r*.6+n.g*.4);
       d*=mix(vec3(.62,.86,.47),vec3(.9,.92,.72),patchy);d=mix(d,d.ggg*vec3(1.,.86,.66),.6*smoothstep(.72,.9,n.b)*n.a*2.);}
     else{
@@ -87,6 +89,11 @@
       float worn=smoothstep(.52,.72,fine+(mid-.5)*2.6);
       d=mix(d,vec3(.2,.2,.21)/max(tone,.1)*fine*1.6,paint*worn*.75);
     }
+    if(alto.a>0.){
+      vec3 a=texture2D(asphalt,dPos.xz/3.6).rgb,s=texture2D(soil,dPos.xz/2.6).rgb;
+      vec3 vera=alto.rgb*mix(vec3(a.r*a.r*1.45),mix(vec3(1.),s*2.,.8),verde(alto.rgb));
+      diffuseColor.rgb=mix(diffuseColor.rgb*d,vera,alto.a);d=vec3(1.);
+    }
     diffuseColor.rgb*=d;`);
   patch(mats.walk,'marciapiede',{asphalt:photo.asphalt},'uniform sampler2D asphalt;',
     `vec4 n=texture2D(noise,dPos.xz/23.);
@@ -94,12 +101,19 @@
   for(const k of['solid','curb'])patch(mats[k],'cemento',{plaster:photo.plaster},'uniform sampler2D plaster;',
     `vec4 n=texture2D(noise,facing()/19.+dPos.y*.013);
      diffuseColor.rgb*=carve(plaster,facing(),3.1,.6)*mix(vec3(.88,.89,.9),vec3(1.1,1.09,1.07),n.g);`);
-  patch(mats.roof,'coppi',{roof:photo.roof},'uniform sampler2D roof;',
+  // Tetti piani: guaina, ghiaia, lamiere e pannelli sono quelli della foto
+  patch(mats.tetto,'tetto',{plaster:photo.plaster,foto:FOTO.uniform},'uniform sampler2D plaster;'+FOTO.glsl,
+    `vec4 n=texture2D(noise,dPos.xz/19.),alto=dallAlto(dPos.xz);vec3 d=carve(plaster,dPos.xz,3.1,.6);
+     diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(.88,.89,.9),vec3(1.1,1.09,1.07),n.g),alto.rgb,alto.a)*d;`);
+  patch(mats.roof,'coppi',{roof:photo.roof,foto:FOTO.uniform},'uniform sampler2D roof;'+FOTO.glsl,
     `vec4 n=texture2D(noise,dPos.xz/29.+dPos.y*.07);
      // coppi più chiari e più cotti, colature scure e licheni a chiazze
      vec3 d=carve(roof,vMapUv*2.,2.5,.9);d*=d.g>1.?1.:d.g*.4+.6;d*=mix(vec3(.5,.62,.74),vec3(1.05,1.16,1.18),clamp(n.r+(n.a-.5)*.9,0.,1.));
      d=mix(d,d.ggg*vec3(.62,1.25,1.5),.75*smoothstep(.55,.85,n.g)*smoothstep(.4,.7,n.a+n.r-.5));
-     diffuseColor.rgb*=d*(1.-.3*smoothstep(.7,.9,n.b));`);
+     diffuseColor.rgb*=d*(1.-.3*smoothstep(.7,.9,n.b));
+     // colore vero dalla foto; il rilievo dei coppi resta pieno dove il tetto è rosso, leggero su lamiere e pannelli
+     vec4 alto=dallAlto(dPos.xz);float cotto=smoothstep(.02,.12,alto.r-alto.b);float t=texture2D(roof,vMapUv*2./2.5).r;t*=t*2.;
+     diffuseColor.rgb=mix(diffuseColor.rgb,alto.rgb*mix(1.,t,.25+.6*cotto),alto.a);bumped*=mix(1.,.3+.7*cotto,alto.a);`);
 
   // Finestre incassate. Il raggio entra nel muro fino al vetro: se prima incontra lo stipite si vede
   // quello, altrimenti si legge l'infisso spostato. Poi l'ombra del bordo e il riflesso del cielo.
