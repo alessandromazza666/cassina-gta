@@ -7,7 +7,7 @@ const LIVELLI=(()=>{
   const phone=()=>innerWidth<=760;
 
   /* ---- pagina ---- */
-  document.head.append(el('link',{rel:'stylesheet',href:'livelli.css?v=extra'}));
+  document.head.append(el('link',{rel:'stylesheet',href:'livelli.css?v=voli'}));
   const root=el('div',{id:'livelli'},`
    <div id="lv-nomi" aria-hidden="true"></div>
    <div id="lv-qui" class="segno" hidden><svg viewBox="-20 -20 40 40"><path d="M0-16 11 12 0 6-11 12z" fill="#ffd23f" stroke="#1d2433" stroke-width="3.5" stroke-linejoin="round"/></svg><b>Sei qui</b></div>
@@ -108,7 +108,7 @@ const LIVELLI=(()=>{
   const zoneAt=(x,z)=>Z.findIndex(q=>within(x,z,q.p));
 
   function paint(){
-    const lit=theme>0||flood>0,other=extra.find(o=>o.on);TINTE.paint(i=>colourOf(i));
+    const lit=theme>0||flood>0,other=extra.find(o=>o.on&&!o.leggero);TINTE.paint(i=>colourOf(i));
     const air=VOLO.k>0,q=TEMI[theme];ground=extra.some(o=>o.on&&o.terra);FOTO.mode.y=(theme||ground?.72:flood?.35:0)*(air?1:.4);
     for(const o of extra)if(o.on)o.vedi?.(air);
     area.forEach((m,i)=>{m.visible=air&&!!q.voci;if(m.visible)m.material.color.set(zoneColour(Z[i]))});if(lines)lines.visible=air&&!!q.voci;
@@ -136,7 +136,7 @@ const LIVELLI=(()=>{
     root.classList.toggle('dati',t>0);if(sel)card();calm();paint();
   }
   // con i dati accesi passanti, traffico e pugni restano fuori anche in strada
-  const lit=()=>theme>0||flood>0||extra.some(o=>o.on);
+  const lit=()=>theme>0||flood>0||extra.some(o=>o.on&&!o.leggero);
   const calm=()=>{if(VOLO.k===0&&!VOLO.flying)VOLO.hush(lit()||api.civic)};
   const lead=()=>{const n=E.validi,c=E.classi;return`<strong>${pct(c[7]+c[8]+c[9],n)} attestati su 100 sono in classe E, F o G</strong>, ${pct(c[0]+c[1]+c[2]+c[3],n)} su 100 in classe A. Il palazzo prende la classe mediana dei suoi attestati.<span class="chiave"><s style="background:${FEW}"></s>Meno di 3 attestati: la classe non si mostra</span><span class="chiave"><s style="background:${NONE}"></s>Nessun attestato abbinato</span><span class="chiave"><s class="tondo" style="background:#e0a21b"></s>Civico certo, palazzo no: colorato il punto</span>`};
   function classes(){
@@ -174,6 +174,8 @@ const LIVELLI=(()=>{
   // Il resto è facoltativo, per chi disegna anche altro nella scena: accendi(riquadro) e spegni(), dove riquadro è lo spazio
   // nel pannello per comandi e legenda; vedi(inVolo) a ogni ridisegno; qui(x,z) aggiunge una riga alla scheda del punto
   // toccato; terra:true se colora il suolo, e allora non sta insieme a temi e piene. Dopo ogni cambiamento VOLO.redraw().
+  // leggero:true se non è un dato sulla città: in strada restano passanti e traffico. Un punto con mobile:true si sposta
+  // da solo e fa da segno al posto dello spillo; quando sparisce, LIVELLI.lost(punto).
   // Un livello aggiunto alla volta.
   const extra=[],bare=()=>{for(const o of extra)if(o.on&&o.terra)o.set(false)};
   function aggiungi(q){
@@ -247,15 +249,16 @@ const LIVELLI=(()=>{
       if(!p.el){p.el=el('span',{className:'punto',textContent:p.nome});$('lv-nomi').append(p.el)}p.el.hidden=!q;p.at=q;p.moved=false;if(q){
         // due etichette vicine: la seconda sale
         for(const r of o.punti){if(r===p)break;if(r.at&&Math.abs(r.at[1]-q[1])<25&&Math.abs(r.at[0]-q[0])<(r.nome.length+p.nome.length)*4+16){q[1]=r.at[1]-26;p.moved=r.moved=true}}
-        used.push([q[0],q[1],w]);p.el.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`}}
+        used.push([q[0],q[1],w]);if(p.mobile)used.push([q[0],q[1]+24,w]);p.el.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`}}
     for(const n of tags){let yes=n.c?d<750&&d>45:d>200;if(yes){const q=flatten(n.x,n.c?1:14,n.z),w=n.t.length*3.7+8;yes=!!q&&q[0]>w&&q[0]<tela.w-w&&q[1]>10&&q[1]<tela.h-14&&!used.some(u=>Math.abs(u[0]-q[0])<u[2]+w&&Math.abs(u[1]-q[1])<20);
       if(yes){used.push([q[0],q[1],w]);if(!n.el){n.el=el('span',{className:n.c,textContent:n.t});$('lv-nomi').append(n.el)}n.el.style.transform=`translate(${q[0]}px,${q[1]}px) translate(-50%,-50%)`}}if(n.el)n.el.hidden=!yes}
     const a=flatten(P.x,1,P.z),b=a&&flatten(P.x+Math.sin(P.h)*4,1,P.z+Math.cos(P.h)*4),h=$('lv-qui');h.hidden=!a||api.civic;if(a){h.style.transform=`translate(${a[0]}px,${a[1]}px)`;if(b)h.firstElementChild.style.transform=`rotate(${Math.atan2(b[0]-a[0],a[1]-b[1])}rad)`}
-    const c=sel&&flatten(sel.x,1,sel.z),m=$('lv-meta');m.hidden=!c;if(c)m.style.transform=`translate(${c[0]}px,${c[1]}px)`;
+    if(sel&&sel.extra&&sel.extra.mobile){sel.x=sel.extra.x;sel.z=sel.extra.z}
+    const c=sel&&flatten(sel.x,1,sel.z),m=$('lv-meta');m.hidden=!c||!!(sel.extra&&sel.extra.mobile);if(c)m.style.transform=`translate(${c[0]}px,${c[1]}px)`;
   }
   const show=()=>{root.classList.add('su');paint()},hide=()=>{root.classList.remove('su');sel=null;card();requestAnimationFrame(()=>requestAnimationFrame(paint))};
 
-  const api={load,match:i=>of?of[i]:-1,flood:rise,show,hide,draw,tap,close,choose,paint,civic:false,aggiungi,select,get lit(){return lit()},get theme(){return TEMI[theme].id}};
+  const api={load,match:i=>of?of[i]:-1,flood:rise,show,hide,draw,tap,close,choose,paint,civic:false,aggiungi,select,lost(p){if(sel&&sel.extra===p)close()},get lit(){return lit()},get theme(){return TEMI[theme].id}};
   return api;
 })();
 // Arrivo da un collegamento alla mappa: ?strato=energia, abitanti, riscaldamento o piene. Si parte in volo, con i dati

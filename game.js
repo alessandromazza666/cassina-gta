@@ -149,7 +149,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{if(map[e.code])keys[map[e.code]]=0});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;drag=tap=null;punch.cancel()});
-const look=(dx,dy,s)=>{P.yaw-=dx*s;P.pitch=Math.max(-.35,Math.min(1.1,P.pitch+dy*s));idle=0};
+const look=(dx,dy,s)=>{P.yaw-=dx*s;P.pitch=Math.max(-1.25,Math.min(1.1,P.pitch+dy*s));idle=0};
 let drag=null,tap=null;
 cv.addEventListener('pointerdown',e=>{
   if(!on)return;
@@ -273,7 +273,7 @@ function step(dt){
   if(on)free=vegetation.clearance(P.x+sx,P.z+sz,dir,free);
   C.d+=(free-C.d)*(free<C.d?1-Math.exp(-dt*22):1-Math.exp(-dt*4));
   cam.position.set(P.x+sx+dir[0]*C.d,Math.max(.4,ty+dir[1]*C.d),P.z+sz+dir[2]*C.d);cam.lookAt(P.x+sx-dir[0]*8,ty-dir[1]*8,P.z+sz-dir[2]*8);
-  hero.visible=!D&&C.d>1.1;sky.update(cam,dt);vegetation.update(cam,P);motorPool.update(cam,dt);
+  hero.visible=!D&&C.d>1.1;window.VOLI?.update();sky.update(cam,dt);vegetation.update(cam,P);motorPool.update(cam,dt);
   const gx=Math.round((P.x+Math.sin(P.yaw)*28)/2)*2,gz=Math.round((P.z+Math.cos(P.yaw)*28)/2)*2;sun.target.position.set(gx,0,gz);sun.position.set(gx+SUN.x,SUN.y,gz+SUN.z);
   stT-=dt;if(on&&stT<0){stT=.4;const nc=!D&&nearCar();$('hint').textContent=nc?(touch?'':'E: sali in auto'):D?damage.dead(D)?(touch?'Auto distrutta: scendi':'E: scendi, l’auto è distrutta'):'':nearCar(true)?'Auto distrutta':'';document.body.classList.toggle('near',!!nc);$('use').textContent=D?'Scendi':'Sali';$('jump').textContent=D?'Freno':'Salta';const w=where();if(w&&w[0]!=street){street=w[0];$('via').textContent=w[0];const s=document.createElement('small');s.textContent=w[1];$('via').append(s);$('via').style.opacity=1;clearTimeout(step.t);step.t=setTimeout(()=>$('via').style.opacity=0,4200)}}
 }
@@ -296,6 +296,7 @@ const mg=$('map').getContext('2d');
 function mini(){const r=176;if(Math.hypot(P.x-MC[0],P.z-MC[1])>180)drawSheet(P.x,P.z);mg.setTransform(1,0,0,1,0,0);mg.fillStyle='#8f9a86';mg.fillRect(0,0,352,352);mg.translate(r,r);mg.rotate(P.yaw+Math.PI);mg.scale(1.25,1.25);mg.drawImage(MM,-550+(MC[0]-P.x)*S,-550+(MC[1]-P.z)*S);mg.setTransform(1,0,0,1,0,0);
   const at=(x,z)=>{const a=P.yaw+Math.PI,dx=(x-P.x)*S*1.25,dz=(z-P.z)*S*1.25;let X=dx*Math.cos(a)-dz*Math.sin(a),Y=dx*Math.sin(a)+dz*Math.cos(a);const l=Math.hypot(X,Y);if(l>150){X*=150/l;Y*=150/l}return[r+X,r+Y]};
   for(const [x,z,t,c] of[[82,42,'C','#c7402d'],[-24,-172,'M','#2f8f57'],[2191,269,'S','#2b5f93']]){const [X,Y]=at(x,z);mg.fillStyle=c;mg.beginPath();mg.arc(X,Y,17,0,7);mg.fill();mg.fillStyle='#fff';mg.font='800 24px "Barlow Condensed",sans-serif';mg.textAlign='center';mg.textBaseline='middle';mg.fillText(t,X,Y+1)}
+  window.VOLI?.map(mg,at);
   mg.save();mg.translate(r,r);mg.rotate(P.yaw-P.h);mg.fillStyle='#ffd23f';mg.strokeStyle='#1d2433';mg.lineWidth=4;mg.beginPath();mg.moveTo(0,-17);mg.lineTo(12,13);mg.lineTo(0,7);mg.lineTo(-12,13);mg.closePath();mg.stroke();mg.fill();mg.restore()}
 
 // traffico: le stesse auto, guidate dal computer
