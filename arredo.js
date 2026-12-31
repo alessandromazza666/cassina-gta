@@ -103,7 +103,10 @@ function placeSignals(){
       flat(squareLot(x+.2,x-.2,k>0?.2:-4.3,k>0?4.3:-.2),.156,'#f1eee4');
       pole(...p,dx,dz,i,false,s.arm);signalStops.push({x:c[0],z:c[1],dx,dz,plant:i,side:false})}
     for(const [a,b]of s.side||[]){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,O=(f,r)=>[b[0]+dx*f-dz*r,b[1]+dz*f+dx*r];
-      flat([O(-.2,.2),O(-.2,3),O(.2,3),O(.2,.2)],.156,'#f1eee4');pole(...O(0,4.6),dx,dz,i,true);const c=O(0,1.6);signalStops.push({x:c[0],z:c[1],dx,dz,plant:i,side:true})}
+      flat([O(-.2,.2),O(-.2,3),O(.2,3),O(.2,.2)],.156,'#f1eee4');
+      // se lì passa la ciclabile il palo si pianta accanto
+      const open=q=>!MAP.roads.some(r=>r.t==6&&lineNear(...q,r.p)[0]<r.w/2+.25)&&!solids.some(s=>inPoly(...q,s.p));
+      pole(...([[0,4.6],[-1.8,4.6],[1.8,4.6],[0,6.2],[0,3.6]].map(q=>O(...q)).find(open)||O(0,4.6)),dx,dz,i,true);const c=O(0,1.6);signalStops.push({x:c[0],z:c[1],dx,dz,plant:i,side:true})}
   });
 }
 // Ciclo di 26 s: verde 13, giallo 3, rosso 10; la laterale sta dentro il rosso

@@ -44,7 +44,10 @@ const SIDEWALK=(()=>{
       for(let j=1;j<NZ-1;j++)for(let i=1;i<NX-1;i++){const n=j*NX+i;if(field[n]>0||car[n]<.6||car[n]>9)continue;
         let c=0;for(let b=-1;b<2;b++)for(let a=-1;a<2;a++)if(field[n+b*NX+a]>0)c++;if(c>5)fill.push(n)}
       for(const n of fill)field[n]=car[n]}
-      pockets(car,parking);G.field=field;fields.set(key,G)});
+      G.field=field});
+    step(()=>{field=G.field;pockets(car,parking)});
+    step(()=>{field=G.field;bridge(car,parking)});
+    step(()=>{field=G.field;chips(car);fields.set(key,G)});
     const BANDS=10,rows=NZ-1-2*EDGE;
     for(let k=0;k<BANDS;k++)step(()=>{field=G.field;mesh(car,EDGE+Math.round(rows*k/BANDS),EDGE+Math.round(rows*(k+1)/BANDS))});
     return steps;
@@ -61,6 +64,29 @@ const SIDEWALK=(()=>{
         if(i<=EDGE||j<=EDGE||i>=NX-1-EDGE||j>=NZ-1-EDGE||park[n])ok=false;deep=Math.min(deep,field[n]);
         for(const m of[i&&n-1,i<NX-1&&n+1,j&&n-NX,j<NZ-1&&n+NX])if(m&&!seen[m]&&field[m]<=0&&car[m]>0){seen[m]=1;list.push(m)}}
       const area=list.length*STEP*STEP;if(ok&&(area<40||area<400&&deep>-1.3))for(const n of list)field[n]=car[n]}
+  }
+
+  // Distanza in metri dalla cella buona più vicina (a passi dritti e in diagonale), fino a un massimo
+  function reach(ok){
+    const D=new Float32Array(NX*NZ),a=STEP,b=STEP*1.414;for(let n=0;n<D.length;n++)D[n]=ok(n)?0:9;
+    for(let j=1;j<NZ-1;j++)for(let i=1,n=j*NX+1;i<NX-1;i++,n++)if(D[n])D[n]=Math.min(D[n],D[n-1]+a,D[n-NX]+a,D[n-NX-1]+b,D[n-NX+1]+b);
+    for(let j=NZ-2;j>0;j--)for(let i=NX-2,n=j*NX+i;i>0;i--,n--)if(D[n])D[n]=Math.min(D[n],D[n+1]+a,D[n+NX]+a,D[n+NX+1]+b,D[n+NX-1]+b);
+    return D;
+  }
+  // Strisce strette fra il marciapiede e una ciclabile o un vialetto, anche aperte in fondo: si pavimentano
+  function bridge(car,parking){
+    const R=1.6,walk=reach(n=>field[n]>0),near=reach(n=>field[n]>0||car[n]<=0),far=reach(n=>near[n]>R),park=new Uint8Array(NX*NZ);
+    for(const p of parking)box2(p,1,(n,x,z)=>{if(inPoly(x,z,p))park[n]=1});
+    for(let n=0;n<field.length;n++)if(field[n]<=0&&car[n]>0&&far[n]>R&&walk[n]<=2*R&&!park[n])field[n]=Math.min(car[n],.8);
+  }
+  // Schegge: lastre isolate più strette di un passo, senza un marciapiede attorno
+  function chips(car){
+    const seen=new Uint8Array(NX*NZ);
+    for(let s=0;s<field.length;s++){if(seen[s]||field[s]<=0)continue;
+      const list=[s];let wide=0,edge=false;seen[s]=1;
+      for(let q=0;q<list.length;q++){const n=list[q],i=n%NX;wide=Math.max(wide,field[n]);if(!i||i==NX-1||n<NX||n>=NX*(NZ-1))edge=true;
+        for(const m of[n-1,n+1,n-NX,n+NX])if(m>=0&&m<field.length&&!seen[m]&&field[m]>0){seen[m]=1;list.push(m)}}
+      if(!edge&&(wide<.45&&list.length<40||list.length<5))for(const n of list)field[n]=-.05}
   }
 
   const top=(x,z)=>{let h=TOP;for(let i=0;i<drops.length;i++){const u=x-drops[i][0],w=z-drops[i][1];if(u>4||u<-4||w>4||w<-4)continue;const d=Math.sqrt(u*u+w*w);if(d<4){const k=Math.max(0,Math.min(1,(d-2)/1.6));h=Math.min(h,LOW+(TOP-LOW)*k*k*(3-2*k))}}return h};

@@ -286,6 +286,13 @@ for(const r of MAP.roads)if(r.t===2||r.t===7)bridgeDeck(r,(x,z)=>inPoly(x,z,W),r
 for(const r of COMUNE_ROADS)if(r.t<4)bridgeDeck(r,inCanal,.1);
 MAP.roads.filter(r=>r.t==2).forEach(r=>{for(const s of[-1,1])along(r.p,1.5,s*(r.w/2+2),(x,z,ry)=>{if(inPoly(x,z,W)){box(x,.65,z,.18,1.1,1.6,ry,'#3f6b4f');const u=Math.sin(ry)*.8,v=Math.cos(ry)*.8;railing([x-u,z-v],[x+u,z+v],1.2,.1)}},.2)});
 
+// Un palo non sta in mezzo a una ciclabile: si sposta di qualche passo lungo la strada, o verso il cordolo.
+// dx,dz: verso della strada; ox,oz: verso l'esterno; ok: altri vincoli del posto
+function offPath(x,z,dx,dz,ox,oz,roads,ok){
+  for(const [k,s]of[[0,0],[2.5,0],[-2.5,0],[0,-1.2],[5,0],[-5,0]]){const X=x+dx*k+ox*s,Z=z+dz*k+oz*s;
+    if(!roads.some(r=>r.t==6&&lineNear(X,Z,r.p)[0]<r.w/2+.25)&&ok(X,Z))return[X,Z]}
+  return null;
+}
 /* ---- scritte ---- */
 const label=(t,w,h,bg,fg,px=120)=>new THREE.MeshLambertMaterial({map:tex(Math.round(px*w/h),px,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.strokeStyle=fg;g.lineWidth=px*.04;g.strokeRect(px*.05,px*.05,W-px*.1,H-px*.1);g.fillStyle=fg;let s=px*.62;do{g.font=`800 ${s}px "Barlow Condensed","Arial Narrow",sans-serif`;s*=.94}while(g.measureText(t).width>W*.9);g.textAlign='center';g.textBaseline='middle';g.fillText(t,W/2,H/2+px*.03)})});
 function plate(x,y,z,ry,w,h,m){const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);q.position.set(x,y,z);q.rotation.y=ry;scene.add(q)}
@@ -295,7 +302,7 @@ function wallSign(x,z,t,w,h,y,bg,fg,only){let best=null;for(const b of only?[onl
 // attività presenti su OSM, con insegne generiche (niente marchi)
 for(const [x,z,t,bg] of[[-44,-97,'GELATERIA','#e2688a'],[-97,-90,'PANETTERIA','#b9772d'],[88,3,'BAR','#c7402d'],[62,123,'BAR','#2b5f93'],[215,31,'PUB','#2f5d3a'],[187,46,'PIZZERIA','#c7402d'],[40,76,'MACELLERIA','#a33131'],[47,92,'PANIFICIO','#b9772d'],[59,65,'BANCA','#23557a'],[53,101,'EDICOLA','#d98a1f'],[49,152,'FRUTTA E VERDURA','#3f8b4a'],[-193,138,'POSTE','#d9b21f'],[-88,-148,'TABACCHI','#23365e']])wallSign(x,z,t,4,.75,3.35,bg,'#fff');
 // targhe delle vie
-const done={};MAP.roads.forEach(r=>{if(r.n<0||r.t>3||r.giro)return;const nm=MAP.names[r.n];for(const e of[0,1]){const a=e?r.p.at(-1):r.p[0],b=e?r.p.at(-2):r.p[1];if((done[nm]||0)>=3||Math.abs(a[0])>290||Math.abs(a[1])>225)continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<14)continue;const dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,o=r.w/2+1.7;let x=a[0]+dx*9-dz*o,z=a[1]+dz*9+dx*o;if(nearRoad(x,z,.3)||PIAZZA.inside(x,z)||solids.some(s=>inPoly(x,z,s.p)))continue;done[nm]=(done[nm]||0)+1;
+const done={};MAP.roads.forEach(r=>{if(r.n<0||r.t>3||r.giro)return;const nm=MAP.names[r.n];for(const e of[0,1]){const a=e?r.p.at(-1):r.p[0],b=e?r.p.at(-2):r.p[1];if((done[nm]||0)>=3||Math.abs(a[0])>290||Math.abs(a[1])>225)continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<14)continue;const dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,o=r.w/2+1.7;const at=offPath(a[0]+dx*9-dz*o,a[1]+dz*9+dx*o,dx,dz,-dz,dx,MAP.roads,(x,z)=>!nearRoad(x,z,.3)&&!PIAZZA.inside(x,z)&&!solids.some(s=>inPoly(x,z,s.p)));if(!at)continue;const [x,z]=at;done[nm]=(done[nm]||0)+1;
   box(x,1.45,z,.1,2.9,.1,0,'#6b7078');posts.push([x,z,.15]);const w=Math.max(1.8,nm.length*.115),ry=Math.atan2(dx,dz),m=label(nm,w,.42,'#f6f3ea','#1f3f86',96);plate(x+dx*.07,2.7,z+dz*.07,ry,w,.42,m);plate(x-dx*.07,2.7,z-dz*.07,ry+Math.PI,w,.42,m)}});
 for(const [x,y,z,ry,w,h,t]of SIGNS)plate(x,y,z,ry,w,h,label(t,w,h,'#f4f2ea','#23282d'));
 // totem e insegna della metro
@@ -310,6 +317,11 @@ viale.forEach(r=>along(r.p,11,r.w/2+3.6,(x,z)=>{if(free(x,z,1.2)&&!trees.some(t=
 // Gli alberi inventati e quelli della vecchia mappa non si piantano più, ma le loro undici estrazioni restano,
 // così auto in sosta, traffico e passanti mantengono le stesse posizioni.
 trees.forEach(()=>{for(let i=0;i<11;i++)rnd()});
+// Le piante messe a mano lungo via Roma e via Mazzini lasciano libera la ciclabile
+for(const t of[...ROMA_TREES,...MAZZINI_TREES])for(const r of MAP.roads){if(r.t!=6)continue;
+  const near=lineNear(t[0],t[1],r.p),gap=r.w/2+.55-near[0];if(gap<=0)continue;
+  const a=r.p[near.at(-1)-1],b=r.p[near.at(-1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l,s=(t[0]-a[0])*nx+(t[1]-a[1])*nz<0?-1:1;
+  for(const k of[s*gap,-s*(gap+2*near[0])]){const x=t[0]+nx*k,z=t[1]+nz*k;if(!nearRoad(x,z,.6)&&!solids.some(q=>inPoly(x,z,q.p))){t[0]=x;t[1]=z;break}}}
 // Alberi veri (alberi.js): posizione, altezza e tinta dalla foto aerea e dalla mappa delle chiome.
 // Dove le piante sono già state messe a mano dalle fotografie restano quelle.
 const REAL_TREES=(()=>{
@@ -350,7 +362,7 @@ const treeSites=[...REAL_TREES,
   return {x,z,scale,model,angle:i*2.3,width:1,depth:1,height:1,
     leaf:new THREE.Color(...c),wood:new THREE.Color(.8,.78,.76)};
 })];
-MAP.roads.filter(r=>r.t<4&&!r.bare&&!r.giro).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(x,z,ry)=>{if(Math.abs(x)>450||Math.abs(z)>262||nearRoad(x,z,.2)||PIAZZA.inside(x,z)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p)))return;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
+MAP.roads.filter(r=>r.t<4&&!r.bare&&!r.giro).forEach((r,i)=>along(r.p,30,(i%2?1:-1)*(r.w/2+1.9),(X,Z,ry,dx,dz)=>{const e=i%2?1:-1,at=offPath(X,Z,dx,dz,-dz*e,dx*e,MAP.roads,(x,z)=>!(Math.abs(x)>450||Math.abs(z)>262||nearRoad(x,z,.2)||PIAZZA.inside(x,z)||inPoly(x,z,W)||solids.some(s=>inPoly(x,z,s.p))));if(!at)return;const [x,z]=at;box(x,2.9,z,.13,5.8,.13,0,'#4a5059');const s=i%2?-1:1,c=Math.cos(ry),q=Math.sin(ry);box(x+c*-s*-.6*(i%2?1:1),5.8,z-q*-s*-.6,1.5,.1,.14,ry,'#4a5059');posts.push([x,z,.18])}));
 for(let i=0;i<7;i++){const t=(i+.5)/7,x=-31.5+t*63+3.4,z=-114.5+t*126.5-1.6;if(free(x,z,.6)){box(x,.48,z,.5,.08,1.8,.456,'#9a6a42');box(x+.25,.8,z-.1,.07,.45,1.8,.456,'#9a6a42');posts.push([x,z,.6])}}
 const CARC=['#a3201f','#eceeed','#27476f','#1b1d21','#8d9297','#e4e5e2','#565b61'];
 const PARKED=[],vacantBays=[]; // i modelli delle auto vengono scelti in drive.js

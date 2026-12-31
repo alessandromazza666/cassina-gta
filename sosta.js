@@ -39,6 +39,9 @@ const sosta=(()=>{
     s.gap=null;
     types.forEach((id,i)=>{const L=SPEC[id].length;row.push(t+L/2);put(i,id,t+L/2,w-.45+(r()-.5)*.12,(r()-.5)*.05);t+=L;
       if(i<s.n-1){if(i==wide)s.gap=t+(GAP+.5)/2;t+=GAP+(i==wide?.5:0)}});
+    // Dove una casa di fronte entra nella carreggiata la doppia fila chiuderebbe la strada: resta solo la prima
+    const facing=o=>{for(let k=s.t-len/2-7;k<=s.t+len/2+7;k++){const [x,z]=spot(s,k,-s.side*o);if(solids.some(q=>!q.auto&&q.h>.5&&x>q.bb[0]&&x<q.bb[2]&&z>q.bb[1]&&z<q.bb[3]&&inPoly(x,z,q.p)))return true}return false};
+    if([1.2,1.9,2.6].some(facing)){s.gap=null;active.add(s);return}
     // La seconda fila lascia libero il varco da cui sbuca chi attraversa
     const free=row.map((q,i)=>i).filter(i=>row[i]!==undefined),n=s.n==3&&r()<.35?2:1,first=Math.floor(r()*free.length);
     for(let j=0;j<n;j++){const i=(first+j*(first==0?2:1)+s.n)%s.n,id=type(),d=row[i]<s.gap?-1:1,off=Math.max(Math.abs(row[i]-s.gap)+.1+r()*.4,SPEC[id].length/2+.72),v=put(10+j,id,s.gap+d*off,w-.45-2.02-r()*.06,(r()-.5)*.07);

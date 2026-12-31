@@ -18,6 +18,9 @@ function cutByTiles(p){
 }
 const TOWN_W={1:9,2:7,3:6.5,4:4.5,6:2.6,7:2.8};
 const COMUNE_ROADS=COMUNE.roads.map(([k,n,p])=>({t:k%10,n,bare:k>9,w:TOWN_W[k%10],p:pairs(p)}));
+// Il vialetto lungo il palazzo a est di via Kennedy correva a filo del muro: passa due metri più in là
+for(const r of COMUNE_ROADS)if(r.t==6&&r.p.some(q=>q[0]==353.8&&q[1]==-122.5)&&r.p.some(q=>q[0]==305.9&&q[1]==-100.9))
+  r.p=r.p.flatMap(q=>q[0]==302.8?[[301.2,-96.4]]:q[0]==305.9?[[305,-103.1],[327,-112.9]]:[q]);
 // L'androne di via Garibaldi: strada privata larga 3,5 metri che passa sotto due corpi di fabbrica
 const androne=r=>r.n>=0&&MAP.names[r.n]=='Via Giuseppe Garibaldi'&&r.p.every(q=>q[1]>137);
 for(const r of COMUNE_ROADS)if(androne(r))Object.assign(r,{w:3.5,bare:true});
@@ -27,6 +30,26 @@ const COMUNE_BUILDINGS=COMUNE.buildings.map(([kind,fl,id,p])=>{p=pairs(p);let s=
   // m: altezza misurata dalla Regione, dove c'è; i piani si ricavano da quella
   const m=heightOf(id);if(m&&(kind<2||kind==7))fl=storeys(m).fl;
   return{kind,fl,id,p,m,size:Math.abs(s/2),c:[p.reduce((t,a)=>t+a[0],0)/p.length,p.reduce((t,a)=>t+a[1],0)/p.length]}});
+// Ciclabili e vialetti si fermano al muro: i tratti che la mappa fa passare sotto un edificio (portici, passaggi) nel gioco
+// finirebbero dentro la muratura
+{const next=[];
+ for(const r of COMUNE_ROADS){
+  if(r.t!=6&&r.t!=4||androne(r)){next.push(r);continue}
+  const xs=r.p.map(a=>a[0]),zs=r.p.map(a=>a[1]),bb=[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)];
+  const walls=[...COMUNE_BUILDINGS,...MAP.buildings].filter(b=>b.kind!=5&&!b.canopy&&b.p.some(a=>a[0]>=bb[0])&&b.p.some(a=>a[0]<=bb[2])&&b.p.some(a=>a[1]>=bb[1])&&b.p.some(a=>a[1]<=bb[3]));
+  if(!walls.length){next.push(r);continue}
+  const within=(x,z)=>walls.some(({p})=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>z)!=(p[j][1]>z)&&x<(p[j][0]-p[i][0])*(z-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c});
+  const parts=[];let run=null,cut=false;
+  for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],dx=b[0]-a[0],dz=b[1]-a[1],ts=[0,1];
+    for(const {p} of walls)p.forEach((c,k)=>{const d=p[(k+1)%p.length],ex=d[0]-c[0],ez=d[1]-c[1],q=dx*ez-dz*ex;if(Math.abs(q)<1e-9)return;
+      const t=((c[0]-a[0])*ez-(c[1]-a[1])*ex)/q,u=((c[0]-a[0])*dz-(c[1]-a[1])*dx)/q;if(t>0&&t<1&&u>=0&&u<=1)ts.push(t)});
+    ts.sort((x,y)=>x-y);const at=t=>t==0?a:t==1?b:[a[0]+dx*t,a[1]+dz*t];
+    for(let k=1;k<ts.length;k++){if(ts[k]-ts[k-1]<1e-6)continue;const m=at((ts[k]+ts[k-1])/2);
+      if(within(...m)){run=null;cut=true}else if(run)run.push(at(ts[k]));else parts.push(run=[at(ts[k-1]),at(ts[k])])}}
+  if(!cut){next.push(r);continue}
+  for(const p of parts){let l=0;for(let i=1;i<p.length;i++)l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(l>1.5)next.push({...r,p})}
+ }
+ COMUNE_ROADS.splice(0,COMUNE_ROADS.length,...next)}
 const COMUNE_TREES=pairs(COMUNE.trees);
 const COMUNE_AREAS=COMUNE.areas.map(([k,p])=>{p=pairs(p);const xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);return{k,p,bb:[Math.min(...xs),Math.min(...zs),Math.max(...xs),Math.max(...zs)]}});
 const COMUNE_CROSSINGS=[];for(let i=0;i<COMUNE.crossings.length;i+=4){const [x,z,a,t]=COMUNE.crossings.slice(i,i+4);COMUNE_CROSSINGS.push({x:x/10,z:z/10,a:a*Math.PI/180,w:TOWN_W[t]})}
