@@ -9,13 +9,24 @@ const FOTO=(()=>{
   Object.assign(sheet,{colorSpace:THREE.SRGBColorSpace,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,magFilter:THREE.LinearFilter,
     minFilter:THREE.LinearMipmapLinearFilter,generateMipmaps:true,flipY:false,anisotropy:phone?4:8,needsUpdate:true});
   sheet.onUpdate=()=>{sheet.image.data=null}; // sulla scheda grafica c'è già: la copia non serve più
+  // Dall'alto si vede tutto il comune: dove il foglio non ha il riquadro giusto si legge la foto intera, più grossolana.
+  // fotoModo: x acceso in volo, y quanto si spengono i colori sotto i dati, z la foto intera è arrivata
+  const whole={value:null},state=new THREE.DataTexture(new Uint8Array(4*N*N),N,N),mode=new THREE.Vector3();
+  whole.value=new THREE.DataTexture(new Uint8Array(4),1,1);whole.value.needsUpdate=state.needsUpdate=true;
   const glsl=`
-    uniform sampler2D foto;
+    uniform sampler2D foto,fotoLarga,fotoRiquadri;uniform vec3 fotoModo;
     // uno dove la foto è verde, zero su asfalto, ghiaia e cemento
     float verde(vec3 c){c=sqrt(c);return smoothstep(.015,.075,(2.*c.g-c.r-c.b)/(c.r+c.g+c.b+.001));}
     // colore visto dall'alto e quanto è affidabile: zero dove il gioco ha un modello suo.
     // Le alte luci si comprimono e dal verde si toglie il velo azzurro del cielo: la luce la mette il gioco
-    vec4 dallAlto(vec2 p){vec4 f=texture2D(foto,p/${SIDE*N}.);vec3 c=f.rgb/max(f.a,.02);c.b*=mix(.97,.8,verde(c));
+    vec4 dallAlto(vec2 p){vec4 f;
+      if(fotoModo.x>.5){
+        vec2 dx=dFdx(p),dy=dFdy(p),t=floor(p/${SIDE}.);vec4 s=texelFetch(fotoRiquadri,ivec2(mod(t,${N}.)),0)*255.;
+        if(s.z>.5&&abs(s.x-t.x-16.)<.5&&abs(s.y-t.y-16.)<.5)f=textureGrad(foto,p/${SIDE*N}.,dx/${SIDE*N}.,dy/${SIDE*N}.);
+        else{vec2 k=vec2(5175.,2925.),q=(p+vec2(1575.,900.))/k;f=textureGrad(fotoLarga,q,dx/k,dy/k);f*=fotoModo.z*smoothstep(.5,.47,abs(q.x-.5))*smoothstep(.5,.455,abs(q.y-.5));
+          f=vec4(f.rgb+vec3(.17,.185,.085)*(1.-f.a),1.);} // oltre la foto, il colore medio dei campi
+      }else f=texture2D(foto,p/${SIDE*N}.);
+      vec3 c=f.rgb/max(f.a,.004);c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(1.02,1.,.96),fotoModo.y);c.b*=mix(.97,.8,verde(c));
       return vec4(c*1.6/(1.+1.7*dot(c,vec3(.3,.59,.11))),smoothstep(.02,.9,f.a));}`;
   const mod=i=>(i%N+N)%N,masks=new Map(),small=document.createElement('canvas');small.width=small.height=MASK;
   const pen=small.getContext('2d',{willReadFrequently:true});
@@ -39,7 +50,8 @@ const FOTO=(()=>{
     const s=mod(t.i)+N*mod(t.j);
     if(!wanted(t)){t.image&&t.image.close();return}
     R.copyTextureToTexture(new THREE.Vector2(mod(t.i)*PX,mod(t.j)*PX),t.image?{image:t.image}:blank,sheet);
-    slots[s]=t.key;
+    slots[s]=t.key;state.image.data.set([t.i+16,t.j+16,t.image?1:0,255],4*s);state.needsUpdate=true;
+    api.news=true;
     if(t.image){read(t,t.image);t.image.close();if(api.changed)api.changed(t.i*SIDE,t.j*SIDE,(t.i+1)*SIDE,(t.j+1)*SIDE)}
   }
   function update(x,z){
@@ -63,6 +75,18 @@ const FOTO=(()=>{
     const i=Math.floor(x/SIDE),j=Math.floor(z/SIDE),m=masks.get(i+'_'+j);
     return!!m&&m[Math.floor((z/SIDE-j)*MASK)*MASK+Math.floor((x/SIDE-i)*MASK)]===1;
   }
-  const api={uniform:{value:sheet},glsl,update,bare,changed:null,init(r){R=r},done:()=>!busy&&!queue.length&&!ready.length};
+  // La foto intera pesa un megabyte: si chiede la prima volta che si sale
+  let asked=false;
+  function wide(){
+    if(asked)return;asked=true;
+    new THREE.TextureLoader().load('strati/foto.webp',t=>{
+      // dove la foto non c'è l'immagine ha un grigio di riempimento: si toglie
+      const c=document.createElement('canvas'),g=c.getContext('2d'),w=c.width=t.image.width,h=c.height=t.image.height,a=w/23,b=h/13;g.drawImage(t.image,0,0);
+      for(let i=0;i<23;i++)for(let j=0;j<13;j++)if(!HAVE.has((i-7)+'_'+(j-4)))g.clearRect(Math.floor(i*a),Math.floor(j*b),Math.ceil(a)+1,Math.ceil(b)+1);
+      t.dispose();t=new THREE.CanvasTexture(c);t.premultiplyAlpha=true;t.onUpdate=()=>{c.width=c.height=1};
+      t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=phone?4:8;
+      whole.value=t;mode.z=1;api.news=true},undefined,()=>{asked=false});
+  }
+  const api={uniforms:{foto:{value:sheet},fotoLarga:whole,fotoRiquadri:{value:state},fotoModo:{value:mode}},mode,wide,news:false,glsl,update,bare,changed:null,init(r){R=r},done:()=>!busy&&!queue.length&&!ready.length};
   return api;
 })();

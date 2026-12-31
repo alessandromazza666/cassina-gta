@@ -2,56 +2,12 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Energia degli edifici, Cassina de' Pecchi</title>
-<meta name="description" content="Mappa 3D di Cassina de' Pecchi con gli edifici colorati per classe energetica, dagli attestati pubblici di Regione Lombardia.">
+<meta name="description" content="Cassina de' Pecchi in 3D con gli edifici colorati per classe energetica, dagli attestati pubblici di Regione Lombardia.">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="mappa.css?v=volo">
-<style>
-#scala{display:grid;gap:2px;margin:4px 0 8px}
-#scala button{display:grid;grid-template-columns:34px 1fr 44px;align-items:center;gap:8px;border:0;background:none;padding:0 4px 0 0;min-height:27px;text-align:left;border-radius:5px}
-#scala button:hover{background:#eef2ef}
-#scala button[aria-pressed=true]{background:#dfe9e7}
-#scala b{display:block;text-align:center;border-radius:4px;line-height:23px;font-size:13px}
-#scala i{display:block;height:9px;border-radius:0 3px 3px 0;min-width:1px}
-#scala em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
-#card .big{display:flex;gap:12px;align-items:center;margin-bottom:10px}
-#card .big b{font-size:26px;line-height:52px;min-width:58px;text-align:center;border-radius:7px}
-#bars{display:flex;align-items:flex-end;gap:3px;height:92px;margin:12px 0 8px}
-#bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px;height:100%;font-variant-numeric:tabular-nums}
-#bars i{width:100%;border-radius:3px 3px 0 0}
-</style>
+<script>location.replace('../?strato=energia')</script>
+<meta http-equiv="refresh" content="1;url=../?strato=energia">
 </head>
-<body>
-<div id="map" tabindex="0" role="application" aria-label="Mappa 3D di Cassina de' Pecchi. Frecce per spostarti, più e meno per lo zoom. Per consultare un indirizzo usa la ricerca."></div>
-<div id="names" aria-hidden="true"></div>
-<main id="side" class="panel">
- <button id="open" type="button" aria-expanded="false">Energia degli edifici</button>
- <h1>Quanto consumano gli edifici di Cassina</h1>
- <p id="lead"></p>
- <form id="find"><input id="q" list="vie" autocomplete="off" enterkeyhint="search" aria-label="Cerca un indirizzo" placeholder="Es. Viale Trieste 7"><datalist id="vie"></datalist><button>Cerca</button></form>
- <div id="msg" class="soft" role="status"></div>
- <p class="soft">Attestati per classe in tutto il comune. Tocca una classe per isolarla sulla mappa.</p>
- <div id="scala"></div>
- <div class="key">
-  <s style="background:#8d989a"></s><span>Meno di 3 attestati: la classe non si mostra</span>
-  <s style="background:#f3f4f1"></s><span>Nessun attestato abbinato</span>
-  <s class="dot" style="background:#e0a21b"></s><span>Civico certo, edificio no: colorato il punto, non il palazzo</span>
- </div>
- <details><summary>Come leggere questi dati</summary><ul id="note"></ul></details>
- <details><summary>Fonti</summary><ul>
-  <li>Attestati: <a href="https://www.dati.lombardia.it/d/bbky-sde5">CENED+2, Regione Lombardia</a>, CC0.</li>
-  <li>Numeri civici: <a href="https://anncsu.open.agenziaentrate.gov.it/">ANNCSU</a>, Agenzia delle Entrate e Istat, CC BY 4.0, e OpenStreetMap.</li>
-  <li>Edifici e strade: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, ODbL.</li>
-  <li>Altezze: <a href="https://www.geoportale.regione.lombardia.it/stato-database-topografici">Database Geo-Topografico, Regione Lombardia</a>, CC BY 4.0, rielaborate.</li>
-  <li>Controllo delle posizioni: <a href="https://www.agenziaentrate.gov.it/portale/web/guest/schede/fabbricatiterreni/consultazione-cartografia-catastale/servizio-consultazione-cartografia">cartografia catastale</a>, Agenzia delle Entrate, CC BY 4.0, e sezioni di censimento 2011, Istat.</li></ul></details>
- <p class="soft"><a href="../strati/">Abitanti, riscaldamento e alluvioni</a></p>
-</main>
-<section id="card" class="panel" aria-live="polite"></section>
-<div id="view" class="panel"><button type="button" id="in" aria-label="Ingrandisci">+</button><button type="button" id="out" aria-label="Riduci">−</button><button type="button" id="home" aria-label="Torna alla vista iniziale">⌂</button></div>
-<div id="src">© OpenStreetMap · Regione Lombardia · ANNCSU</div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script src="dati.js"></script>
-<script type="module" src="vista.js?v=volo"></script>
-</body>
+<body><p><a href="../?strato=energia">Energia degli edifici, Cassina de' Pecchi</a></p></body>
 </html>

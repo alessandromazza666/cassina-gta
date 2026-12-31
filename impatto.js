@@ -123,7 +123,7 @@ const impact=(()=>{
       g.beginPath();for(let i=0;i<=60;i++){const a=i/60*Math.PI*2,k=78+13*Math.sin(a*3+1)+9*Math.sin(a*5+.4)+6*Math.sin(a*9);g.lineTo(128+k*Math.cos(a),128+k*Math.sin(a))}g.fill();
       for(let i=0;i<26;i++){const a=r()*6.28,d=84+r()*36;g.beginPath();g.arc(128+d*Math.cos(a),128+d*Math.sin(a),1.5+r()*5,0,7);g.fill()}});
   const stains=new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({map:blot,alphaTest:.02,transparent:true,opacity:.9,depthWrite:false,specular:'#6b5148',shininess:70,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),N);
-  stains.count=0;stains.frustumCulled=false;stains.receiveShadow=true;stains.renderOrder=-1;scene.add(stains);
+  stains.name='Sangue';stains.count=0;stains.frustumCulled=false;stains.receiveShadow=true;stains.renderOrder=-1;scene.add(stains);
   const spots=[],o=new THREE.Object3D(),red=new THREE.Color();let next=0,dirty=false;
   function stain(x,z,h,w,l,grow){
     const i=next++%N,s=spots[i]={x,z,y:ground(x,z)+.034+(i%12)*.0006,h,w,l,k:grow?.12:1,grow};stains.count=Math.min(N,next);
