@@ -72,6 +72,16 @@ Un attestato riguarda quasi sempre un solo appartamento, quindi la pagina e il f
 
 I dati si rigenerano con `tools/build-energia.py`, che elenca le fonti da scaricare. `energia/vista.js` disegna la scena solo quando cambia qualcosa.
 
+## Mappa a strati
+
+[`strati/`](https://alessandromazza666.github.io/cassina-gta/strati/) mostra tre temi da accendere e spegnere sugli stessi edifici in 3D: abitanti, riscaldamento e piene del Molgora. Sotto c'è la foto aerea. Toccando un punto compaiono i numeri della zona.
+
+I numeri sono per zona di censimento, mai per indirizzo. Famiglie ed età si mostrano da 30 abitanti in su, i dati sul riscaldamento da 10 impianti in su: sotto la soglia non stanno nemmeno nel file `strati/dati.js`. Contano solo gli apparecchi che scaldano, controllati o installati dal 2022 in poi. Un impianto può servire una casa o un condominio, quindi il loro numero non è quello delle case.
+
+Le aree allagabili sono quelle ufficiali e riguardano solo il Molgora: niente fognature, canali minori, temporali o altezza dell'acqua. Una costruzione conta come raggiunta se almeno un decimo della pianta è nell'area. Non c'è una stima degli abitanti coinvolti.
+
+I dati si rigenerano con `tools/build-strati.py`, da rilanciare ogni volta che cambia `energia/dati.js`. La mappa 3D, `energia/mappa.js` e `energia/mappa.css`, è la stessa per le due pagine.
+
 ## File
 
 - `index.html`: pagina, interfaccia, comandi touch
@@ -83,6 +93,8 @@ I dati si rigenerano con `tools/build-energia.py`, che elenca le fonti da scaric
 - `landmarks.js`: luoghi rifatti dai video reali (stazione, palazzo accanto al parcheggio, via Mazzini)
 - `rotatoria.js`: rotatoria di via Roma, con corsie a senso unico, isole, segnaletica e lampioni; toglie dai dati di `map.js` e `comune-data.js` il vecchio bivio e si ferma con un errore se, rigenerandoli, non lo trova più
 - `piazza.js`: piazza De Gasperi (aiuola, viole, monumento, arredi, stalli) e facciata nord del Municipio; sposta nei dati di `map.js` la strada davanti al Municipio e si ferma con un errore se, rigenerandoli, non la trova più
+- `foto.js` e `foto/`: la foto aerea su terreno, prati, parcheggi e tetti, in 262 riquadri di 225 metri caricati attorno al giocatore; `tools/foto/LEGGIMI.md` spiega come si preparano
+- `alberi.js`: posizione, altezza e tinta di 11.627 alberi letti dalla foto aerea
 - `sidewalks.js`: marciapiedi rialzati con cordolo, ribassati alle strisce, e quota su cui si cammina
 - `materials.js` e `textures/`: materiali fotografici di asfalto, intonaco, mattoni, coppi e terreno, preparati da `tools/build-textures.py` (nei file `*-n.jpg` il rosso è il tono, verde e blu il rilievo); rumore procedurale calcolato all'avvio per macchie e usura che non si ripetono; incassa le finestre nel muro e calcola i riflessi dei vetri
 - `luce.js`: luce rimbalzata, calcolata una volta all'avvio dalla pianta del comune (suolo, ombre, facciate al sole) e letta dai materiali. Si spegne da sola se il gioco rallenta alla nitidezza minima.
@@ -106,6 +118,10 @@ I dati si rigenerano con `tools/build-energia.py`, che elenca le fonti da scaric
 
 ## Cosa è reale e cosa no
 
+Tetti, prati, campi e parcheggi mostrano la foto aerea AGEA della primavera 2024, raddrizzata perché ogni tetto cada sulla sua pianta. Dai parcheggi sono state tolte le auto fotografate: quelle in sosta nel gioco sono indicative. Piazza De Gasperi e la rotatoria di via Roma sono state rifatte dopo la foto e restano ricostruite dai progetti.
+
+Gli alberi stanno dove la foto mostra una chioma, con altezza stimata dalla mappa di Meta e WRI. Il posto del tronco è calcolato, la specie non è nota, e un gruppo di alberi vicini o una chioma molto larga può avere un numero di piante diverso dal vero.
+
 Strade, piante degli edifici, parco, Naviglio e viadotto vengono da OpenStreetMap. La stazione della metro, il palazzo coi balconi curvi, i cedri del parcheggio e sette edifici di via Giuseppe Mazzini sono modellati a occhio sui video girati il 24 dicembre 2026: colori, piani e forme sono approssimati, non misurati.
 
 Via Roma con la chiesa, le tre torri di via Kennedy e il parapetto dell'alzaia (`viaroma.js`) sono modellati a occhio sulle foto di Mapillary del 2020: insegne e colori possono essere cambiati. I tratti di via Roma verso il cartello di Cassina (est) e verso il distributore (ovest) e gli edifici che si vedono solo nelle foto hanno posizioni stimate. Nessuna foto è inclusa nel gioco.
@@ -116,11 +132,15 @@ Piazza De Gasperi (`piazza.js`) unisce due fonti. Dal computo metrico del Comune
 
 Recinzioni, siepi, archetti per le bici, semafori, attraversamenti ciclabili e cartelli stanno in `arredo.js`, con posizioni lette a occhio dal video di via Mazzini e dalle foto di via Roma. I semafori seguono un ciclo di 26 secondi inventato e le auto del traffico li rispettano.
 
-Fuori dal centro e dalle vie citate sono reali il tracciato delle strade, la pianta e la posizione degli edifici. Facciate, colori e tetti sono generici, mentre le altezze vengono dal rilievo della Regione (2009, in piccola parte 2015) per gli edifici che vi compaiono. Quelli più recenti o fuori comune hanno un'altezza stimata dalla pianta. In via Donatori di Sangue solo gli edifici all'incrocio con via Roma hanno colori letti da foto. Per partire da un altro punto aggiungi all'indirizzo `#sant-agata`, `#donatori-di-sangue` o `#camporicco`.
+Fuori dal centro e dalle vie citate sono reali il tracciato delle strade, la pianta e la posizione degli edifici. Facciate, colori dei muri e forma dei tetti sono generici, mentre le altezze vengono dal rilievo della Regione (2009, in piccola parte 2015) per gli edifici che vi compaiono. Quelli più recenti o fuori comune hanno un'altezza stimata dalla pianta. In via Donatori di Sangue solo gli edifici all'incrocio con via Roma hanno colori letti da foto. Per partire da un altro punto aggiungi all'indirizzo `#sant-agata`, `#donatori-di-sangue` o `#camporicco`.
 
 Per tutto il resto colori, facciate e balconi sono inventati, compresi l'altezza e gli altri lati del Municipio: vanno corretti con le foto.
 
 ## Crediti
+
+Foto aerea: [ortofoto AGEA 2024](https://geoportale.agea.gov.it/), licenza CC BY 4.0, raddrizzata e ritoccata nei parcheggi. Altezza degli alberi: [Canopy Height Maps v2](https://registry.opendata.aws/dataforgood-fb-forestsv2/), Meta e World Resources Institute, immagini © 2016 Vantor, CC BY 4.0, rielaborata.
+
+Mappa a strati: [censimento permanente 2021](https://www.istat.it/notizia/dati-per-sezioni-di-censimento/) Istat (CC BY 4.0); impianti termici CURIT di [Regione Lombardia](https://www.dati.lombardia.it/) (CC0); aree allagabili dell'[Autorità di bacino distrettuale del fiume Po](https://www.adbpo.it/) (CC BY 4.0), ritagliate sul comune; numeri civici ANNCSU e catasto dell'Agenzia delle Entrate (CC BY 4.0).
 
 Vista energia: attestati [CENED+2](https://www.dati.lombardia.it/d/bbky-sde5) di Regione Lombardia (CC0); numeri civici ANNCSU e cartografia catastale dell'Agenzia delle Entrate (CC BY 4.0); sezioni di censimento 2011 Istat.
 

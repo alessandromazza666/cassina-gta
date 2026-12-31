@@ -14,7 +14,9 @@ Uso: python3 tools/build-energia.py CARTELLA      (servono shapely, pyproj, pysh
 Un attestato riguarda quasi sempre un appartamento: qui escono solo gruppi di almeno MIN attestati.
 Sotto quella soglia nel file resta solo il fatto che i dati sono pochi, mai la classe.
 """
-import collections,csv,datetime,glob,json,math,os,re,sqlite3,statistics,sys,unicodedata
+import collections,csv,datetime,glob,json,math,os,re,sqlite3,statistics,sys
+import strade
+from strade import number,words
 import shapefile
 from pyproj import Transformer
 from shapely import from_wkb,transform
@@ -60,30 +62,16 @@ for b in B:
     b['cap']=b['p'].area*max(1,round(b['h']/3.1)) if b['h'] else None
 
 # ---- nomi delle strade ----
-STOP=set('VIA VIALE VICOLO PIAZZA PIAZZALE ZZA LARGO STRADA LOCALITA DEL DELL DELLA DELLE DEI DEGLI DI DE DA SC SNC SN CASCIN CASCINA QUARTIER QUARTIERE VILLAGGIO VUA VICINALE PRIVATA'.split())
-FIX={'BUONAROTTI':'BUONARROTI','GULIELMO':'GUGLIELMO','GIOACCHINO':'GIOACHINO','NICOLO':'NICCOLO','JHON':'JOHN','KENNDY':'KENNEDY','PETRINI':'PERTINI','TORINA':'TORINO','ENAUDI':'EINAUDI',
-     'OERSA':'ORSA','OLMIQ':'OLMI','ETTORRE':'ETTORE','GIOVANNO':'GIOVANNI','XXII':'VENTITREESIMO','XXIII':'VENTITREESIMO','CARDINAL':'CARDINALE','VALOR':'VALORE','XXV':'VENTICINQUE',
-     '25':'VENTICINQUE','XX':'VENTI','IV':'QUATTRO','4':'QUATTRO','I':'PRIMO','1':'PRIMO','RADIOAMATORI':'RADIO AMATORI','ON':''}
-def words(s):
-    s=unicodedata.normalize('NFD',s.upper().replace('`',"'"));s=''.join(c for c in s if not unicodedata.combining(c)).replace('MONTE GRAPPA','MONTEGRAPPA')
-    return frozenset(w for v in re.findall(r'[A-Z0-9]+',s) for w in FIX.get(v,v).split() if w not in STOP and len(w)>1)
 f=lambda s:float(s.replace(',','.'))
 A=list(csv.DictReader(open(D+'/civici.csv',encoding='utf8'),delimiter=';'))
 CIV={}
 for r in A:r['pt']=Point(utm(f(r['COORD_X_COMUNE']),f(r['COORD_Y_COMUNE'])));CIV.setdefault((r['ODONIMO'],r['CIVICO']),{})[r['ESPONENTE'].upper()]=r
 NAMES={r['ODONIMO']:words(r['ODONIMO']) for r in A}
-def street(s):
-    u=s.upper();t=words(s)
-    if 'STATALE' in u or 'PADANA' in u:return 'STRADA STATALE 11'
-    c=[o for o,k in NAMES.items() if t and t<=k];c=[o for o in c if NAMES[o]==t] or c
-    for w in('VILLA','CASCINA','VICOLO','VIA'):
-        if len(c)>1 and re.search(r'\b'+w+r'\b',u):e=[o for o in c if re.search(r'\b'+w+r'\b',o)];c=e if len(e)==1 else c
-    return c[0] if len(c)==1 else None
+street=lambda s:strade.street(s,NAMES)
 def split(a):
     a=re.sub(r'\s+',' ',re.sub(r"[, ]+20051 .*?\(MI\)",'',a.strip()))
     m=re.match(r'^((?:via )?(?:strada statale|ss|sp|s\.s\.? ?padana superiore,?) ?11[a-z ]*?)\s*(\d.*)?$',a,re.I) or re.match(r'^(via (?:25|1°?|4) (?:aprile|maggio|novembre))\s*(.*)$',a,re.I) or re.match(r'^(\D*?)[\s,.-]*(\d.*)?$',a)
     return m[1],m[2] or ''
-number=lambda n:[(m[1],m[2] or '') for m in re.finditer(r'(\d+)\s*(?:[/ -]?\s*([A-Z]{1,3})\b)?',n.upper())]
 
 # ---- dove sta un civico ----
 near=BOUND.buffer(150);ways={};osm={}
