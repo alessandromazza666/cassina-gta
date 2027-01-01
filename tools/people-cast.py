@@ -20,6 +20,10 @@ CAST={
  'lilla':dict(alt=1.25,full=1,sex=F,age=0,ages={'child':.6,'baby':.4},head=1.14,muscle=.4,weight=.4,height=.5,skin='young_caucasian_female',eyes='brownlight',nsize=1024,pores=.25,
   info=dict(tints=[T('#ffffff','#ffffff','#e0ac78','#ffffff',brow='#8a6a4c',z5='#ffffff')]),
   wear=face(6,1)+[[1,CL+'elvs_hooded_sweat_jacket1',dict(gray=1,zip=1,teeth=.12,cuffs=.9,pocket=(.55,-2.3,-1.2),push=.1,cut=0,flat=400,keep=0,color='#c9b0e2',islands=400,straight=1.3,smooth=2,collar=1)],[2,CL+'punkduck_female_tight_jeans',dict(gray=1,keep=.3,color='#1d1d22',top=-.1)],[3,CL+'culturalibre_sneakers',dict(gray=1,keep=.4,color='#f1efea')],[4,'hair/braid01',dict(crop=-.5)],[4,'hair/long01',dict(crop=-.5)],[5,CL+'mindfront_knitted_hat_01',dict(gray=1,color='#f3f0e8',fit=(1.05,.06),pom=(.5,'#f6f3ec'))]]),
+ # il terzo: un ragazzino, viso inventato
+ 'leo':dict(alt=1.48,full=1,sex=M,age=0,ages={'child':1},head=1.08,muscle=.45,weight=.42,height=.5,skin='young_caucasian_male',eyes='brown',nsize=1024,pores=.3,shape={'head/head-oval':.3,'cheek/l-cheek-volume-incr':.4,'cheek/r-cheek-volume-incr':.4},
+  info=dict(tints=[T('#ffffff','#ffffff','#80593f','#ffffff',brow='#7a5c46')]),
+  wear=face(6)+[[1,CL+'mindfront_knitted_sweater_01',dict(gray=1,keep=.1,wool=.1,color='#1d2947',push=.12,straight=1.35,smooth=3,pea=1)],[2,CL+'punkduck_male_classic_jeans',dict(gray=1,color='#435c7e')],[3,CL+'punkduck_comfortable_sneakers',dict(gray=1,keep=.6,color='#5a5e66')],[4,'hair/culturalibre_hair_05',{}]]),
  'luca':dict(alt=1.77,sex=M,age=.0,muscle=.5,weight=.42,height=.6,skin='young_caucasian_male',shape={'head/head-oval':.6,'nose/nose-scale-vert-incr':.3},
   info=dict(tints=[T('#2f4d78','#59708f','#5a3b22','#e6e2da'),T('#23262b','#7d8894','#2a1b13','#d8d8d8'),T('#8c3a34','#3b4657','#8a6238','#f0ede6'),T('#5d6b4a','#2d3340','#33231a','#4a4a4c')]),
   wear=face(1)+[[1,SWEATER,Q],JEANS,[3,CL+'punkduck_comfortable_sneakers',G],[4,'hair/short02',{}]]),

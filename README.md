@@ -90,11 +90,11 @@ Direzione, altezza nel cielo e grandezza sono vere. In crociera un aereo di line
 
 I dati sono di [adsb.fi](https://adsb.fi), per uso personale e non commerciale. Il browser non può chiederli direttamente: passa da `supabase/functions/voli`, che accetta solo la pagina del gioco e interroga la fonte al massimo ogni 8 secondi per tutti. Da un altro indirizzo, anche in locale, il servizio rifiuta: per le prove si imposta `window.VOLI_URL`.
 
-## I due personaggi
+## I tre personaggi
 
-Nella schermata iniziale si sceglie tra gilet verde e giaccone lilla; la scelta resta salvata nel browser. Velocità, altezza della telecamera e regole stanno in `ROLES` (`game.js`). Il modello in lilla si scarica solo quando viene scelto.
+Nella schermata iniziale si sceglie tra gilet verde, Marty (giaccone lilla, `lilla` nel codice) e Leo (giaccone blu); la scelta resta salvata nel browser. Velocità, altezza della telecamera e regole stanno in `ROLES` (`game.js`). I modelli di Marty e Leo si scaricano solo quando vengono scelti.
 
-Con il giaccone lilla (`calm`) nessuno si fa male: i pugni non partono, il traffico si ferma davanti a chi cammina e l'auto guidata frena da sola davanti alle persone. Le regole stanno in `guard` e `gentle` in `impatto.js`; valgono anche prima di entrare in gioco. Le auto si ammaccano comunque contro muri e altre auto. Le figurine `people/chi-*.webp` sono immagini dei modelli. Viso e corpo del personaggio sono inventati.
+Con Marty e Leo (`calm`) nessuno si fa male: i pugni non partono, il traffico si ferma davanti a chi cammina e l'auto guidata frena da sola davanti alle persone. Le regole stanno in `guard` e `gentle` in `impatto.js`; valgono anche prima di entrare in gioco. Le auto si ammaccano comunque contro muri e altre auto. Le figurine `people/chi-*.webp` sono immagini dei modelli. Visi e corpi sono inventati.
 
 ## Livelli di dati
 
@@ -153,7 +153,7 @@ Aprendo il gioco con `?fps` si leggono fotogrammi al secondo e tempi; con `?prov
 - `stelle.js` e `stelle-dati.js`: stelle e pianeti; il catalogo si rigenera con `tools/build-stelle.py`
 - `sky.js`: cielo, sole, luna e nuvole generati nel browser
 - `people.js`: scheletro, materiali e animazione di protagonista e passanti
-- `people/` e `people-data.js`: dodici personaggi (forma, pesi, immagini) a tre livelli di dettaglio, generati da `python3 tools/build-people.py`; chi sono e come sono vestiti sta in `tools/people-cast.py`
+- `people/` e `people-data.js`: tredici personaggi (forma, pesi, immagini) a tre livelli di dettaglio, generati da `python3 tools/build-people.py`; chi sono e come sono vestiti sta in `tools/people-cast.py`
 - `combat.js`: portata, animazione dei pugni e reazioni dei passanti
 - `anim.js`: movimenti dei personaggi, generati da `python3 tools/retarget.py`
 - `cars.js` genera i modelli 3D di utilitaria, citycar, SUV, berlina e furgone

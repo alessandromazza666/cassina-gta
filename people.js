@@ -105,7 +105,7 @@ function enliven(g,dt){
   if(g===hero||near>=6||Math.abs(gx)>1.1){const n=Math.floor(t*.8+g.blink);gx=Math.sin(n*12.7)*.28;gy=Math.sin(n*7.3)*.1}
   const q=1-Math.exp(-dt*22),G=L.gaze.value;G.x+=(Math.max(-.5,Math.min(.5,gx))-G.x)*q;G.y+=(gy-G.y)*q;
 }
-const CAST=Object.keys(PEOPLE).filter(n=>n!='hero'&&n!='lilla');let castNext=0;
+const CAST=Object.keys(PEOPLE).filter(n=>!['hero','lilla','leo'].includes(n));let castNext=0;
 const HELP=(()=>{const I=new THREE.Quaternion(),q=new THREE.Quaternion(),e=new THREE.Euler();
   // ossa di raccordo, dalla posa corrente
   return function(g){
