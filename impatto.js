@@ -148,6 +148,11 @@ const impact=(()=>{
   }
   function contacts(c){
     const pace=speedOf(c),v=Math.abs(pace),S=Math.sin(c.h),C=Math.cos(c.h),box={x:c.x,z:c.z,h:c.h,m:c};
+    if(gentle()){ // nessuno si fa male: chi tocca la lamiera viene solo scostato
+      for(const p of peds){if(p.dead||Math.abs(p.x-c.x)>5||Math.abs(p.z-c.z)>5)continue;
+        const b=trafficContact(p.x,p.z,box);if(b)shove(p,b.x,b.z);
+        if(p.pram&&!p.pram.loose){const g=trafficContact(p.x+Math.sin(p.h)*PRAM_AHEAD,p.z+Math.cos(p.h)*PRAM_AHEAD,box);if(g)shove(p,g.x,g.z)}}
+      return}
     if(c!==D&&!D&&!P.down&&P.y<1&&v>1.8&&near(c,P.x,P.z)){punch.cancel();hero.position.set(P.x,P.y+(P.up||0)+.12,P.z);P.down={b:kill(hero,null,c),t:0};P.down.b.hero=true;say('Ti hanno investito.')}
     for(const p of peds){if(p.dead||Math.abs(p.x-c.x)>4||Math.abs(p.z-c.z)>4)continue;
       if(v>1.8&&near(c,p.x,p.z))kill(p.m,p,c);else{const b=trafficContact(p.x,p.z,box);if(b){p.x+=b.x;p.z+=b.z}}}
@@ -155,6 +160,25 @@ const impact=(()=>{
     // i gruppetti fermi sono ostacoli solidi: a velocità d'urto si toglie l'ostacolo prima che fermi l'auto
     if(v>2)for(const g of chat){if(g.dead)continue;const dx=g.position.x-c.x,dz=g.position.z-c.z,s=Math.sign(pace),f=(dx*S+dz*C)*s,u=Math.abs(dx*C-dz*S);
       if(u<SPEC[c.id].width/2+.25&&f>-1&&f<SPEC[c.id].length/2+.45+(c===D?v*.05:0))kill(g,null,c)}
+  }
+
+  // Con il personaggio in lilla, e prima di cominciare, non ci sono investimenti: ogni auto, anche quella di chi gioca,
+  // arriva davanti a una persona già ferma. Frena da sola quanto basta per lo spazio che resta
+  const gentle=()=>role.calm||!on;
+  let told=-1e9;
+  function guard(){
+    if(!gentle())return;
+    for(const c of D?[D,...cars.map(a=>a.m)]:cars.map(a=>a.m)){
+      const pace=speedOf(c),v=Math.abs(pace);if(v<.05)continue;
+      const s=Math.sign(pace),S=Math.sin(c.h)*s,C=Math.cos(c.h)*s,W=SPEC[c.id].width/2+(c===D?.4:.25),L=SPEC[c.id].length/2+.7;let most=v;
+      const see=(x,z)=>{const dx=x-c.x,dz=z-c.z,f=dx*S+dz*C;if(f>0&&f<60&&Math.abs(dx*C-dz*S)<W)most=Math.min(most,Math.sqrt(18*Math.max(0,f-L)))};
+      for(const p of peds){if(p.dead||p.lurk)continue;see(p.x,p.z);if(p.pram&&!p.pram.loose)see(p.x+Math.sin(p.h)*1.1,p.z+Math.cos(p.h)*1.1)}
+      for(const g of chat)if(!g.dead)see(g.position.x,g.position.z);
+      if(!D)see(P.x,P.z);
+      if(most>=v)continue;
+      if(c===D){if(v>3&&performance.now()-told>12000){told=performance.now();say('C’è qualcuno davanti: l’auto frena da sola.')}c.speed=s*most;c.braking=true}
+      else c.agent.v=most;
+    }
   }
 
   let left=0;
@@ -193,7 +217,7 @@ const impact=(()=>{
   // Rimette in piedi il modello, per riusarlo altrove
   function free(g){const i=bodies.findIndex(b=>b.g===g);if(i>=0)bodies.splice(i,1);g.dead=false;g.rotation.set(0,0,0);
     for(const j of g.J)for(const c of j.children)if(c.isMesh)c.scale.set(1,1,1)}
-  return{update,lift,free,bodies};
+  return{update,guard,gentle,lift,free,bodies};
 })();
 sound.thud=function(v,metal,vol=1){if(vol<.04)return;const c=this.get();if(!c||this.mute)return;const t=c.currentTime,k=Math.min(1,v/9);
   const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(118,t);o.frequency.exponentialRampToValueAtTime(38,t+.16);g.gain.setValueAtTime((.25+.6*k)*vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.24);o.connect(g).connect(this.out);o.start(t);o.stop(t+.26);

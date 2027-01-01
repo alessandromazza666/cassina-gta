@@ -32,8 +32,12 @@ const vegetation=makeVegetation(scene,treeSites,surfaces,sky.material.uniforms.t
 FOTO.changed=vegetation.regrow;
 motorPool.init(R,sky,SUN);
 
-// il protagonista: personaggio originale, uno di Cassina a dicembre
-const hero=person({hero:1,skin:'#d3a07c',top:'#3d5a45',quilt:1,sleeve:'#8d9197',hood:'#8d9197',under:'#8d9197',leg:'#34455f',hair:'#2b1c14',beard:'#4a3324',shoe:'#d8d4ca'});
+// Chi gioca sceglie tra due personaggi: velocità a piedi, altezza e distanza della telecamera.
+// calm: niente violenza, né fatta né subita (impatto.js); guida, balla e vola come l'altro
+const ROLES={verde:{walk:3,run:7.6,eye:1.75,near:1},lilla:{model:'lilla',walk:2.7,run:6.4,eye:1.28,near:.82,calm:true}};
+let role=ROLES.verde;
+// il protagonista di partenza: personaggio originale, uno di Cassina a dicembre
+let hero=ROLES.verde.body=person({hero:1,skin:'#d3a07c',top:'#3d5a45',quilt:1,sleeve:'#8d9197',hood:'#8d9197',under:'#8d9197',leg:'#34455f',hair:'#2b1c14',beard:'#4a3324',shoe:'#d8d4ca'});
 
 /* grafo stradale per auto e passanti */
 const nodes=[],adj=[],nodeGrid=new Map();
@@ -137,7 +141,7 @@ for(let i=0;i<40;i++){const l=look1(),mum=i%7==3;if(mum)Object.assign(l,{model:[
 // gruppetti che chiacchierano: piazza, stazione, parco
 const chat=[];for(let [x,z] of[[73.4,55.3],[92,27],[-66,-121],[-3,-52],[31,38]]){for(let i=0,x0=x,z0=z;i<60&&!free(x,z,.9);i++){x=x0+(rnd()-.5)*(4+i*.3);z=z0+(rnd()-.5)*(4+i*.3)}if(!free(x,z,.9))continue;const a=rnd()*6.3;for(const s of[-1,1]){const g=person(look1());g.position.set(x+Math.cos(a)*s*.55,.1,z+Math.sin(a)*s*.55);g.position.y+=stepUp(g.position.x,g.position.z);g.rotation.y=Math.atan2(-Math.cos(a)*s,-Math.sin(a)*s);g.post=[g.position.x,g.position.z,.3];g.home=g.position.clone();g.home.h=g.rotation.y;posts.push(g.post);chat.push(g)}}
 const crowd=peds.map(p=>p.m).concat(chat);
-const water=makeNaviglio(scene,W,CANAL,sky,SUN,[hero,...crowd]);
+const mirrored=[hero,...crowd],water=makeNaviglio(scene,W,CANAL,sky,SUN,mirrored);
 
 /* treni: bianchi con fascia verde */
 function train(T,dir){const g=[];for(let i=0;i<5;i++){const k='tr'+i;box(0,1.75,0,2.7,2.6,16.6,0,'#efece4',k);box(0,3.15,0,2.3,.3,16.4,0,'#8f979c',k);box(0,1.0,0,2.76,.45,16.62,0,'#2f8f57',k);box(0,2.15,0,2.75,.85,15.4,0,'#26384a',k);for(const z of[-4.5,0,4.5])box(0,1.7,z,2.8,2.1,1.5,0,'#d9d5ca',k);for(const z of[-5.5,5.5])box(0,.3,z,2.2,.5,2.6,0,'#2a2c31',k);const m=toMesh(buckets[k],mats.solid);delete buckets[k];m.castShadow=true;scene.add(m);g.push(m)}
@@ -206,12 +210,28 @@ cv.addEventListener('wheel',e=>{P.dist=Math.max(2.6,Math.min(11,P.dist+e.deltaY*
  $('use').onclick=()=>{if(performance.now()-used>700)toggleCar()};
  $('punch').onpointerdown=e=>{if(e.button===0)punch.press()};
  $('punch').onclick=e=>{if(e.detail===0)punch.press()}}
-if(matchMedia('(pointer:coarse)').matches){touch=true;$('help').textContent='Levetta a sinistra per camminare, trascina per guardarti intorno. Avvicinati a un passante e tocca Pugno. Tocca la minimappa per salire sopra il paese e scendere dove vuoi.'}
+const HELP_TEXT=[$('help').textContent,
+  'Levetta a sinistra per camminare, trascina per guardarti intorno. Avvicinati a un passante e tocca Pugno. Tocca la minimappa per salire sopra il paese e scendere dove vuoi.',
+  'WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare. E per salire in auto, B per ballare. V, o la rotella all’indietro, per salire sopra il paese. Nessuno si fa male: le auto si fermano da sole davanti alle persone.',
+  'Levetta a sinistra per camminare, trascina per guardarti intorno. Avvicinati a un’auto e tocca Sali. Tocca la minimappa per salire sopra il paese. Nessuno si fa male: le auto si fermano da sole davanti alle persone.'];
+if(matchMedia('(pointer:coarse)').matches){touch=true;$('help').textContent=HELP_TEXT[1]}
+// Scelta del personaggio, solo nella schermata iniziale. Il modello in lilla si scarica quando serve
+function choose(name){
+  const r=ROLES[name];if(!r||on)return;
+  role=r;document.body.classList.toggle('calmo',!!r.calm);$('help').textContent=HELP_TEXT[(r.calm?2:0)+(touch?1:0)];
+  for(const i of document.querySelectorAll('#chi input'))i.checked=i.value===name;
+  const g=r.body||(r.body=person({hero:1,model:r.model})),s=peopleStore.get(g.who);if(g!==hero)scene.remove(g);
+  // fino a quando il modello non è arrivato resta in scena l'altro
+  const enter=()=>{if(role!==r||g===hero)return;scene.remove(hero);scene.add(g);g.position.copy(hero.position);g.rotation.y=P.h;hero=mirrored[0]=g};
+  s.lod?enter():s.wait.push(enter);
+}
+for(const i of document.querySelectorAll('#chi input'))i.onchange=()=>{choose(i.value);try{localStorage.setItem('personaggio',i.value)}catch{}};
+if(!/[?&]prova/.test(location.search))try{choose(localStorage.getItem('personaggio'))}catch{}
 function begin(){on=true;document.body.classList.add('on');$('start').style.display='none';if(touch)document.body.classList.add('t');cv.focus();street=''}
 $('go').onclick=begin;
 $('alto').onclick=$('map').onclick=()=>VOLO.rise();
-// in volo e con i dati accesi i pugni non partono
-{const hit=punch.press;punch.press=()=>{if(!VOLO.quiet)hit()}}
+// in volo, con i dati accesi e con il personaggio in lilla i pugni non partono
+{const hit=punch.press;punch.press=()=>{if(!VOLO.quiet&&!role.calm)hit()}}
 
 const say=(t=>s=>{
   $('msg').textContent=s;$('msg').style.opacity=1;document.body.classList.add('notice');
@@ -235,8 +255,8 @@ function where(X=P.x,Z=P.z){let b=null;if(muni&&Math.hypot(X-82,Z-42)<34)return[
 let tick=0;
 function step(dt){
   let ix=(keys.r?1:0)-(keys.l?1:0)+joy[0],iz=(keys.d?1:0)-(keys.u?1:0)+joy[1];const m=Math.min(1,Math.hypot(ix,iz));if(!on)ix=iz=0;
-  let goal=0;if(D)driveStep(dt,ix,iz);else if(P.down)runOver(dt);else{
-  goal=on&&m>.12?(keys.run?7.6:3)*m:0;P.v+=(goal-P.v)*(1-Math.exp(-dt*9));if(P.v<.03)P.v=0;
+  let goal=0;impact.guard();if(D)driveStep(dt,ix,iz);else if(P.down)runOver(dt);else{
+  goal=on&&m>.12?(keys.run?role.run:role.walk)*m:0;P.v+=(goal-P.v)*(1-Math.exp(-dt*9));if(P.v<.03)P.v=0;
   if(punch.striking)P.v=Math.min(P.v,1.25);
   // B premuto in movimento o in aria: il ballo parte appena il personaggio e' fermo, entro 1,5 s
   if(goal||P.y>0)P.dance=false;else if(P.ask>0&&!punch.active){P.dance=true;P.ask=0}
@@ -245,14 +265,14 @@ function step(dt){
   const ox=P.x,oz=P.z;P.x+=Math.sin(P.h)*P.v*dt;P.z+=Math.cos(P.h)*P.v*dt;
   punch.separate();collide(P,.42);
   if(P.y<1.3)for(const c of cars){
-    if(c.v>1.8&&P.y<1)continue; // in corsa non sposta: investe (impatto.js)
+    if(c.v>1.8&&P.y<1&&!role.calm)continue; // in corsa non sposta: investe (impatto.js)
     const bump=trafficContact(P.x,P.z,c);
     if(bump){P.x+=bump.x;P.z+=bump.z}
   }
   if(blockedWater(P.x,P.z)){if(!blockedWater(P.x,oz))P.z=oz;else if(!blockedWater(ox,P.z))P.x=ox;else{P.x=ox;P.z=oz}}
   const lim=townLimit(P.x,P.z);if(lim[0]!=P.x||lim[1]!=P.z){P.x=lim[0];P.z=lim[1];say("Qui finisce il comune di Cassina de' Pecchi.")}
   const gr=P.y<=0;if(gr&&keys.jump&&on)P.vy=5.4;P.vy-=15*dt;P.y=Math.max(0,P.y+P.vy*dt);if(P.y==0)P.vy=Math.max(0,P.vy);}
-  signals.update(dt);TOWN.update(P.x,P.z);sosta.update(dt,P.x,P.z);inTheWay.update(dt);if(!VOLO.quiet)surprise.update(dt);
+  signals.update(dt);TOWN.update(P.x,P.z);sosta.update(dt,P.x,P.z);inTheWay.update(dt);if(!VOLO.quiet&&!(D&&role.calm))surprise.update(dt);
   if((nearT-=dt)<0){nearT=1.2;const ring=[];nodes.forEach((n,i)=>{if(n.ok&&Math.abs(n[0]-P.x)<300&&Math.abs(n[1]-P.z)<300&&(starts(i,true).length||starts(i).length))ring.push(i)});for(const a of[...cars,...peds])if(!a.m.recoil)a.recycle(P,ring)}
   for(const c of cars)c.step(dt,P);
   driver.update();
@@ -264,7 +284,7 @@ function step(dt){
   // Il cordolo si sale in pochi fotogrammi; P.y resta l'altezza del salto
   P.up=(P.up||0)+((D?0:stepUp(P.x,P.z))-(P.up||0))*(1-Math.exp(-dt*14));
   if(!P.down){hero.position.set(P.x,P.y+P.up+.12,P.z);hero.rotation.y=P.h;
-  pose(hero,P.v,dt,{air:P.y>.08,turn:P.turn,act:P.dance?'dance':0});
+  pose(hero,P.v*ROLES.verde.body.scale.x/hero.scale.x,dt,{air:P.y>.08,turn:P.turn,act:P.dance?'dance':0});
   punch.animate(hero);}
   tick++;
   for(const [i,p] of peds.entries()){
@@ -294,8 +314,8 @@ function step(dt){
   idle+=dt;if(on&&!D&&goal&&idle>1.6&&iz<.3){let d=P.h-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*Math.min(1,dt*1.1)}
   const cp=Math.cos(P.pitch),dir=[-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp];
   const offset=D&&touch?0:.5;
-  const sx=-Math.cos(P.yaw)*offset,sz=Math.sin(P.yaw)*offset,ty=P.y+P.up+(D?1.9:1.75);
-  const R0=on?P.dist*(D?1.75:1)+(D?Math.abs(D.speed)*.05:0):7.5;let free=R0;
+  const sx=-Math.cos(P.yaw)*offset,sz=Math.sin(P.yaw)*offset,ty=P.y+P.up+(D?1.9:role.eye);
+  const R0=on?P.dist*(D?1.75:role.near)+(D?Math.abs(D.speed)*.05:0):7.5;let free=R0;
   for(let i=1;i<=14;i++){const d=R0*i/14;if(camHit(P.x+sx+dir[0]*d,ty+dir[1]*d,P.z+sz+dir[2]*d)){free=Math.max(.9,R0*(i-1)/14);break}}
   if(on)free=vegetation.clearance(P.x+sx,P.z+sz,dir,free);
   C.d+=(free-C.d)*(free<C.d?1-Math.exp(-dt*22):1-Math.exp(-dt*4));

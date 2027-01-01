@@ -90,6 +90,12 @@ Direzione, altezza nel cielo e grandezza sono vere. In crociera un aereo di line
 
 I dati sono di [adsb.fi](https://adsb.fi), per uso personale e non commerciale. Il browser non può chiederli direttamente: passa da `supabase/functions/voli`, che accetta solo la pagina del gioco e interroga la fonte al massimo ogni 8 secondi per tutti. Da un altro indirizzo, anche in locale, il servizio rifiuta: per le prove si imposta `window.VOLI_URL`.
 
+## I due personaggi
+
+Nella schermata iniziale si sceglie tra gilet verde e giaccone lilla; la scelta resta salvata nel browser. Velocità, altezza della telecamera e regole stanno in `ROLES` (`game.js`). Il modello in lilla si scarica solo quando viene scelto.
+
+Con il giaccone lilla (`calm`) nessuno si fa male: i pugni non partono, il traffico si ferma davanti a chi cammina e l'auto guidata frena da sola davanti alle persone. Le regole stanno in `guard` e `gentle` in `impatto.js`; valgono anche prima di entrare in gioco. Le auto si ammaccano comunque contro muri e altre auto. Le figurine `people/chi-*.webp` sono immagini dei modelli. Viso e corpo del personaggio sono inventati.
+
 ## Livelli di dati
 
 Energia, abitanti, riscaldamento e piene del Molgora si accendono nella vista dall'alto e colorano gli stessi palazzi del gioco, anche scendendo in strada. Per aprirli da un collegamento: `?strato=energia`, `abitanti`, `riscaldamento` o `piene`. Le vecchie pagine `energia/` e `strati/` portano lì.
@@ -147,7 +153,7 @@ Aprendo il gioco con `?fps` si leggono fotogrammi al secondo e tempi; con `?prov
 - `stelle.js` e `stelle-dati.js`: stelle e pianeti; il catalogo si rigenera con `tools/build-stelle.py`
 - `sky.js`: cielo, sole, luna e nuvole generati nel browser
 - `people.js`: scheletro, materiali e animazione di protagonista e passanti
-- `people/` e `people-data.js`: undici personaggi (forma, pesi, immagini) a tre livelli di dettaglio, generati da `python3 tools/build-people.py`; chi sono e come sono vestiti sta in `tools/people-cast.py`
+- `people/` e `people-data.js`: dodici personaggi (forma, pesi, immagini) a tre livelli di dettaglio, generati da `python3 tools/build-people.py`; chi sono e come sono vestiti sta in `tools/people-cast.py`
 - `combat.js`: portata, animazione dei pugni e reazioni dei passanti
 - `anim.js`: movimenti dei personaggi, generati da `python3 tools/retarget.py`
 - `cars.js` genera i modelli 3D di utilitaria, citycar, SUV, berlina e furgone
@@ -202,4 +208,4 @@ Vista energia: attestati [CENED+2](https://www.dati.lombardia.it/d/bbky-sde5) di
 
 Dati mappa © OpenStreetMap contributors, licenza ODbL (https://www.openstreetmap.org/copyright). Altezze degli edifici: [Database Geo-Topografico](https://www.geoportale.regione.lombardia.it/stato-database-topografici) di Regione Lombardia, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rielaborate: una sola altezza per edificio. Dallo stesso database vengono costruzioni minori, muri, recinzioni, tralicci e piscine. Grafica 3D: three.js r160 (MIT). Fisica di guida e suono del motore adattati da [mini-gta-open-city](https://github.com/mail457/mini-gta-open-city), Copyright (c) 2026 MINI GTA — OPEN CITY contributors, licenza MIT: testo in `vendor/mini-gta/LICENSE`. Riferimenti visivi per via Roma, via Kennedy e l'alzaia: foto Mapillary di adirricor, giubar e marcuscalabresus, licenza [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Materiali: Poly Haven, CC0 (https://polyhaven.com): asphalt_04, sparse_grass, concrete_pavement, plastered_wall_03, brick_wall_006, clay_roof_tiles_02. Movimenti dei personaggi: Universal Animation Library (Standard) di Quaternius, CC0 (https://quaternius.com).
 
-Personaggi: corpi, pelle, occhi, capelli e parte dei vestiti di [MakeHuman](http://www.makehumancommunity.org) e della sua comunità (CC0; maglione di Margaret Toigo, occhiali di frankyaye, dettaglio della pelle di Mindfront). Altri vestiti con licenza [CC BY](https://creativecommons.org/licenses/by/4.0/), modificati nei colori, nelle trapunte e nel numero di triangoli: maglioni, cappotto, giacca di lana, pantaloni, scarpe Oxford e berretto di Mindfront; jeans, scarpe da ginnastica, stivali e stivaletti di punkduck (CC BY 3.0 e 4.0); felpa con cappuccio, jeans dritti, coppola e acconciatura mossa di Elvaerwyn.
+Personaggi: corpi, pelle, occhi, capelli e parte dei vestiti di [MakeHuman](http://www.makehumancommunity.org) e della sua comunità (CC0; maglione di Margaret Toigo, occhiali di frankyaye, dettaglio della pelle di Mindfront). Altri vestiti con licenza [CC BY](https://creativecommons.org/licenses/by/4.0/), modificati nei colori, nelle trapunte e nel numero di triangoli: maglioni, cappotto, giacca di lana, pantaloni, scarpe Oxford e berretto di Mindfront; scarpe da ginnastica alte di culturalibre; jeans, scarpe da ginnastica, stivali e stivaletti di punkduck (CC BY 3.0 e 4.0); felpa con cappuccio, jeans dritti, coppola e acconciatura mossa di Elvaerwyn.

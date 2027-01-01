@@ -19,6 +19,11 @@ canvas#c{background:#000;position:fixed;inset:0;width:100%;height:100%;display:b
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:6vmin;background:linear-gradient(#1d243300 25%,#1d2433e6)}
 #start h1{font-weight:800;font-size:clamp(64px,15vmin,150px);line-height:.85;margin:0;text-shadow:0 5px 0 #c7402d}
 #start p{margin:18px 0;font-size:20px;max-width:34em}
+#chi{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px;padding:0;border:0}#chi legend{padding:0;margin-bottom:8px;font-weight:800;font-size:22px}
+#chi label{display:flex;flex-direction:column;width:128px;overflow:hidden;text-align:center;line-height:1;border:3px solid #fff8;border-radius:6px;background:#1d2433b8;font-weight:600;font-size:18px;cursor:pointer}#chi img{display:block;width:100%;height:96px;object-fit:cover;margin-bottom:7px}#chi span{padding-bottom:8px}
+#chi input{position:absolute;opacity:0;pointer-events:none}@media(max-height:520px){#chi img{height:54px}#start h1{font-size:44px}#start h1 br{display:none}#start p{margin:8px 0;font-size:16px}#chi{margin-bottom:10px}#chi legend{font-size:18px;margin-bottom:5px}}
+#chi label:has(:checked){border-color:#ffd23f;background:#1d2433}#chi label:has(:focus-visible){outline:3px solid #fff}
+body.calmo #punch{display:none}
 #start button{font:800 26px "Barlow Condensed",sans-serif;padding:12px 34px;min-height:52px;border:0;border-radius:6px;background:#ffd23f;color:#1d2433;cursor:pointer}
 #start button:focus-visible{outline:4px solid #fff}
 #touch{display:none}
@@ -84,7 +89,7 @@ body.alto #msg{z-index:6}
 <div id="hint"></div><div id="kmh"></div><div id="dmg" role="meter" aria-label="Stato dell’auto" aria-valuemin="0" aria-valuemax="100"><i></i></div><div id="via"></div><div id="msg"></div>
 <div id="osm"><a href="https://www.openstreetmap.org/copyright">Mappa © OpenStreetMap contributors</a> · <a href="https://www.geoportale.regione.lombardia.it/stato-database-topografici">Altezze: Regione Lombardia</a> · <a href="https://geoportale.agea.gov.it/">Foto aerea: AGEA 2024</a> · <a href="https://adsb.fi">Voli: adsb.fi</a> · <a href="https://api.met.no/">Meteo: MET Norway</a> e <a href="https://mesonet.agron.iastate.edu/">IEM</a> · <a href="https://github.com/alessandromazza666/cassina-gta#crediti">Crediti</a></div>
 <div id="touch"><div id="joy"><i></i></div><button class="b" id="run">Corri</button><button class="b" id="jump">Salta</button><button class="b" id="punch">Pugno</button><button class="b" id="use">Sali</button></div>
-<div id="start"><h1>Cassina<br>GTA</h1><p id="help">WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare. J o clic sinistro per dare un pugno, E per salire in auto, B per ballare. V, o la rotella all’indietro, per salire sopra il paese, accendere i dati sui palazzi e scendere dove vuoi.</p><button id="go">Entra in paese</button></div>
+<div id="start"><h1>Cassina <br>GTA</h1><p id="help">WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare. J o clic sinistro per dare un pugno, E per salire in auto, B per ballare. V, o la rotella all’indietro, per salire sopra il paese, accendere i dati sui palazzi e scendere dove vuoi.</p><fieldset id="chi"><legend>Chi vuoi essere?</legend><label><input type="radio" name="chi" value="verde" checked><img src="people/chi-verde.webp" alt="" width="240" height="240"><span>Gilet verde</span></label><label><input type="radio" name="chi" value="lilla"><img src="people/chi-lilla.webp" alt="" width="240" height="240"><span>Giaccone lilla</span></label></fieldset><button id="go">Entra in paese</button></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="map.js"></script>
 <script src="comune-data.js"></script>
@@ -105,12 +110,12 @@ body.alto #msg{z-index:6}
 <script src="riquadri.js?v=fluido"></script>
 <script src="materials.js?v=ora"></script>
 <script src="anim.js"></script>
-<script src="people-data.js"></script>
-<script src="people.js?v=invii"></script>
+<script src="people-data.js?v=lilla"></script>
+<script src="people.js?v=lilla"></script>
 <script src="cars.js?v=vernice2"></script>
 <script src="fleet.js?v=ora"></script>
 <script src="drive.js?v=fluido"></script>
-<script src="impatto.js?v=bug2"></script>
+<script src="impatto.js?v=lilla"></script>
 <script src="sosta.js?v=bug3"></script>
 <script src="danni.js?v=unica"></script>
 <script src="combat.js?v=fluido"></script>
@@ -124,7 +129,7 @@ body.alto #msg{z-index:6}
 <script src="luce.js?v=fluido"></script>
 <script src="tinte.js?v=chiaro"></script>
 <script src="volo.js?v=ora"></script>
-<script src="game.js?v=fluido"></script>
+<script src="game.js?v=lilla"></script>
 <script src="meteo.js?v=fluido"></script>
 <script src="lontano.js"></script>
 <script src="livelli.js?v=scie"></script>
