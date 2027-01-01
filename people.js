@@ -105,7 +105,7 @@ function enliven(g,dt){
   if(g===hero||near>=6||Math.abs(gx)>1.1){const n=Math.floor(t*.8+g.blink);gx=Math.sin(n*12.7)*.28;gy=Math.sin(n*7.3)*.1}
   const q=1-Math.exp(-dt*22),G=L.gaze.value;G.x+=(Math.max(-.5,Math.min(.5,gx))-G.x)*q;G.y+=(gy-G.y)*q;
 }
-const CAST=Object.keys(PEOPLE).filter(n=>n!='hero');let castNext=0;
+const CAST=Object.keys(PEOPLE).filter(n=>n!='hero'&&n!='lilla');let castNext=0;
 const HELP=(()=>{const I=new THREE.Quaternion(),q=new THREE.Quaternion(),e=new THREE.Euler();
   // ossa di raccordo, dalla posa corrente
   return function(g){
@@ -122,7 +122,7 @@ const HELP=(()=>{const I=new THREE.Quaternion(),q=new THREE.Quaternion(),e=new T
     for(const x of X){x.updateMatrix();x.matrixWorld.multiplyMatrices(x.parent.matrixWorld,x.matrix)}
   }})();
 function person(o){
-  const name=o.hero?'hero':o.model||CAST[castNext++%CAST.length]||'hero',s=peopleStore.get(name),D=s.D,g=new THREE.Group(),V=i=>new THREE.Vector3(...D.pos[i]),d=(a,b)=>V(a).distanceTo(V(b));
+  const name=o.hero?o.model||'hero':o.model||CAST[castNext++%CAST.length]||'hero',s=peopleStore.get(name),D=s.D,g=new THREE.Group(),V=i=>new THREE.Vector3(...D.pos[i]),d=(a,b)=>V(a).distanceTo(V(b));
   const jn=(p,x,y,z=0)=>{const j=new THREE.Group(),f=new THREE.Object3D();j.position.set(x,y,z);p.add(j);
     // impatto.js schiaccia le parti scalando la «mesh» del giunto: qui e' il perno dell'osso
     f.isMesh=true;f.visible=false;j.add(f);j.f=f;return j};

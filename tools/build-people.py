@@ -4,7 +4,7 @@ Serve: pip install bpy numpy pillow scipy; una cartella con
   assets/ il pacchetto "MakeHuman system assets" (CC0)
   packs/<pacchetto>/ i pacchetti della comunita' (shirts02, pants02, shoes02, shoes03, hats03, skins02...)
 Uso: python3 tools/build-people.py CARTELLA [nome ...]"""
-import sys,os,gzip,glob,json,struct,math
+import sys,os,gzip,glob,json,struct,math,tempfile
 import numpy as np
 from PIL import Image
 from scipy import ndimage
@@ -43,8 +43,8 @@ def add(V,rel,k):
 def two(x,a,b,c):return {a:1-x*2,b:x*2} if x<.5 else {b:2-x*2,c:x*2-1}
 E_='expression/units/caucasian/'
 CALM={E_+'eyebrows-left-up':.35,E_+'eyebrows-right-up':.35,E_+'eyebrows-left-inner-up':.25,E_+'eyebrows-right-inner-up':.25,E_+'mouth-corner-puller':.22}
-def body(sex,age,muscle,weight,height,race,shape):
-    V=BV.copy();A={'young':1-age,'old':age};M=two(muscle,'minmuscle','averagemuscle','maxmuscle');W=two(weight,'minweight','averageweight','maxweight')
+def body(sex,age,muscle,weight,height,race,shape,ages=None):
+    V=BV.copy();A=ages or {'young':1-age,'old':age};M=two(muscle,'minmuscle','averagemuscle','maxmuscle');W=two(weight,'minweight','averageweight','maxweight')
     for a,ka in A.items():
         for r,kr in race.items():add(V,f'macrodetails/{r}-{sex}-{a}',ka*kr)
         for m,km in M.items():
@@ -53,6 +53,9 @@ def body(sex,age,muscle,weight,height,race,shape):
                 add(V,f"macrodetails/height/{sex}-{a}-{m}-{w}-{'max' if height>.5 else 'min'}height",ka*km*kw*abs(height-.5)*2)
     for t,k in {**CALM,**shape}.items():add(V,t,k)
     return relax_hands(V)
+def big_head(V,k):
+    """testa piu' grande in proporzione, come nei bambini: cresce attorno alla base del cranio"""
+    o=joint(V,'head').copy();w=np.clip((V[:,1]-o[1]+.55)/.9,0,1);w=w*w*(3-2*w);return o+(V-o)*(1+(k-1)*w)[:,None]
 def relax_hands(V):
     for s,sg in(('r',-1),('l',1)):
         d=lambda n:(lambda q:q/np.linalg.norm(q))(joint(V,f'{s}-finger-{n}-2')-joint(V,f'{s}-finger-{n}-1'));mid=d(3)
@@ -135,6 +138,40 @@ def hide(inner,outer,dist):
         cov[i]=ok
     # si ritira di un anello, cosi' i bordi restano coperti
     keep=~cov[inner['f']].all(1);inner['f'],inner['ft']=inner['f'][keep],inner['ft'][keep];return compact(inner)
+def straight(p,length,hip,neck):
+    """giaccone che cade dritto dalle spalle: niente forme del corpo, orlo piu' basso. Y: 0 bacino, 1 base del collo"""
+    v=p['v'];Y=(v[:,1]-hip[1])/(neck[1]-hip[1]);arm=p['w'][:,[2,3,4,5,16,17,18,19,20,21]].sum(1);t=(arm<.4)&(Y<.76);zc=.18;N=48;B=14;low=Y.min()
+    q=v-[0,0,zc];u=(np.arctan2(q[:,0],q[:,2])/(2*math.pi)+1)%1*N;r=np.hypot(q[:,0],q[:,2]);y=(.76-Y)/(.76-low)*B
+    M=np.zeros((B,N));np.maximum.at(M,(np.clip(y.astype(int),0,B-1)[t],u.astype(int)[t]%N),r[t]);M=bleed(M,M>0);M=ndimage.gaussian_filter(M,(1,1.2),mode=('nearest','wrap'))
+    top=ndimage.gaussian_filter1d(np.percentile(M,90,axis=0),2.5,mode='wrap');top=(top+top[::-1])/2
+    m=ndimage.map_coordinates(M,[np.clip(y-.5,0,B-1),(u-.5)%N],order=1,mode='grid-wrap');g=ndimage.map_coordinates(top,[(u-.5)%N],order=1,mode='grid-wrap')
+    k=np.clip((.76-Y)/.26,0,1)*np.clip((.4-arm)/.3,0,1);g=g*(.94+.1*np.clip((.66-Y)/.6,0,1));f=1+(np.clip(g/np.maximum(m,.1),.7,1.7)-1)*k
+    v[:,0]*=f;v[:,2]=zc+(v[:,2]-zc)*f;d=(arm<.4)&(Y<.34);h=hip[1]+.34*(neck[1]-hip[1]);v[d,1]=h+(v[d,1]-h)*length;return p
+def own(name,im):
+    path=os.path.join(tempfile.gettempdir(),name+'.png');Image.fromarray((np.clip(im,0,1)*255).astype(np.uint8)).save(path);return path
+def collar(V,color):
+    """collo alto chiuso dalla cerniera"""
+    a,b=joint(V,'neck'),joint(V,'head');U=48;v=[];vt=[];f=[];w=[]
+    R=[(-.75,1.0),(-.5,.86),(-.25,.76),(0,.71),(.17,.69),(.23,.65),(.17,.6),(-.1,.58)]
+    for j,(y,r) in enumerate(R):
+        for i in range(U+1):
+            t=i/U*2*math.pi;k=np.clip(y/.9,-.6,1);z=a[2]+(b[2]-a[2])*max(k,0)+.12
+            v.append([math.sin(t)*r*.96,a[1]+y-.12*math.cos(t)*(y>-.2),z+math.cos(t)*r]);vt.append([i/U,1-j/(len(R)-1)]);x=np.zeros(NB);h=np.clip((y+.1)/.9,0,.75);x[13]=h;x[0]=1-h;w.append(x)
+            if i<U and j<len(R)-1:q=j*(U+1)+i;f+=[[q,q+1+U+1,q+1],[q,q+U+1,q+U+2]]
+    T=256;im=np.ones((T,T,4));im[...,:3]=.5;im[:,:4,:3]=im[:,-4:,:3]=.03;f=np.array(f)
+    return dict(v=np.array(v),vt=np.array(vt),f=f[:,::-1],ft=f[:,::-1].copy(),w=np.array(w),dif=own('collo',im),nor=None,dele=[],zone=1,name='collo',o=dict(color=color,res=1))
+def pompom(hat,rad,color):
+    """palla di lana in cima al berretto"""
+    U,W=40,24;r=np.random.RandomState(3);v=[];vt=[];f=[]
+    for j in range(W+1):
+        for i in range(U+1):
+            a,b=i/U*2*math.pi,j/W*math.pi;v.append([math.sin(b)*math.cos(a),math.cos(b),math.sin(b)*math.sin(a)]);vt.append([i/U,1-j/W])
+            if i<U and j<W:q=j*(U+1)+i;f+=[[q,q+1,q+U+2],[q,q+U+2,q+U+1]]
+    v=np.array(v);fl=r.randn(W+1,U+1)*.055;fl[:,-1]=fl[:,0];fl[0]=fl[0,0];fl[-1]=fl[-1,0];hv=hat['v'];top=hv[hv[:,1].argmax()]
+    v=v*(1+fl.reshape(-1,1))*rad+top+[0,rad*.55,0];T=256;n=ndimage.gaussian_filter(r.randn(T,T),(2.4,.7),mode='wrap');n=.5+.055*n/n.std()
+    path=own('pompon',np.dstack([n]*3+[np.ones((T,T))]))
+    w=np.zeros((len(v),NB));w[:,1]=1
+    return dict(v=v,vt=np.array(vt),f=np.array(f),ft=np.array(f),w=w,dif=path,nor=None,dele=[],zone=5,name='pompon',o=dict(color=color,res=.9,lod=2))
 def subdivide(p):
     v,f,ft=p['v'],p['f'],p['ft']
     def split(f,arrs):
@@ -177,7 +214,7 @@ def garment(p,o):
     S=1024;d=img(p['dif']);d=np.asarray(Image.fromarray((d*255).astype(np.uint8)).resize((S,S),Image.LANCZOS)).astype(np.float32)/255
     n=np.zeros((S,S,3),np.float32);n[...]=[.5,.5,1]
     if p['nor']:n=np.asarray(Image.open(p['nor']).convert('RGB').resize((S,S),Image.LANCZOS)).astype(np.float32)/255
-    arm=p['w'][:,[2,3,4,5]].sum(1,keepdims=True);uv=p['vt']%1.00001;att=np.concatenate([p['v'],arm,p.get('qy',p['v'][:,1])[:,None],p.get('grey',p['v'][:,1]*0)[:,None]],1)[p['f']]
+    arm=p['w'][:,[2,3,4,5]].sum(1,keepdims=True);uv=p['vt']%1.00001;att=np.concatenate([p['v'],arm,p.get('qy',p['v'][:,1])[:,None],p.get('grey',p['v'][:,1]*0)[:,None],p.get('sleeve',p['v'][:,1]*0)[:,None]],1)[p['f']]
     if o.get('gray') or o.get('quilt') or o.get('vest'):
         A,hit=raster(uv[p['ft']].reshape(-1,3,2).reshape(-1,2),np.arange(len(p['f'])*3).reshape(-1,3),att,S);A=bleed(A,hit)
         L=d[...,:3]@[.3,.59,.11];m=max(L[hit].mean(),.02) if hit.any() else .5;w=ndimage.gaussian_filter(hit.astype(np.float32),o.get('flat',45))+1e-3;L=np.clip(L/(ndimage.gaussian_filter(np.where(hit,L,0),o.get('flat',45))/w*.85+m*.15),0,2)
@@ -192,7 +229,11 @@ def garment(p,o):
             base=np.where(mask[...,None]>.5,.5*(1+(c*2-1)*.15),c);c=base*(1-(1-q[...,None])**2*.4*mask[...,None])
             if o.get('vest'):c=np.where(mask[...,None]>.5,c*2*srgb(o['vest']),c*2*srgb(o['sleeve']));
         if o.get('zip'): # cerniera sul davanti
-            z=(A[...,2]>p['zmid'])&(A[...,3]<.2);x=np.abs(A[...,0]);c=c*np.where(z&(x<.11),.72,1)[...,None];t=z&(x<.032);c=np.where(t[...,None],np.where((A[...,1]*22%1>.5)[...,None],.62,.2),c)
+            z=(A[...,2]>p['zmid'])&(A[...,3]<.2);x=np.abs(A[...,0]);c=c*np.where(z&(x<.11),.72,1)[...,None];t=z&(x<.032);c=np.where(t[...,None],np.where((A[...,1]*22%1>.5)[...,None],.62,.2)*o.get('teeth',1),c)
+        if o.get('pocket'): # taschino con cerniera: x, dal basso, dall'alto
+            px,y0,y1=o['pocket'];k=(A[...,2]>p['zmid'])&(A[...,3]<.2)&(np.abs(A[...,0]-px)<.035)&(A[...,1]>y0+p['neck'])&(A[...,1]<y1+p['neck']);c=np.where(k[...,None],.03,c)
+        if o.get('cuffs'): # polsini scuri
+            c=np.where((A[...,6]>o['cuffs'])[...,None],.03+.03*(np.sin(A[...,6]*90)>0)[...,None],c)
         d=np.dstack([np.clip(c,0,1),d[...,3]])
     if 'color' in o:d[...,:3]=np.clip(d[...,:3]*srgb(o['color'])*2,0,1)
     return d,n
@@ -263,7 +304,8 @@ def carry(p,v):
 BUDGET={0:(3600,900,170),1:(2600,900,260),2:(1300,500,160),3:(900,260,60),4:(2200,900,260),5:(500,250,80),6:(200,64,0),7:(500,110,0),8:(500,150,0),9:(700,260,80)}
 HERO={0:(9000,2000,300),1:(30000,2200,400),2:(3000,900,220),3:(1800,500,90),4:(3500,1200,300),5:(500,250,80),6:(200,96,0),7:(700,110,0),8:(500,150,0),9:(700,260,80)}
 def build(name,c):
-    np.random.seed(1);V=body(c['sex'],c.get('age',.2),c.get('muscle',.5),c.get('weight',.5),c.get('height',.5),c.get('race',{'caucasian':1}),c.get('shape',{}))
+    np.random.seed(1);V=body(c['sex'],c.get('age',.2),c.get('muscle',.5),c.get('weight',.5),c.get('height',.5),c.get('race',{'caucasian':1}),c.get('shape',{}),c.get('ages'))
+    if c.get('head'):V=big_head(V,c['head'])
     A=lambda p:(f'{SRC}/assets/'+p) if os.path.isdir(f'{SRC}/assets/'+p) else glob.glob(f'{SRC}/packs/*/'+p)[0]
     parts=[];dele=set()
     for zone,path,o in c['wear']:
@@ -271,6 +313,12 @@ def build(name,c):
         if path.startswith('clothes/male_casualsuit') and 'side' in o: # tuta intera: tiene solo la giacca o solo i pantaloni
             pass
         if o.get('push'):p['v']=p['v']+normals(p['v'],p['f'])*o['push']
+        if o.get('islands'): # via i pezzetti staccati: nodi, etichette
+            L=islands(p['f']);n=np.array([(L==l).sum() for l in L]);p['f'],p['ft']=p['f'][n>o['islands']],p['ft'][n>o['islands']];p=compact(p)
+        if o.get('straight'):p=straight(p,o['straight'],joint(V,'pelvis'),joint(V,'neck'))
+        if o.get('fit'):k,d=o['fit'];m=p['v'].mean(0);p['v']=m+(p['v']-m)*k+[0,d,0]
+        if o.get('top'):k=p['v'][p['f']][:,:,1].max(1)<joint(V,'pelvis')[1]+o['top'];p['f'],p['ft']=p['f'][k],p['ft'][k];p=compact(p) # sotto il giaccone non serve
+        if o.get('crop'):k=p['v'][p['f']][:,:,1].min(1)>joint(V,'neck')[1]+o['crop'];p['f'],p['ft']=p['f'][k],p['ft'][k];p=compact(p)
         if o.get('smooth'):p=smooth(p,o['smooth'])
         if o.get('quilt') or o.get('vest'):
             if len(p['v'])<6000:p=smooth(subdivide(p),2)
@@ -280,7 +328,13 @@ def build(name,c):
             p['qy']=y;sh=joint(V,'l-shoulder');u=joint(V,'l-hand')-sh;u/=np.linalg.norm(u);q=p['v']*[1,1,1];q[:,0]=np.abs(q[:,0]);p['grey']=np.maximum(np.clip((arm-.35)/.3,0,1),np.clip((q[:,1]-sh[1]-.55)/.2,0,1))if o.get('vest') else y*0;p['zmid']=joint(V,'spine-2')[2]
             n=normals(p['v'],p['f']);k=1-p['grey'] if o.get('vest') else np.where(arm>.5,.8,1)
             p['v']=p['v']+n*((quilt_h(y/o.get('step',1))*o.get('deep',.055)+.02)*k)[:,None]
+        if o.get('cuffs') or o.get('pocket'): # quanto si e' avanti lungo il braccio: 0 spalla, 1 polso
+            p['zmid']=joint(V,'spine-2')[2];p['neck']=joint(V,'neck')[1];p['sleeve']=np.zeros(len(p['v']))
+            for j,sd in(((2,3,16,18),'r'),((4,5,17,19),'l')):
+                m=p['w'][:,list(j)].sum(1)>.5;A0,B0=joint(V,sd+'-elbow'),joint(V,sd+'-hand');u=B0-A0;q=p['v']-A0;t=(q@u)/(u@u);m&=np.linalg.norm(q-t[:,None]*u,axis=1)<.75;p['sleeve'][m]=t[m]
         parts.append(p)
+        if o.get('collar'):parts.append(collar(V,o['color']))
+        if o.get('pom'):parts.append(pompom(p,*o['pom']))
     # pelle: solo il corpo, senza quello che i vestiti dichiarano coperto
     fb=[i for i in BG['body']];sk=tri(dict(v=V.copy(),vt=BT,f=[BF[i] for i in fb],ft=[BFT[i] for i in fb],w=WM/ WM.sum(1,keepdims=True)))
     k=~np.isin(sk['f'],list(dele)).any(1);sk['f'],sk['ft']=sk['f'][k],sk['ft'][k]
@@ -403,7 +457,7 @@ def build(name,c):
             z=p['zone']
             if lv and p['name'].startswith('eyelashes'):continue
             if lv==2 and z in(7,6,8):continue
-            r=min(1,(HERO if name=='hero' else BUDGET)[z][lv]*p['o'].get('lod',1)/len(p['f']))
+            r=min(1,(HERO if c.get('full') or name=='hero' else BUDGET)[z][lv]*p['o'].get('lod',1)/len(p['f']))
             v,f,uv=(p['v'],p['f'],p['auv']) if r>=1 else decimate(p,r)
             if not len(f):continue
             w,ao,n0=carry(p,v);n=normals(v,f)
@@ -428,5 +482,8 @@ exec(open(os.path.join(HERE,'people-cast.py')).read())
 if __name__=='__main__':
     for n in [] if ONLY==['indice'] else ONLY or CAST:
         json.dump(build(n,CAST[n]),open(f'{OUT}/{n}.json','w'))
-    D={n:json.load(open(f'{OUT}/{n}.json')) for n in CAST if os.path.exists(f'{OUT}/{n}.json')}
-    open(os.path.join(HERE,'..','people-data.js'),'w').write('// Generato da tools/build-people.py con MakeHuman (CC0). Crediti dei vestiti nel README.\nconst PEOPLE='+json.dumps(D,separators=(',',':'))+';\n')
+    DATA=os.path.join(HERE,'..','people-data.js');old=open(DATA).read() if os.path.exists(DATA) else ''
+    D=json.loads(old[old.index('{'):old.rindex(';')]) if '{' in old else {} # chi non si rigenera resta com'e'
+    for n in CAST:
+        if os.path.exists(f'{OUT}/{n}.json'):D[n]=json.load(open(f'{OUT}/{n}.json'))
+    open(DATA,'w').write('// Generato da tools/build-people.py con MakeHuman (CC0). Crediti dei vestiti nel README.\nconst PEOPLE='+json.dumps({n:D[n] for n in CAST if n in D},separators=(',',':'))+';\n')
