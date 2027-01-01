@@ -10,7 +10,7 @@ const punch=(()=>{
     // camHit tiene già conto di muri e auto parcheggiate, con un margine di 25 cm.
     for(const k of [.25,.5,.75])if(camHit(P.x+dx*k,1.25,P.z+dz*k))return false;
     const from=[P.x,P.z], to=[b.x,b.z];
-    for(const post of posts){
+    for(const post of postsNear(P.x,P.z)){
       if(post===g.post)continue;
       const [x,z,r]=post;
       if(Math.abs(x-P.x)<3&&Math.abs(z-P.z)<3&&segNear(x,z,from,to)[0]<r)return false;

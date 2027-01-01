@@ -108,7 +108,7 @@ function trafficContact(x,z,c,vehicle=null){
 // usati per i muri lasciavano passare un palo negli angoli del cofano.
 function postContact(v){
   const s=SPEC[v.id],W=s.width/2,L=s.length/2,S=Math.sin(v.h),C=Math.cos(v.h);let X=0,Z=0;
-  for(const [x,z,r]of posts){
+  for(const [x,z,r]of postsNear(v.x,v.z)){
     const dx=x-v.x-X,dz=z-v.z-Z;if(Math.abs(dx)>4||Math.abs(dz)>4)continue;
     const u=dx*C-dz*S,f=dx*S+dz*C,cu=clampN(u,-W,W),cf=clampN(f,-L,L);let nu=u-cu,nf=f-cf,d=Math.hypot(nu,nf),k;
     if(d>=r)continue;

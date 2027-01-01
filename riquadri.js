@@ -110,7 +110,7 @@ const TOWN=(()=>{
   const units=[],xs=COMUNE_BOUND.map(a=>a[0]),zs=COMUNE_BOUND.map(a=>a[1]),FAR=430;
   for(let i=Math.floor((Math.min(...xs)-FAR)/TILE);i*TILE<Math.max(...xs)+FAR;i++)for(let j=Math.floor((Math.min(...zs)-FAR)/TILE);j*TILE<Math.max(...zs)+FAR;j++){
     const key=i+','+j,list=BUILD.get(key)||[],steps=[()=>surface(i,j,key),u=>kerbs(i,j,key,u)];
-    for(let k=0;k<list.length;k+=2)steps.push(()=>list.slice(k,k+2).forEach(building));
+    for(const b of list)steps.push(()=>building(b));
     steps.push(...RECINTI.steps(key,building,()=>tilePosts));
     units.push({key,steps,bb:[i*TILE,j*TILE,(i+1)*TILE,(j+1)*TILE]})}
   COMUNE_AREAS.forEach((a,n)=>{if(!small.includes(a))units.push({key:'area'+n,steps:[()=>areaMesh(a,n)],bb:a.bb})});
@@ -164,7 +164,10 @@ const TOWN=(()=>{
       if(d<=radius){if(u.done===undefined)open(u);while(!u.group)run(u);grown=true;continue}
       const rank=d-(u.done!==undefined?60:0);if(rank<bd){bd=rank;best=u}}
     // un fotogramma sì e uno no, finché la zona da costruire non è vicina
-    if(best&&(air||bd<100||(turn=!turn))){if(best.done===undefined)open(best);run(best);if(best.group)grown=true}
+    if(best&&(air||bd<100||(turn=!turn))){if(best.done===undefined)open(best);
+      // un palazzo grande riempie il fotogramma da solo, i piccoli si fanno insieme finché c'è tempo
+      const t0=performance.now();do run(best);while(!air&&!best.part&&!best.group&&performance.now()-t0<1.5);
+      if(best.group)grown=true}
     return!best;
   }
   const loaded=()=>units.filter(u=>u.group).length;
@@ -178,7 +181,7 @@ const TOWN=(()=>{
     (BANK.get(key)||[]).forEach(railPiece);
     for(const b of BUILD.get(key)||[]){lite=b.kind==5||b.kind==6?1:2;building(b)}
     lite=1;for(const f of RECINTI.sheds(key,building))f();lite=0;
-    solids.length=s0;edges.length=e0;tilePosts=old;
+    solids.splice(s0);edges.length=e0;tilePosts=old;
     const out={...buckets};for(const k in buckets)delete buckets[k];Object.assign(buckets,kept);return out;
   }
   return{update,loaded,units,RAIL,close,distant};

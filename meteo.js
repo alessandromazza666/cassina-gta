@@ -43,7 +43,7 @@ const METEO=window.METEO=(()=>{
 
   /* ---- luci ---- */
   ORA.ascolta.push(o=>{
-    SUN.copy(o.dir).multiplyScalar(147);sun.color.copy(o.sole);sun.intensity=o.soleI;hemi.color.copy(o.cielo);hemi.groundColor.copy(o.terra);hemi.intensity=o.cieloI;
+    SUN.copy(o.dir).multiplyScalar(147);sun.color.copy(o.sole);sun.intensity=o.soleI>.02?o.soleI:0;hemi.color.copy(o.cielo);hemi.groundColor.copy(o.terra);hemi.intensity=o.cieloI;
     scene.fog.color.copy(o.basso);if(!VOLO.flying){scene.fog.near=o.near;scene.fog.far=o.far}
     const [s,h]=ORA.specchio||[];if(s){s.position.copy(SUN);s.color.copy(o.sole);s.intensity=o.soleI*.89;h.color.copy(o.cielo);h.groundColor.copy(o.terra);h.intensity=o.cieloI}
     sky.set(o);vegetation.sun(o.dir);

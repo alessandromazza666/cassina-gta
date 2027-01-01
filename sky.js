@@ -104,6 +104,8 @@ function makeSky(sun,fog){
       void main(){
         vec3 dir=normalize(ray);
         float h=max(dir.y,0.);
+        // nella nebbia fitta il cielo è solo il suo chiarore: niente conto delle nuvole
+        if(haze>=1.)gl_FragColor=vec4(horizon*(1.+.1*h),1.);else{
         float facing=max(dot(dir,lightDir),0.);
         // Foschia calda in basso e aria più limpida allo zenit.
         vec3 air=mix(vec3(.47,.79,1.04),vec3(.026,.13,.365),1.-exp(-3.25*h))*airTint;
@@ -138,7 +140,7 @@ function makeSky(sun,fog){
         // coperto: un soffitto grigio con appena un disegno; nebbia: del cielo resta solo un chiarore
         if(grey>0.)color=mix(color,horizon*(.93+.3*(texture2D(cloudMap,dir.xz*.05/sqrt(h*h+.02)+time*.0003).r-.5)),grey*.86);
         color=mix(color,horizon*(1.+.1*h),haze*(1.-.45*smoothstep(.15,.9,h)*(1.-haze)));
-        gl_FragColor=vec4(color,1.);
+        gl_FragColor=vec4(color,1.);}
         #include <colorspace_fragment>
         #include <dithering_fragment>
       }
