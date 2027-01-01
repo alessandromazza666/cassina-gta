@@ -160,6 +160,52 @@ def collar(V,color):
             if i<U and j<len(R)-1:q=j*(U+1)+i;f+=[[q,q+1+U+1,q+1],[q,q+U+1,q+U+2]]
     T=256;im=np.ones((T,T,4));im[...,:3]=.5;im[:,:4,:3]=im[:,-4:,:3]=.03;f=np.array(f)
     return dict(v=np.array(v),vt=np.array(vt),f=f[:,::-1],ft=f[:,::-1].copy(),w=np.array(w),dif=own('collo',im),nor=None,dele=[],zone=1,name='collo',o=dict(color=color,res=1))
+def lapel(V,color):
+    """colletto alto rialzato, aperto sul davanti con le punte"""
+    a,b=joint(V,'neck'),joint(V,'head');U=44;v=[];vt=[];f=[];w=[];gap=.62
+    R=[(-.4,.7),(-.15,.78),(.1,.84),(.42,.93),(.47,.9),(.42,.84),(.1,.75),(-.3,.74)]
+    for j,(y,r) in enumerate(R):
+        for i in range(U+1):
+            t=gap+i/U*(2*math.pi-2*gap);c=math.cos(t);tip=max(0,(c-.35)/.5);h=y-(.34*tip+.05*max(c,0))*(y>0);k=np.clip(y/.9,0,1);out=r+.14*tip*(y>0)
+            v.append([math.sin(t)*out*.98,a[1]+h,a[2]+(b[2]-a[2])*k+.06+c*out]);vt.append([i/U,1-j/(len(R)-1)]);x=np.zeros(NB);q=np.clip((y+.1)/1.1,0,.45);x[13]=q;x[0]=1-q;w.append(x)
+            if i<U and j<len(R)-1:q=j*(U+1)+i;f+=[[q,q+1,q+U+2],[q,q+U+2,q+U+1]]
+    f=np.array(f);im=np.ones((64,64,4));im[...,:3]=.5
+    return dict(v=np.array(v),vt=np.array(vt),f=f,ft=f.copy(),w=np.array(w),dif=own('bavero',im),nor=None,dele=[],zone=1,name='bavero',o=dict(color=color,res=.5,lay=4))
+def trims(coat,V,color):
+    """bottoni, bordo del doppio petto, filetti delle tasche e spalline, appoggiati sul panno"""
+    T=bvh(coat['v'],coat['f']);hip,neck=joint(V,'pelvis')[1],joint(V,'neck')[1];H=neck-hip;low=coat['v'][coat['w'][:,[2,3,4,5,16,17,18,19,20,21]].sum(1)<.3][:,1].min()
+    def wt(q):t=T.find_nearest(Vector(q))[2];return coat['w'][coat['f'][t]].mean(0)
+    def front(x,y):
+        q,n,_,_=T.ray_cast(Vector((x,y,6)),Vector((0,0,-1)));return None if q is None else(np.array(q),np.array(n)*(1 if n[2]>0 else -1))
+    def above(x,z):
+        q,n,_,_=T.ray_cast(Vector((x,neck+.2,z)),Vector((0,-1,0)));return None if q is None else(np.array(q),np.array(n)*(1 if n[1]>0 else -1))
+    v=[];vt=[];f=[];w=[]
+    def disc(q,n,r,h,u):
+        a=np.cross(n,[0,1,0] if abs(n[1])<.8 else [1,0,0]);a/=np.linalg.norm(a);b=np.cross(n,a);o=len(v);W=wt(q);N=14
+        for R,z in((r,-.02),(r,h),(r*.8,h),(r*.72,h*.55),(0,h*.55)):
+            for i in range(N):t=i/N*2*math.pi;v.append(q+n*z+(a*math.cos(t)+b*math.sin(t))*R);vt.append([u+.1*math.cos(t),.5+.1*math.sin(t)]);w.append(W)
+        for j in range(4):
+            for i in range(N):k,l=o+j*N+i,o+j*N+(i+1)%N;f.extend([[k,l,l+N],[k,l+N,k+N]])
+    def strip(hits,side,wide,h):
+        hits=[x for x in hits if x is not None];o=len(v);P=[(-wide,-.03),(-wide,h),(wide,h),(wide,-.03)]
+        for i,(q,n) in enumerate(hits):
+            a=hits[min(i+1,len(hits)-1)][0]-hits[max(i-1,0)][0];s=np.cross(a,n);s/=np.linalg.norm(s)+1e-9;W=wt(q)
+            for x,z in P:v.append(q+n*z+s*x);vt.append([.25,.5]);w.append(W)
+        for i in range(len(hits)-1):
+            for j in range(3):k=o+i*4+j;f.extend([[k,k+1,k+5],[k,k+5,k+4]])
+    top=neck-.42*H*.55;span=top-low
+    for k in(.04,.36,.62,.88):
+        for x in(-.34,.34):
+            h=front(x*(1.25 if k<.1 else 1),top-span*k)
+            if h:disc(*h,.105,.045,.75)
+    strip([front(-.1-.12*i/24,top+.1-(top+.1-low)*i/24) for i in range(25)],1,.035,.03)
+    for s in(-1,1):
+        strip([front(s*(.62+.1*i/10),low+span*(.42-.3*i/10)) for i in range(11)],1,.065,.035)
+        S=joint(V,'l-shoulder');e=[above(s*(S[0]*(.62+.42*i/8)),S[2]-.02) for i in range(9)];strip(e,1,.13,.045)
+        if e[1]:disc(e[1][0]+e[1][1]*.04,e[1][1],.085,.04,.75)
+    f=np.array(f)
+    im=np.ones((64,64,4));im[...,:3]=.56;im[:,32:,:3]=.055/np.maximum(srgb(color),.05)*.5
+    return dict(v=np.array(v),vt=np.array(vt),f=f,ft=f.copy(),w=np.array(w),dif=own('finiture',im),nor=None,dele=[],zone=1,name='finiture',o=dict(color=color,patch=.9,lod=3,lay=4))
 def pompom(hat,rad,color):
     """palla di lana in cima al berretto"""
     U,W=40,24;r=np.random.RandomState(3);v=[];vt=[];f=[]
@@ -235,6 +281,8 @@ def garment(p,o):
         if o.get('cuffs'): # polsini scuri
             c=np.where((A[...,6]>o['cuffs'])[...,None],.03+.03*(np.sin(A[...,6]*90)>0)[...,None],c)
         d=np.dstack([np.clip(c,0,1),d[...,3]])
+    if o.get('wool'): # panno: pelo corto e irregolare, via le trecce della maglia
+        r=np.random.RandomState(9);q=ndimage.gaussian_filter(r.randn(S,S),1.3);q/=q.std();d[...,:3]*=(1+o['wool']*q)[...,None];gy,gx=np.gradient(q);n=np.dstack([-gx*.22,gy*.22,np.ones_like(q)]);n=n/np.linalg.norm(n,axis=2,keepdims=True)*.5+.5
     if 'color' in o:d[...,:3]=np.clip(d[...,:3]*srgb(o['color'])*2,0,1)
     return d,n
 
@@ -333,6 +381,7 @@ def build(name,c):
             for j,sd in(((2,3,16,18),'r'),((4,5,17,19),'l')):
                 m=p['w'][:,list(j)].sum(1)>.5;A0,B0=joint(V,sd+'-elbow'),joint(V,sd+'-hand');u=B0-A0;q=p['v']-A0;t=(q@u)/(u@u);m&=np.linalg.norm(q-t[:,None]*u,axis=1)<.75;p['sleeve'][m]=t[m]
         parts.append(p)
+        if o.get('pea'):parts+=[lapel(V,o['color']),trims(p,V,o['color'])]
         if o.get('collar'):parts.append(collar(V,o['color']))
         if o.get('pom'):parts.append(pompom(p,*o['pom']))
     # pelle: solo il corpo, senza quello che i vestiti dichiarano coperto
@@ -402,7 +451,7 @@ def build(name,c):
     for p,i,k in ch:
         u=p['uv'][i].reshape(-1,2);a,b=u.min(0),u.max(0);v3=p['v'][p['f'][i]];area=np.linalg.norm(np.cross(v3[:,1]-v3[:,0],v3[:,2]-v3[:,0]),axis=1).sum()/2
         e,g=p['uv'][i][:,1]-p['uv'][i][:,0],p['uv'][i][:,2]-p['uv'][i][:,0];uvA=np.abs(e[:,0]*g[:,1]-e[:,1]*g[:,0]).sum()/2;dens=math.sqrt(max(area,1e-6)/max(uvA,1e-9))
-        ch2.append([p,i,a,b,(b-a)*dens*k])
+        ch2.append([p,i,a,b,np.full(2,float(p['o']['patch'])) if p['o'].get('patch') else (b-a)*dens*k])
     # briciole di pelle: tutte a dimensione minima
     S=c.get('size',1024);R=pack([(max(x[4][0],.05),max(x[4][1],.05)) for x in ch2],S);G=4
     col=np.zeros((S,S,4),np.float32);nor=np.zeros((S,S,3),np.float32);nor[...]=[.5,.5,1];tex={}

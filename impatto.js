@@ -162,7 +162,7 @@ const impact=(()=>{
       if(u<SPEC[c.id].width/2+.25&&f>-1&&f<SPEC[c.id].length/2+.45+(c===D?v*.05:0))kill(g,null,c)}
   }
 
-  // Con il personaggio in lilla, e prima di cominciare, non ci sono investimenti: ogni auto, anche quella di chi gioca,
+  // Con Marty e Leo, e prima di cominciare, non ci sono investimenti: ogni auto, anche quella di chi gioca,
   // arriva davanti a una persona già ferma. Frena da sola quanto basta per lo spazio che resta
   const gentle=()=>role.calm||!on;
   let told=-1e9;

@@ -34,7 +34,7 @@ motorPool.init(R,sky,SUN);
 
 // Chi gioca sceglie tra due personaggi: velocità a piedi, altezza e distanza della telecamera.
 // calm: niente violenza, né fatta né subita (impatto.js); guida, balla e vola come l'altro
-const ROLES={verde:{walk:3,run:7.6,eye:1.75,near:1},lilla:{model:'lilla',walk:2.7,run:6.4,eye:1.28,near:.82,calm:true}};
+const ROLES={verde:{walk:3,run:7.6,eye:1.75,near:1},lilla:{model:'lilla',walk:2.7,run:6.4,eye:1.28,near:.82,calm:true},leo:{model:'leo',walk:2.8,run:6.9,eye:1.5,near:.9,calm:true}}; // lilla è Marty
 let role=ROLES.verde;
 // il protagonista di partenza: personaggio originale, uno di Cassina a dicembre
 let hero=ROLES.verde.body=person({hero:1,skin:'#d3a07c',top:'#3d5a45',quilt:1,sleeve:'#8d9197',hood:'#8d9197',under:'#8d9197',leg:'#34455f',hair:'#2b1c14',beard:'#4a3324',shoe:'#d8d4ca'});
@@ -215,7 +215,7 @@ const HELP_TEXT=[$('help').textContent,
   'WASD o frecce per camminare, mouse per guardarti intorno, Maiusc per correre, Spazio per saltare. E per salire in auto, B per ballare. V, o la rotella all’indietro, per salire sopra il paese. Nessuno si fa male: le auto si fermano da sole davanti alle persone.',
   'Levetta a sinistra per camminare, trascina per guardarti intorno. Avvicinati a un’auto e tocca Sali. Tocca la minimappa per salire sopra il paese. Nessuno si fa male: le auto si fermano da sole davanti alle persone.'];
 if(matchMedia('(pointer:coarse)').matches){touch=true;$('help').textContent=HELP_TEXT[1]}
-// Scelta del personaggio, solo nella schermata iniziale. Il modello in lilla si scarica quando serve
+// Scelta del personaggio, solo nella schermata iniziale. I modelli di Marty e Leo si scaricano quando servono
 function choose(name){
   const r=ROLES[name];if(!r||on)return;
   role=r;document.body.classList.toggle('calmo',!!r.calm);$('help').textContent=HELP_TEXT[(r.calm?2:0)+(touch?1:0)];
@@ -230,7 +230,7 @@ if(!/[?&]prova/.test(location.search))try{choose(localStorage.getItem('personagg
 function begin(){on=true;document.body.classList.add('on');$('start').style.display='none';if(touch)document.body.classList.add('t');cv.focus();street=''}
 $('go').onclick=begin;
 $('alto').onclick=$('map').onclick=()=>VOLO.rise();
-// in volo, con i dati accesi e con il personaggio in lilla i pugni non partono
+// in volo, con i dati accesi e con Marty e Leo i pugni non partono
 {const hit=punch.press;punch.press=()=>{if(!VOLO.quiet&&!role.calm)hit()}}
 
 const say=(t=>s=>{
