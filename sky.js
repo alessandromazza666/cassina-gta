@@ -48,13 +48,21 @@ function cloudTexture(sun){
   return noise;
 }
 
+// Nuvole medie: una coltre più o meno chiusa. La usa anche stelle.js, perché una stella dietro non si deve vedere.
+const COLTRE=`
+  uniform float sheet;
+  float coltre(sampler2D map,vec2 plane,vec2 at,float time){
+    vec2 p=plane*1.55+at/30000.+vec2(-.00022,.00008)*time+vec2(.71,.13);
+    vec3 n=texture2D(map,p).rgb;
+    return smoothstep(sheet-.05,sheet+.05,n.r+.22*(n.g-.5)+.1*(n.b-.5));
+  }`;
 function makeSky(sun,fog){
   const time={value:0},s0=ORA.sunAt(ORA.now()),start=s0.el>0?ORA.toward({az:s0.az,el:Math.max(24,s0.el)}):sun;
   const material=new THREE.ShaderMaterial({
     side:THREE.BackSide,depthWrite:false,dithering:true,
     uniforms:{cloudMap:{value:cloudTexture(start)},lightDir:{value:sun.clone().normalize()},horizon:{value:fog.color},time,
       moonDir:{value:new THREE.Vector3(0,-1,0)},airTint:{value:new THREE.Color(1,1,1)},cloudLit:{value:new THREE.Color(1,1,1)},cloudDark:{value:new THREE.Color(1,1,1)},
-      glow:{value:1},cover:{value:.42},veils:{value:.42},grey:{value:0},haze:{value:0},moon:{value:0},dusk:{value:0}},
+      glow:{value:1},cover:{value:.42},veils:{value:.25},veilDrop:{value:0},sheet:{value:.95},grey:{value:0},haze:{value:0},moon:{value:0},dusk:{value:0}},
     vertexShader:`
       varying vec3 ray;
       void main(){
@@ -68,8 +76,9 @@ function makeSky(sun,fog){
       varying vec3 ray;
       uniform sampler2D cloudMap;
       uniform vec3 lightDir, horizon, moonDir, airTint, cloudLit, cloudDark;
-      uniform float glow, cover, veils, grey, haze, moon, dusk;
+      uniform float glow, cover, veils, veilDrop, grey, haze, moon, dusk;
       uniform float time;
+      ${COLTRE}
 
       // Integrazione dalla base alla cima dei cumuli. La piccola variazione
       // tra pixel adiacenti evita di vedere gli strati come bande parallele.
@@ -132,8 +141,13 @@ function makeSky(sun,fog){
           vec2 high=plane+wind*.53+cameraPosition.xz/61000.;
           high.y=high.y*2.85+.22*high.x+texture2D(cloudMap,high*.5).g*.038;
           vec3 wisp=texture2D(cloudMap,high).rgb;
-          float mist=smoothstep(.5,.8,wisp.r+.22*(wisp.g-.5)+.1*(wisp.b-.5));
-          color=mix(color,vec3(1.,.955,.86)*cloudLit,mist*(.25+.35*smoothstep(.42,1.,veils))*smoothstep(0.,.42,veils)*fade);
+          float mist=smoothstep(.5-veilDrop,.8-veilDrop,wisp.r+.22*(wisp.g-.5)+.1*(wisp.b-.5));
+          color=mix(color,vec3(1.,.955,.86)*cloudLit,mist*veils*fade);
+          if(sheet<.94){
+            float a=coltre(cloudMap,plane,cameraPosition.xz,time),n=texture2D(cloudMap,plane*.9+.37).r-.5;
+            vec3 tone=mix(horizon,vec3(1.,.97,.93)*cloudLit,.35)*(.95+.45*n)+sunlight*glow*.22*exp(-5.*angle)*(1.-grey);
+            color=mix(color,tone,a*.92*fade);
+          }
           vec4 cloud=cumulus(plane,base,h,facing);
           color=mix(color,color*(1.-cloud.a)+cloud.rgb,fade*.95);
         }
@@ -152,8 +166,8 @@ function makeSky(sun,fog){
   dome.set=o=>{
     const s=o.veri.sole,k=o.fisso; // k: luce fissa
     ORA.toward(s,w.lightDir.value).lerp(ORA.REF.dir,k).normalize();ORA.toward(o.veri.luna,w.moonDir.value);
-    w.airTint.value.copy(o.aria);w.cloudLit.value.copy(o.nube);w.cloudDark.value.copy(o.scura);w.glow.value=o.alone;w.cover.value=o.coperto;w.veils.value=o.alte;
-    w.grey.value=o.grigio;w.haze.value=o.foschia;starry(o);w.moon.value=o.luna*(1-o.grigio);w.dusk.value=(1-k)*Math.max(0,1-Math.abs(s.el+1)/9);
+    w.airTint.value.copy(o.aria);w.cloudLit.value.copy(o.nube);w.cloudDark.value.copy(o.scura);w.glow.value=o.alone;w.cover.value=o.coperto;w.veils.value=o.velo;w.veilDrop.value=o.veloGiu;w.sheet.value=ORA.table(ORA.STRATI,o.medie);
+    w.grey.value=o.grigio;w.haze.value=o.foschia;starry(o);w.moon.value=o.luna*(1-o.grigio)*(1-.5*o.medie);w.dusk.value=(1-k)*Math.max(0,1-Math.abs(s.el+1)/9);
   };
   const starry=STELLE.make(dome); // le stelle vere stanno in stelle.js
   const calm=matchMedia('(prefers-reduced-motion: reduce)');

@@ -37,9 +37,9 @@ const STELLE=(()=>{
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('mag',new THREE.BufferAttribute(mag,1));g.setAttribute('tint',new THREE.BufferAttribute(tint,3));
   const u={giro:{value:M},limite:{value:LIMITE},forza:{value:0},px:{value:1},tempo:{value:0}};
   function make(sky){
-    for(const k of['cloudMap','time','cover','haze'])u[k]=sky.material.uniforms[k];
+    for(const k of['cloudMap','time','cover','haze','sheet'])u[k]=sky.material.uniforms[k];
     const m=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:`
-      uniform mat4 giro;uniform float limite,forza,px,time,cover;uniform sampler2D cloudMap;attribute float mag;attribute vec3 tint;varying vec3 vC;
+      uniform mat4 giro;uniform float limite,forza,px,time,cover;uniform sampler2D cloudMap;attribute float mag;attribute vec3 tint;varying vec3 vC;${COLTRE}
       void main(){
         vec3 dir=mat3(giro)*position;float h=max(dir.y,0.);
         // vicino all'orizzonte l'aria ne assorbe la luce
@@ -47,6 +47,7 @@ const STELLE=(()=>{
         // stessa proiezione delle nuvole di sky.js: dove ce n'è una la stella non si vede
         vec2 plane=dir.xz*.1/sqrt(h*h+.004),base=cameraPosition.xz/18500.+vec2(-.00031,.00011)*time+vec2(.312,.466);
         float gap=cover<.42?mix(.3,0.,cover/.42):mix(0.,-.42,(cover-.42)/.58);
+        if(sheet<.94)k*=1.-coltre(cloudMap,plane,cameraPosition.xz,time);
         k*=1.-smoothstep(.5,.6,texture2D(cloudMap,base+plane*1.07).r-gap);
         float l=pow(10.,-.4*(m-1.));vC=tint*forza*k*clamp(.34+.75*sqrt(l),0.,2.2)*(1.+.14*sin(time*7.+mag*917.+position.x*331.)*(1.-h));
         gl_Position=(projectionMatrix*modelViewMatrix*vec4(dir*690.,1.)).xyww;gl_PointSize=k>0.?px*clamp(1.5+1.5*pow(l,.33),1.6,6.):0.;
