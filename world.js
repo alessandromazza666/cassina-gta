@@ -10,6 +10,18 @@ const centroid=p=>[p.reduce((s,a)=>s+a[0],0)/p.length,p.reduce((s,a)=>s+a[1],0)/
 const scene=new THREE.Scene();
 const solids=[];            // {p, h, bb}: ostacoli per giocatore e telecamera
 const posts=[];             // cerchi [x,z,r]
+// Chi cerca un ostacolo guarda solo quelli attorno al punto, nello stesso ordine dell'elenco intero. L'indice nasce alla prima
+// domanda e poi segue push e splice: per accorciare un elenco usare splice, non length (o chiamare redo)
+function nearby(list,box){
+  const CELL=8,none=[],{push,splice}=Array.prototype;let grid=null;
+  const cells=(v,f)=>{const [a,b,c,d]=box(v);for(let i=Math.floor(a/CELL);i*CELL<=c;i++)for(let j=Math.floor(b/CELL);j*CELL<=d;j++)f(i*4096+j)};
+  const put=v=>cells(v,k=>{const g=grid.get(k);g?g.push(v):grid.set(k,[v])}),take=v=>cells(v,k=>{const g=grid.get(k),i=g?g.indexOf(v):-1;if(i>=0)g.splice(i,1)});
+  list.push=(...a)=>{const n=push.apply(list,a);if(grid)a.forEach(put);return n};
+  list.splice=(...a)=>{const out=splice.apply(list,a);if(grid){if(a.length>2)grid=null;else out.forEach(take)}return out};
+  return Object.assign((x,z)=>{if(!grid){grid=new Map();list.forEach(put)}return grid.get(Math.floor(x/CELL)*4096+Math.floor(z/CELL))||none},{redo(){grid=null}});
+}
+const solidsNear=nearby(solids,({bb})=>[bb[0]-1.5,bb[1]-1.5,bb[2]+1.5,bb[3]+1.5]); // fino a 1,5 metri dal muro
+const postsNear=nearby(posts,([x,z])=>[x-5,z-5,x+5,z+5]);                            // fino a 5 metri dal palo
 const addSolid=(p,h)=>{if(h>2.4&&p.length>2)grounded(p);solids.push({p,h,bb:[Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))]});};
 
 // Ringhiere e staccionate: si aggiungono ai solidi a città finita, così non spostano alberi e parcheggi
@@ -30,9 +42,10 @@ let lite=0;
 function tri(k,a,b,c,color,ua=[0,0],ub=[0,0],uc=[0,0]){
   if(muted||lite&&(k==='contact'||k==='iron'||lite===2&&k==='solid'))return;
   const g=B(k),x1=b[0]-a[0],y1=b[1]-a[1],z1=b[2]-a[2],x2=c[0]-a[0],y2=c[1]-a[1],z2=c[2]-a[2];
-  let n=[y1*z2-z1*y2,z1*x2-x1*z2,x1*y2-y1*x2];const l=Math.hypot(...n)||1;n=n.map(v=>v/l);
-  g.p.push(...a,...b,...c);g.n.push(...n,...n,...n);g.u.push(...ua,...ub,...uc);
-  let q=tints.get(color);if(!q){col.set(color);tints.set(color,q=[col.r,col.g,col.b])}g.c.push(...q,...q,...q);
+  let X=y1*z2-z1*y2,Y=z1*x2-x1*z2,Z=x1*y2-y1*x2;const l=Math.sqrt(X*X+Y*Y+Z*Z)||1;X/=l;Y/=l;Z/=l;
+  // una voce alla volta: qui passano mezzo milione di triangoli all'avvio, e gli elenchi aperti con ... costavano il triplo
+  g.p.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);g.n.push(X,Y,Z,X,Y,Z,X,Y,Z);g.u.push(ua[0],ua[1],ub[0],ub[1],uc[0],uc[1]);
+  let q=tints.get(color);if(!q){col.set(color);tints.set(color,q=[col.r,col.g,col.b])}const r=q[0],s=q[1],t=q[2];g.c.push(r,s,t,r,s,t,r,s,t);
   if(owner||g.o){g.o||=new Array(g.p.length/3-3).fill(0);g.o.push(owner,owner,owner)}
 }
 const quad=(k,a,b,c,d,color,u)=>{u=u||[[0,0],[1,0],[1,1],[0,1]];tri(k,a,b,c,color,u[0],u[1],u[2]);tri(k,a,c,d,color,u[0],u[2],u[3])};
@@ -194,9 +207,9 @@ MAP.buildings.forEach((b,i)=>numbered(b,()=>{
     // le stesse estrazioni di prima. Restano com'erano stazione, Municipio, chiesa e palazzo curvo.
     const [x,z]=centroid(b.p),metro=x>-112&&x<60&&z<-135&&z>-206&&b.l>0;
     if(seen||!tall||b.t||metro||isCurvy(b)){raise(b,i,seen,seen&&storeys(tall,seen.fl));return}
-    const s=solids.length,e=edges.length;muted=true;raise(b,i);muted=false;solids.length=s;edges.length=e;
+    const s=solids.length,e=edges.length;muted=true;raise(b,i);muted=false;solids.splice(s);edges.length=e;
     raise(b,i,null,storeys(tall,b.l)||storeys(tall));return}
-  const s=solids.length,e=edges.length;muted=true;raise(b,i);muted=false;solids.length=s;edges.length=e;
+  const s=solids.length,e=edges.length;muted=true;raise(b,i);muted=false;solids.splice(s);edges.length=e;
   rebuilt.push(()=>numbered(b,()=>{if(real)raise(b,i,{...real,own:true},storeys(tall,real.fl));else if(TOWERS[key])kennedyTower(b);else{MAP.buildings.splice(MAP.buildings.indexOf(b),1);CASE[b.own]=null; // al posto del blocco unico, una casa per volta
     made(b).forEach(house)}}));
 }));
@@ -341,7 +354,7 @@ const trunkPosts=REAL_TREES.map(t=>[t.x,t.z,.16+.1*t.scale]);
 let plantedAt=null,planted=new Set();
 function plantPosts(x,z){
   if(plantedAt&&Math.hypot(plantedAt[0]-x,plantedAt[1]-z)<60)return;
-  plantedAt=[x,z];let n=0;for(const p of posts)if(!planted.has(p))posts[n++]=p;posts.length=n;
+  plantedAt=[x,z];let n=0;for(const p of posts)if(!planted.has(p))posts[n++]=p;posts.length=n;postsNear.redo();
   planted=new Set(trunkPosts.filter(p=>Math.abs(p[0]-x)<330&&Math.abs(p[1]-z)<330));posts.push(...planted);
 }
 plantPosts(0,0);
@@ -383,15 +396,14 @@ for(const [p,h]of rails){addSolid(p,h);solids.at(-1).yard=true}
 const surfaces={};
 // Le superfici più pesanti si dividono in riquadri, così fuori campo e fuori dall'ombra non si disegnano
 function cells(b,size){
-  const out=new Map();
-  for(let i=0;i<b.p.length;i+=9){
-    const key=Math.floor((b.p[i]+b.p[i+3]+b.p[i+6])/3/size)+','+Math.floor((b.p[i+2]+b.p[i+5]+b.p[i+8])/3/size);
-    let c=out.get(key);if(!c)out.set(key,c={p:[],n:[],u:[],c:[],...(b.o?{o:[]}:{})});
-    for(let j=i;j<i+9;j++){c.p.push(b.p[j]);c.n.push(b.n[j]);c.c.push(b.c[j])}
-    for(let j=i/3*2,e=j+6;j<e;j++)c.u.push(b.u[j]);
-    if(b.o)c.o.push(b.o[i/3],b.o[i/3],b.o[i/3]);
+  const out=new Map(),n=b.p.length/9,p=b.p;
+  for(let t=0,i=0;t<n;t++,i+=9){
+    const key=Math.floor((p[i]+p[i+3]+p[i+6])/3/size)+','+Math.floor((p[i+2]+p[i+5]+p[i+8])/3/size),c=out.get(key);
+    c?c.push(t):out.set(key,[t]);
   }
-  return [...out.values()];
+  const copy=(from,list,k,to)=>{let j=0;for(const t of list)for(let i=t*k,e=i+k;i<e;i++)to[j++]=from[i];return to};
+  return [...out.values()].map(l=>({p:copy(p,l,9,new Float32Array(9*l.length)),n:copy(b.n,l,9,new Float32Array(9*l.length)),u:copy(b.u,l,6,new Float32Array(6*l.length)),
+    c:copy(b.c,l,9,new Float32Array(9*l.length)),...(b.o?{o:copy(b.o,l,3,new Uint16Array(3*l.length))}:{})}));
 }
 for(const k in buckets){
   if(k==='solid'||k==='walk'||k==='curb'){
@@ -403,3 +415,5 @@ for(const k in buckets){
   m.receiveShadow=true;m.castShadow=k!=='ground'&&k!=='lawn'&&k!=='rail'&&k!=='iron'&&k!=='net'&&!k.startsWith('bars')&&k!=='contact';
   scene.add(m);delete buckets[k];
 }
+// La città costruita fin qui non si muove: three.js non deve ricalcolarne la posizione a ogni fotogramma
+scene.traverse(o=>{if(o.isMesh){o.updateMatrix();o.matrixAutoUpdate=false}});

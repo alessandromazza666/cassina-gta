@@ -21,6 +21,9 @@ const tela={w:0,h:0},fit=()=>{const w=cv.clientWidth||innerWidth,h=cv.clientHeig
 scene.fog=new THREE.Fog('#f3c79a',130,430);
 const hemi=new THREE.HemisphereLight('#b9d2f2','#a08a6c',1.32);scene.add(hemi);
 const sun=new THREE.DirectionalLight('#ffd9a0',3.7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:320});sun.shadow.bias=-.0006;sun.shadow.normalBias=.06;scene.add(sun,sun.target);
+// Le trasparenze a due facce three.js le disegna in due passate e ogni volta ricontrolla il programma del materiale.
+// Recinzioni, ringhiere, reti e ombre di contatto sono piane: una passata dà la stessa immagine
+for(const k in mats)if(mats[k].transparent)mats[k].forceSinglePass=true;
 const SUN=new THREE.Vector3(-95,95,60);
 const sky=makeSky(SUN,scene.fog);
 scene.add(sky);
@@ -64,7 +67,7 @@ class Agent{constructor(m,car){this.m=m;this.car=car;this.lane=LANE;this.held=0;
   }
   len(){const a=nodes[this.a],b=nodes[this.e.b];return Math.hypot(b[0]-a[0],b[1]-a[1])}
   at(){const a=nodes[this.a],b=nodes[this.e.b],l=this.len(),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,f=o=>[a[0]+dx*this.t-dz*o,a[1]+dz*this.t+dx*o];if(this.cross){const [x,z]=f(this.cross.o),s=Math.sign(this.cross.to-this.cross.o)||1,k=this.cross.slip;return[x,z,Math.atan2(dx*k-dz*s,dz*k+dx*s)]}
-    const shut=o=>{const [x,z]=f(o);return solids.some(s=>x>s.bb[0]-.5&&x<s.bb[2]+.5&&z>s.bb[1]-.5&&z<s.bb[3]+.5&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<.5))};
+    const shut=o=>{const [x,z]=f(o);return solidsNear(x,z).some(s=>x>s.bb[0]-.5&&x<s.bb[2]+.5&&z>s.bb[1]-.5&&z<s.bb[3]+.5&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<.5))};
     let o=this.car?this.lane:this.side*(this.e.w/2+1.1);if(this.pram){ // in carreggiata, girando al largo delle auto ferme
       const g=this.e.w/2-.85,s=this.side;o=g;inTheWay.ahead(this,-1.2,2.6,(f,q,w,l,b)=>{if(!b.soft&&q*s>-.2)o=Math.min(o,q*s-w-.6)});
       while(o>-1&&shut(o*s))o-=.6;o*=s
@@ -218,10 +221,10 @@ const townBridge=(x,z)=>COMUNE_ROADS.some(r=>lineNear(x,z,r.p)[0]<r.w/2+.6);
 function blockedWater(x,z){return inPoly(x,z,W)&&!isBridge(x,z)||inCanal(x,z)&&!townBridge(x,z)}
 // thin: solo muri e recinzioni, i pali li controlla chi chiama
 function collide(o,r,thin){for(let n=0;n<3;n++){let hit=false;
-  for(const list of[solids,RECINTI.near(o.x,o.z)])for(const s of list){if(o.x<s.bb[0]-r||o.x>s.bb[2]+r||o.z<s.bb[1]-r||o.z>s.bb[3]+r||o.y>s.h-.05)continue;const q=[...s.p,s.p[0]],d=lineNear(o.x,o.z,q),ins=inPoly(o.x,o.z,s.p);if(!ins&&d[0]>=r)continue;const l=d[0]||1e-6,k=ins?-(r+d[0]):r-d[0];o.x+=(o.x-d[1])/l*k;o.z+=(o.z-d[2])/l*k;hit=true}
-  if(!thin)for(const [x,z,q] of posts){let dx=o.x-x;const dz=o.z-z;if(Math.abs(dx)>3||Math.abs(dz)>3)continue;const l=Math.hypot(dx,dz)||1e-6;if(l<r+q){if(l<1e-4)dx=l;o.x+=dx/l*(r+q-l);o.z+=dz/l*(r+q-l);hit=true}}
+  for(const list of[solidsNear(o.x,o.z),RECINTI.near(o.x,o.z)])for(const s of list){if(o.x<s.bb[0]-r||o.x>s.bb[2]+r||o.z<s.bb[1]-r||o.z>s.bb[3]+r||o.y>s.h-.05)continue;const q=[...s.p,s.p[0]],d=lineNear(o.x,o.z,q),ins=inPoly(o.x,o.z,s.p);if(!ins&&d[0]>=r)continue;const l=d[0]||1e-6,k=ins?-(r+d[0]):r-d[0];o.x+=(o.x-d[1])/l*k;o.z+=(o.z-d[2])/l*k;hit=true}
+  if(!thin)for(const [x,z,q] of postsNear(o.x,o.z)){let dx=o.x-x;const dz=o.z-z;if(Math.abs(dx)>3||Math.abs(dz)>3)continue;const l=Math.hypot(dx,dz)||1e-6;if(l<r+q){if(l<1e-4)dx=l;o.x+=dx/l*(r+q-l);o.z+=dz/l*(r+q-l);hit=true}}
   if(!hit)break}}
-const camHit=(x,y,z)=>y<.25||solids.some(s=>y<s.h+.3&&x>s.bb[0]-.3&&x<s.bb[2]+.3&&z>s.bb[1]-.3&&z<s.bb[3]+.3&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<.25));
+const camHit=(x,y,z)=>y<.25||solidsNear(x,z).some(s=>y<s.h+.3&&x>s.bb[0]-.3&&x<s.bb[2]+.3&&z>s.bb[1]-.3&&z<s.bb[3]+.3&&(inPoly(x,z,s.p)||lineNear(x,z,[...s.p,s.p[0]])[0]<.25));
 const C={x:0,y:3,z:0,d:5};
 
 let street='',stT=0,nearT=0;
@@ -299,6 +302,7 @@ function step(dt){
   cam.position.set(P.x+sx+dir[0]*C.d,Math.max(.4,ty+dir[1]*C.d),P.z+sz+dir[2]*C.d);cam.lookAt(P.x+sx-dir[0]*8,ty-dir[1]*8,P.z+sz-dir[2]*8);
   hero.visible=!D&&C.d>1.1;window.VOLI?.update();window.METEO?.update(dt);sky.update(cam,dt);vegetation.update(cam,P);motorPool.update(cam,dt);
   const gx=Math.round((P.x+Math.sin(P.yaw)*28)/2)*2,gz=Math.round((P.z+Math.cos(P.yaw)*28)/2)*2;sun.target.position.set(gx,0,gz);sun.position.set(gx+SUN.x,SUN.y,gz+SUN.z);
+  R.shadowMap.autoUpdate=sun.intensity>0&&!P.noshade; // senza sole né luna le ombre non si ridisegnano
   stT-=dt;if(on&&stT<0){stT=.4;const nc=!D&&nearCar();$('hint').textContent=nc?(touch?'':'E: sali in auto'):D?damage.dead(D)?(touch?'Auto distrutta: scendi':'E: scendi, l’auto è distrutta'):'':nearCar(true)?'Auto distrutta':'';document.body.classList.toggle('near',!!nc);$('use').textContent=D?'Scendi':'Sali';$('jump').textContent=D?'Freno':'Salta';const w=where();if(w&&w[0]!=street){street=w[0];$('via').textContent=w[0];const s=document.createElement('small');s.textContent=w[1];$('via').append(s);$('via').style.opacity=1;clearTimeout(step.t);step.t=setTimeout(()=>$('via').style.opacity=0,4200)}}
 }
 
@@ -359,6 +363,6 @@ const pace=(()=>{
 })();
 let last=0,mt=0;function loop(t){if(window.NOLOOP)return;if(VOLO.frame(t)){last=t;requestAnimationFrame(loop);return}pace(VOLO.flying?0:t-last);const dt=Math.min(.05,(t-last)/1000||.016);last=t;const a=performance.now();step(VOLO.time(dt));VOLO.view(dt);const b=performance.now();R.render(scene,cam);pace.js+=b-a;pace.gl+=performance.now()-b;if((mt=(mt+1)%2)==0)mini();requestAnimationFrame(loop)}
 if(!window.NOLOOP)requestAnimationFrame(loop);
-if(/[?&]prova/.test(location.search))document.head.append(Object.assign(document.createElement('script'),{src:'prova.js?v=4'}));
+if(/[?&]prova/.test(location.search))document.head.append(Object.assign(document.createElement('script'),{src:'prova.js?v=5'}));
 // ripresa della posizione quando la pagina si aggiorna
 {const h=window.claude&&window.claude.hot;if(h&&h.snapshot){h.snapshot(()=>({x:P.x,z:P.z,yaw:P.yaw,h:P.h,on}));const f=d=>{if(d&&typeof d.x=='number'){Object.assign(P,{x:d.x,z:d.z,yaw:d.yaw,h:d.h});collide(P,.42);if(d.on)begin()}};h.ready?h.ready(f):f(h.data)}}

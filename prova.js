@@ -34,7 +34,7 @@ setTimeout(async()=>{
   // il telefono scaldandosi rallenta: ogni voce si confronta con il gioco intero misurato subito prima e subito dopo
   const tests=[
     ['luce riflessa',()=>{LUCE.amount.x=0;return()=>{LUCE.amount.x=1}}],
-    ['ombre',()=>{R.shadowMap.autoUpdate=false;return()=>{R.shadowMap.autoUpdate=true}}],
+    ['ombre',()=>{P.noshade=true;return()=>{P.noshade=false}}],
     ['persone',()=>{const l=[];scene.traverse(o=>{if(o.isSkinnedMesh&&o.parent!==hero){l.push([o,o.layers.mask]);o.layers.mask=0}});return()=>{for(const [o,m]of l)o.layers.mask=m}}],
     ['metà pixel',()=>{R.setPixelRatio(ratio*.707);return()=>R.setPixelRatio(ratio)}]],same=()=>none;
   const f=(n,w=5)=>n.toFixed(1).padStart(w),real=[],out=[],cost=[],total=2*tests.length+4;let count=0;

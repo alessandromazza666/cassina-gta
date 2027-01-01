@@ -4,7 +4,7 @@ const SIDEWALK=(()=>{
   const STEP=.75,EDGE=12,WIDTH=2.2; // EDGE: celle oltre il bordo, così i riquadri vicini combaciano
   let X0,Z0,NX,NZ;
   const TOP=.275,ROAD=.125,LOW=.15; // quote: marciapiede, asfalto, scivolo alle strisce
-  let field=null,drops=[];
+  let field=null,all=[];const NONE=[];
   const fields=new Map(),CORE=450,TILE=225;
   const at=(i,j)=>field[j*NX+i];
 
@@ -21,10 +21,10 @@ const SIDEWALK=(()=>{
   // un riquadro li esegue uno per fotogramma, il centro tutti insieme.
   // raised: isole da rialzare per intero, anche dove sono più larghe di un marciapiede.
   function build(key,x,z,size,roads,buildings,parking,crossings,raised=[]){
-    X0=x-EDGE*STEP;Z0=z-EDGE*STEP;NX=NZ=Math.round(size/STEP)+2*EDGE+1;drops=crossings;
+    X0=x-EDGE*STEP;Z0=z-EDGE*STEP;NX=NZ=Math.round(size/STEP)+2*EDGE+1;all=crossings;
     const car=new Float32Array(NX*NZ).fill(99),out=new Float32Array(NX*NZ).fill(-99),wall=new Float32Array(NX*NZ).fill(99);
     // Il campo si calcola a gruppi di strade e di edifici, un gruppo per fotogramma
-    const steps=[],G={X0,Z0,NX,NZ,drops},step=fn=>steps.push(()=>{({X0,Z0,NX,NZ,drops}=G);fn()});
+    const steps=[],G={X0,Z0,NX,NZ,all},step=fn=>steps.push(()=>{({X0,Z0,NX,NZ,all}=G);fn()});
     const groups=(list,n,fn)=>{for(let i=0;i<list.length;i+=n)step(()=>list.slice(i,i+n).forEach(fn))};
     groups(roads,10,r=>{if(r.t==5)return;
       for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz;if(!l2)continue;
@@ -89,8 +89,15 @@ const SIDEWALK=(()=>{
       if(!edge&&(wide<.45&&list.length<40||list.length<5))for(const n of list)field[n]=-.05}
   }
 
-  const top=(x,z)=>{let h=TOP;for(let i=0;i<drops.length;i++){const u=x-drops[i][0],w=z-drops[i][1];if(u>4||u<-4||w>4||w<-4)continue;const d=Math.sqrt(u*u+w*w);if(d<4){const k=Math.max(0,Math.min(1,(d-2)/1.6));h=Math.min(h,LOW+(TOP-LOW)*k*k*(3-2*k))}}return h};
-  const nearDrop=(x,z)=>{for(let i=0;i<drops.length;i++){const u=x-drops[i][0],w=z-drops[i][1];if(u<5&&u>-5&&w<5&&w>-5&&u*u+w*w<25)return true}return false};
+  // Gli abbassamenti alle strisce si cercano per quadrati di 8 metri, non tutti a ogni vertice
+  const DROP=8,lists=new WeakMap(),dropKey=(x,z)=>Math.floor(x/DROP)*4096+Math.floor(z/DROP);
+  function here(x,z){
+    let g=lists.get(all);
+    if(!g||g.n!==all.length){lists.set(all,g={n:all.length,m:new Map()});
+      for(const d of all)for(let i=Math.floor((d[0]-5)/DROP);i*DROP<=d[0]+5;i++)for(let j=Math.floor((d[1]-5)/DROP);j*DROP<=d[1]+5;j++){const k=i*4096+j,l=g.m.get(k);l?l.push(d):g.m.set(k,[d])}}
+    return g.m.get(dropKey(x,z))||NONE}
+  const top=(x,z)=>{let h=TOP;const drops=here(x,z);for(let i=0;i<drops.length;i++){const u=x-drops[i][0],w=z-drops[i][1];if(u>4||u<-4||w>4||w<-4)continue;const d=Math.sqrt(u*u+w*w);if(d<4){const k=Math.max(0,Math.min(1,(d-2)/1.6));h=Math.min(h,LOW+(TOP-LOW)*k*k*(3-2*k))}}return h};
+  const nearDrop=(x,z)=>{const drops=here(x,z);for(let i=0;i<drops.length;i++){const u=x-drops[i][0],w=z-drops[i][1];if(u<5&&u>-5&&w<5&&w>-5&&u*u+w*w<25)return true}return false};
 
   function mesh(car,from,to){
     const up=(a,b,c)=>{const s=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1]),q=s>0?[a,c,b]:[a,b,c];
@@ -120,7 +127,7 @@ const SIDEWALK=(()=>{
   const keyAt=(x,z)=>Math.abs(x)<CORE&&Math.abs(z)<CORE?'centro':Math.floor(x/TILE)+','+Math.floor(z/TILE);
   function height(x,z,fallback){
     const f0=fields.get(keyAt(x,z));if(!f0)return fallback;
-    ({field,X0,Z0,NX,NZ,drops}=f0);
+    ({field,X0,Z0,NX,NZ,all}=f0);
     const u=(x-X0)/STEP,w=(z-Z0)/STEP,i=Math.floor(u),j=Math.floor(w);if(!field||i<0||j<0||i>=NX-1||j>=NZ-1)return fallback;
     const s=u-i,t=w-j,f=(at(i,j)*(1-s)+at(i+1,j)*s)*(1-t)+(at(i,j+1)*(1-s)+at(i+1,j+1)*s)*t;
     return f>0?top(x,z):fallback;

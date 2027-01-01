@@ -47,9 +47,11 @@ const LUCE=(()=>{
     const pieni=sheet('#fff');for(const [p]of blocks)poly(pieni,p,'#000');
     const K=pieni.getImageData(0,0,W,H).data,n=W*H,out=new Uint8Array(4*n),w=new Float32Array(n),ch=new Float32Array(n),tmp=new Float32Array(n);
     // media mobile su due direzioni: la luce resa da ogni metro si spande intorno
-    const R1=2,blur=a=>{for(let pass=0;pass<2;pass++){
+    const sums=new Float64Array(W),R1=2,blur=a=>{for(let pass=0;pass<2;pass++){
       for(let j=0;j<H;j++){let s=0;const o=j*W;for(let i=-R1;i<W;i++){if(i+R1<W)s+=a[o+i+R1];if(i-R1-1>=0)s-=a[o+i-R1-1];if(i>=0)tmp[o+i]=s}}
-      for(let i=0;i<W;i++){let s=0;for(let j=-R1;j<H;j++){if(j+R1<H)s+=tmp[(j+R1)*W+i];if(j-R1-1>=0)s-=tmp[(j-R1-1)*W+i];if(j>=0)a[j*W+i]=s/25}}}};
+      // in verticale si procede per righe, una somma per colonna: stesso conto, ma la memoria si legge in fila
+      sums.fill(0);for(let j=-R1;j<H;j++){const p=(j+R1)*W,m=(j-R1-1)*W,o=j*W;
+        if(j+R1<H)for(let i=0;i<W;i++)sums[i]+=tmp[p+i];if(m>=0)for(let i=0;i<W;i++)sums[i]-=tmp[m+i];if(j>=0)for(let i=0;i<W;i++)a[o+i]=sums[i]/25}}};
     for(let i=0;i<n;i++)w[i]=K[4*i]/255+.002;
     const w0=w.slice();blur(w);
     for(let c=0;c<4;c++){
@@ -93,6 +95,10 @@ float luceFari(vec3 p,vec3 n){float s=0.;for(int i=0;i<4;i++){vec4 f=fari[i];if(
   vec2 r=p.xz-f.xy;float a=dot(r,f.zw)-1.9,b=abs(r.x*f.w-r.y*f.z);if(a<0.||a>45.)continue;
   s+=smoothstep(0.,4.,a)*exp(-a*.075)*(1.-smoothstep(.12*a+.7,.42*a+1.5,b))*(1.-smoothstep(.5+.02*a,1.3+.05*a,p.y))*max(0.,.12+dot(n,vec3(-f.z,.45,-f.w)));}return s;}
 `;
+  // L'ombra del sole costa molte letture: si chiede solo dove il sole c'è e la superficie lo guarda. Altrove il risultato era già zero
+  const OMBRA='( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap';
+  if(!C.lights_fragment_begin.includes(OMBRA))throw new Error('luce: ombre diverse dal previsto');
+  C.lights_fragment_begin=C.lights_fragment_begin.replace(OMBRA,'( directLight.visible && receiveShadow && directLight.color.g > 0. && dot( geometryNormal, directLight.direction ) > 0. ) ? getShadow( directionalShadowMap');
   C.lights_fragment_begin=C.lights_fragment_begin.replace(HEMI,`
       if(luceLampi.x>0.||luceOn.y>0.){
         vec3 lw=(vec4(geometryNormal,0.)*viewMatrix).xyz,lq=cameraPosition-vViewPosition*mat3(viewMatrix);

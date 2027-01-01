@@ -431,16 +431,24 @@ function makeVegetation(scene,sites,surfaces,time,sun){
   sunMoved(sun.clone().normalize());
   const FULL=phone?24:45,CAST=125,MANY=phone?12:26,SHADED=phone?45:90;
   // Nei boschi le piante intere e le ombre si fermano più vicino: il numero resta quello di un viale
-  let full=FULL,cast=CAST;
+  let full=FULL,cast=CAST;const seen={x:1e9,z:0};
   function updateTrees(cam){
     cam.updateMatrixWorld();
     view.setFromProjectionMatrix(pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
     const X=cam.position.x,Z=cam.position.z,Y=Math.max(0,cam.position.y-4);let whole=0,shaded=0;
     // Salendo le piante intere lasciano il posto alle chiome leggere di lontano.js, che coprono tutto il comune
     const reach=api.reach.value=Math.max(0,Math.min(1,1-(Y-40)/220));
-    for(const {items,sets} of groups){
+    // Le undicimila piante si scorrono tutte solo ogni otto metri di strada; in mezzo bastano quelle che possono arrivare in vista
+    if(Math.abs(X-seen.x)>8||Math.abs(Z-seen.z)>8){
+      seen.x=X;seen.z=Z;
+      for(const g of groups)g.near=g.items.filter(s=>{
+        if(Math.abs(s.x-X)<s.far+9&&Math.abs(s.z-Z)<s.far+9)return true;
+        if(s.state){s.state=0;g.left=true}return false});
+    }
+    for(const g of groups){
+      const {near:items,sets}=g;
       // state: 0 fuori campo, 1 intero, 2 leggero con ombra, 3 leggero oltre il raggio delle ombre
-      let changed=false;
+      let changed=!!g.left;g.left=false;
       for(const s of items){
         const c=s.bound.center;let state=0;
         if(Math.abs(s.x-X)<s.far*reach&&Math.abs(s.z-Z)<s.far*reach&&view.intersectsSphere(s.bound)){ // oltre c'è la foschia

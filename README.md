@@ -112,6 +112,15 @@ Le aree allagabili sono quelle ufficiali e riguardano solo il Molgora: niente fo
 
 I dati si rigenerano con `tools/build-strati.py`, da rilanciare ogni volta che cambia `energia/dati.js`.
 
+## Fluidità
+
+Aprendo il gioco con `?fps` si leggono fotogrammi al secondo e tempi; con `?prova` parte una prova automatica di circa un minuto.
+
+- Chi cerca muri o pali attorno a un punto usa `solidsNear(x,z)` e `postsNear(x,z)`, non gli elenchi interi. Gli indici seguono `push` e `splice`: per accorciare `solids` o `posts` usare `splice`, non `length`.
+- I materiali trasparenti a due facce in `mats` hanno `forceSinglePass`: senza, three.js disegna ogni pezzo due volte e ricontrolla il materiale a ogni passata. I vetri delle auto restano a due passate perché si vede la differenza.
+- Con il sole e la luna spenti la mappa delle ombre non si ridisegna.
+- Gli oggetti creati in `world.js` hanno la matrice ferma: chi vuole spostarne uno deve chiamare `updateMatrix`.
+
 ## File
 
 - `index.html`: pagina, interfaccia, comandi touch
